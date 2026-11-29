@@ -40,6 +40,8 @@ sources:
     last_modified: 2026-11-15T16:30:41Z
   - resource: docs/specs/p12-t51-migration-reference-rewrite.md
     title: T51 — Migration Frontmatter Reference Rewriting + arkeology:// Content Rewrite
+  - resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html
+    title: Amazon S3 User Guide — S3 Vectors limitations and restrictions
 relationships:
   - to: adr-2026-05-29-deterministic-artifact-ids
     type: amends
@@ -61,8 +63,8 @@ generated:
   by: "axians-architect/claude-opus-5.5"
   at: 2026-09-25T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-15T20:12:17Z
+  by: "axians-architect/claude-sonnet-5-5"
+  at: 2026-11-29T14:56:56Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -901,3 +903,26 @@ target's current revision time as `last_modified`. No later migration run comple
 rest on a later run adding the newly migrated file to an existing migration manifest, a step nothing
 specifies, for an event that rarely happens. Owners: `p12-t51-migration-reference-rewrite` R6,
 carried to `sources` by `p15-t88-migration-frontmatter` R13.
+
+## Revision — 2026-11-29
+
+AWS raised the per-vector filterable metadata limit on `ENHANCED` indexes from 2 KB to 40 KB, and
+the total from 40 KB to 100 KB; each filterable string value, a list element included, stays at
+2 KB. The server requires an `ENHANCED` index (`adr-2026-05-29-aws-backend-selection.md`), so the
+2 KB filterable figure this document uses — in Context ("The vector index is expensive to change"),
+in the decision that `verified` lives in its own annotation, in the rejected filterable projection
+of source targets, and in the Consequences on the filterable budget and the `commit_refs`
+re-calibration — is the `CLASSIC` limit. This is a data update at the operator's request; no
+decision changes. What changes is how much weight the size arguments carry:
+
+- **Still decisive.** The annotation holds up to 1 MiB, far above any list these fields reach;
+  `verified` and the revision history grow with every review; and a vector copy of any edge field is
+  a second copy for reconcile to keep in step. Object metadata stays capped at 2 KB: that is S3's
+  own limit and is unaffected.
+- **Weakened.** A filterable projection of source targets would no longer be squeezed by a 2 KB
+  budget against syntheses that cite up to 100 sources, so its rejection now rests on the second
+  copy alone. Whether to reopen it is parked in backlog item B-22.
+- **The re-calibration is still owed and now also measures the larger limit.** The `commit_refs`
+  cap re-calibration this document requires is owned by `p15-t81-lifecycle-status-in-force.md` R23;
+  see also the 2026-11-29 revision of
+  `adr-2026-08-13-vector-metadata-budget-hardening-and-self-heal.md`.

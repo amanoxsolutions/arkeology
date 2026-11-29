@@ -102,6 +102,15 @@ sources:
   - id: aws-s3vectors-filtering
     resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-metadata-filtering.html
     title: S3 Vectors — Metadata filtering
+  - id: aws-s3vectors-limits
+    resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html
+    title: S3 Vectors — Limitations and restrictions
+  - id: aws-s3vectors-40kb
+    resource: https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-vectors-raises-filterable-metadata-40kb-per-vector/
+    title: Amazon S3 Vectors raises the filterable metadata limit to 40 KB per vector (What's New, 20 November 2026)
+  - id: adr-backend
+    resource: docs/architecture-decisions/adr-2026-05-29-aws-backend-selection.md
+    title: AWS S3 + S3 Vectors + Bedrock as the Storage and Embedding Backend
 relationships:
   - to: adr-2026-09-25-okf-v02-adoption
     type: implements
@@ -120,7 +129,7 @@ generated:
   at: 2026-10-13T16:19:13Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-16T10:34:57Z
+  at: 2026-11-29T14:56:56Z
 verified:
   - by: "human:mlnrt"
     at: 2026-11-16T12:50:09Z
@@ -481,7 +490,7 @@ Source: AC-80; brainstorming-2026-09-17-okf-v02-adoption D42; T76 `### Hand-offs
 
 ## 8. Rules — Filterable budget
 
-### R23 — The 20-entry `commit_refs` vector cap must be re-confirmed against real AWS with the final Phase 15 filterable key set
+### R23 — The 20-entry `commit_refs` vector cap must be re-confirmed against real AWS, on an `ENHANCED` index with the final Phase 15 filterable key set, and the same run re-measures the two vector budget thresholds
 
 After T81, the filterable vector key set is final for Phase 15. The changes since 2026-08-13 are:
 
@@ -496,9 +505,32 @@ calibration method against real AWS with this key set:
 - `put_vector` is called directly, bypassing the local guard;
 - the payload is realistic but worst-plausible (see Testing Approach).
 
-T81 is not done until AWS accepts at least 20 entries for that payload.
+The 2026-08-13 measurement was taken against the 2 KB filterable limit of a `CLASSIC` index. The
+server requires an `ENHANCED` index (adr-2026-05-29-aws-backend-selection), where AWS documents
+40 KB of filterable and 100 KB of total metadata per vector, with each filterable string value, a
+list element included, at most 2 KB. The 36 / 37 boundary therefore does not carry over, and the
+same run also measures the local budget thresholds against the `ENHANCED` limits:
 
-Source: ADR-017 `## Consequences`; adr-2026-08-13-vector-metadata-budget-hardening-and-self-heal D2 and `## Revision — 2026-09-25`
+- it reads the index's mode with `GetIndex`, stops with a message naming the mode when it is not
+  `ENHANCED`, and records the mode with the result. An operator whose index is still `CLASSIC`
+  switches it first: that is the Admin step the backend-selection decision describes;
+- it raises the `commit_refs` search's upper bound far enough to find the `ENHANCED` boundary, and
+  records the local-approximation byte figure at the last passing and the first failing count,
+  which shows how far the local count under-measures at this scale;
+- a second binary search grows one non-filterable field (`description`) with the filterable payload
+  held fixed, and finds the total-metadata boundary the same way;
+- the operator then rules on `VECTOR_FILTERABLE_METADATA_MAX_BYTES` and
+  `VECTOR_TOTAL_METADATA_MAX_BYTES`: re-set each from its measured boundary, with a margin below the
+  failing figure, or keep it at 2048 / 40960. Two things bear on that ruling. A larger filterable
+  payload raises every query's data-processing charge, which AWS bills on the average vector size
+  including filterable metadata. And the total threshold must stay at or above the filterable
+  threshold plus the largest non-filterable content a write can carry, or it rejects writes the
+  filterable threshold admits.
+
+T81 is not done until AWS accepts at least 20 entries for that payload and the operator has ruled on
+the two thresholds.
+
+Source: ADR-017 `## Consequences`; adr-2026-08-13-vector-metadata-budget-hardening-and-self-heal D2, `## Revision — 2026-09-25` and `## Revision — 2026-11-29`; https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html
 
 ## 9. Rules — Invariant
 
@@ -526,6 +558,8 @@ Source: none attached — stated in this spec
 - Any change to `COMMIT_REFS_VECTOR_METADATA_MAX_ENTRIES`. The cap is an operator-approved decision
   (adr-2026-08-13-vector-metadata-budget-hardening-and-self-heal D2). If the re-calibration shows
   that AWS rejects 20 entries, stop and report the measured boundary rather than lowering the cap.
+- Any change to `VECTOR_FILTERABLE_METADATA_MAX_BYTES` or `VECTOR_TOTAL_METADATA_MAX_BYTES`. Report
+  the measured boundaries and the values you propose; the operator rules on them (R23).
 
 **Never:**
 - Read a `supersedes` edge, `relationships` (renamed from `references` by T84) or any annotation to
@@ -547,6 +581,9 @@ Source: none attached — stated in this spec
 | `src/arkeology/clients/filter.py` | Modify | Add `$exists`: the operand must be a bool, and the result is `(field in metadata) == operand`. A non-bool operand raises `FilterEvaluationError`. Update the docstring: AWS does not document missing-key behaviour for `$nin`/`$ne`, nothing relies on it, and `$ne` stays unsupported |
 | `src/arkeology/constants.py` | Modify | Add the three lifecycle values (a `StrEnum` in the style of the deleted `ArtifactStatus`), and update the module docstring |
 | `src/arkeology/artifact.py` | Modify | `Artifact` gains an optional lifecycle `status`, validated against the three values |
+| `src/arkeology/artifact.py` (thresholds) | Modify | `VECTOR_FILTERABLE_METADATA_MAX_BYTES` and `VECTOR_TOTAL_METADATA_MAX_BYTES` take the values the operator rules on from R23's run, or stay at 2048 and 40960. Their comment says they sit below the index's `ENHANCED` limits |
+| `src/arkeology/tools/_search_helper.py` (comment only) | Modify | The comment on `_NIN_EXCLUSION_BYTE_BUDGET` stops citing the vector filterable threshold: the budget bounds the filter expression (10,240 bytes per AWS's error message, adr-2026-05-29-aws-backend-selection), not a vector's metadata. Its value stays |
+| `tests/unit/test_artifact.py` | Modify | The threshold tests follow the ruled values |
 | `src/arkeology/tools/write.py` | Modify | Add `status` to create and update. Both metadata dicts get the key only when it is set. Update builds them without the stored `status`. If T78 has not landed, add it to the earlier write tool T78 splits, whose `overwrite` path replaces it |
 | `src/arkeology/tools/write_artifacts.py` | Modify | Forward the descriptor's `status`. Remove T76's descriptor rejection |
 | `src/arkeology/tools/_search_helper.py` | Modify | Add the view-clause helper (raising `InvalidFilterValueError`, which every caller already maps to `validation_error`). `build_artifact_summary` adds `status` and returns `None` for a malformed one. `run_search_loop` takes a list of view clauses in place of its single status/archived clause argument |
@@ -557,8 +594,8 @@ Source: none attached — stated in this spec
 | `src/arkeology/server.py` | Modify | Signatures and docstrings for the five tools. Delete T76's `status` rows |
 | `src/arkeology/static/arkeology-studio.html` | Modify | Add `sel-lifecycle`, `filterLifecycle` (default `"all"`; `""` sends no `status`), the `filterArgs` change and the lifecycle detail pill |
 | `src/arkeology/tools/archive.py`, `tools/link_metadata.py` | None expected | Their whole-dict copies already carry `status`; tests pin this. *Uncertain:* confirm that T84's rename keeps the copy |
-| `tests/integration/test_calibration_vector_metadata_budget.py` | Modify | Model the final key set, and assert that the cap holds (see Testing Approach) |
-| `docs/learnings.md` | Modify | Add the re-measured boundary, with its date and key set, beside the 2026-08-13 calibration result. The budget ADR's brainstorming-2026-09-17-okf-v02-adoption D2 points there for results |
+| `tests/integration/test_calibration_vector_metadata_budget.py` | Modify | Model the final key set, run against an `ENHANCED` index, assert that the cap holds, and measure the two limits (R23, Testing Approach) |
+| `docs/learnings.md` | Modify | Add the re-measured boundaries, with their date, key set and index mode, beside the 2026-08-13 calibration result. The budget ADR's brainstorming-2026-09-17-okf-v02-adoption D2 points there for results |
 | Tests | Modify / Create | See Testing Approach |
 
 ### Contracts
@@ -573,7 +610,8 @@ Amend these before writing tests (plan.md `## Phase 15`, the TDD rule):
   table, with the same values. Absence means in force; an invalid value is malformed and is skipped
   and counted. Note that the filterable key mix grew by at most 22 bytes (local approximation), and
   that the `commit_refs` cap was re-confirmed against the final Phase 15 key set on the date of the
-  T81 run.
+  T81 run. The budgets table states the two thresholds the operator ruled on, and the paragraph on
+  the index's documented limits stays accurate.
 - **`modules/arkeology.tools.list.md`, `arkeology.tools.search.md`** — Add `status: str | None = None`
   and `exclude_drafts: bool = False`. Invariants: the in-force default, the exact lifecycle clauses,
   `"all"` checked first, the missing key admitted through `$exists`, composition beside the scope
@@ -717,8 +755,19 @@ them once step 1 lands.
     - The id adds about 105 bytes over the old 39-character probe key. That is roughly 2–3 entries,
       at about 44 bytes for each JSON-encoded SHA.
     - The 60-character `type` adds about 49 bytes over `code_review`, roughly 1 entry.
-    - A boundary near 28–29 is therefore expected.
+    - Those estimates hold for a 2 KB limit, which only a `CLASSIC` index applies. On an `ENHANCED`
+      index the boundary is expected to be far higher, roughly in proportion to the limit, and the
+      run records what it finds.
   - If the assertion fails, follow Boundaries, "Ask First".
+  - Read the index's mode from `GetIndex` first and stop with a message naming the mode when it is
+    not `ENHANCED`; record the mode with the result. Raise the `commit_refs` search's upper bound
+    far enough to bracket the `ENHANCED` boundary.
+  - Add the second search: grow `description` (a declared non-filterable key) with the filterable
+    payload held at the final key set's worst case, and record the total-metadata boundary the same
+    way, with the local byte figure at the last passing and first failing length.
+  - Report the two boundaries and the threshold values you propose to the operator, per Boundaries,
+    "Ask First". Record the operator's ruling and the values in
+    `docs/contracts/data/s3vectors.artifact.md` and in `docs/learnings.md`.
 - Not broken: every other file. `status` is optional, and T76 has already removed the old kwargs.
 
 ### Hand-offs

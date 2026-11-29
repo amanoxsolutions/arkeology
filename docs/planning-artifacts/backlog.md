@@ -15,12 +15,20 @@ sources:
   - resource: .docs/reviews/architecture-review-2026-11-15-arkeology-phases-9-10-12.md
     title: Architecture review — Arkeology, plan phases 9, 10 and 12
     last_modified: 2026-11-15T16:30:41Z
+  - resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-hybrid-search.html
+    title: Amazon S3 User Guide — Hybrid search with Amazon S3 Vectors
+  - resource: https://aws.amazon.com/about-aws/whats-new/2026/11/s3-vectors-hybrid-search/
+    title: Amazon S3 Vectors now supports hybrid search (What's New, 16 November 2026)
+  - resource: https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-vectors-raises-filterable-metadata-40kb-per-vector/
+    title: Amazon S3 Vectors raises the filterable metadata limit to 40 KB per vector (What's New, 20 November 2026)
+  - resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html
+    title: Amazon S3 User Guide — S3 Vectors limitations and restrictions
 generated:
   by: "axians-pm/claude-sonnet-4.6"
   at: 2026-06-13T18:25:19Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-15T20:46:40Z
+  at: 2026-11-29T14:56:56Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -66,6 +74,59 @@ Items that were promoted to a phase are **not** listed here — see the phase hi
   the artifact's age on each result and let the agent discount stale hits itself, with ranking
   left untouched — shipped separately, see
   [`p12-t54-search-age-transparency.md`](../specs/p12-t54-search-age-transparency.md).
+
+- **B-21 — Evaluate hybrid (vector + full-text) search for `search_artifacts`.** S3 Vectors can fuse
+  a BM25 full-text ranking over configured text fields with the vector ranking in one `QueryVectors`
+  call (Reciprocal Rank Fusion), on `ENHANCED` indexes only. The searchable text is written into
+  vector metadata, in a field named in the index's text-search configuration (at most 10 fields of
+  at most 100 KB each). A field can be added to an existing index and AWS backfills it in the
+  background (minutes to hours; queries on a field still building are rejected; a field's analyzer
+  cannot be changed, only removed and added again). **Parked for evidence, not for design:** the
+  design record holds no case of a search missing an exact identifier, while the vision names search
+  quality as the top value risk and "semantic search is the right retrieval mechanism" as an
+  assumption.
+  - *Experiment — this item's first and only deliverable, with no production change.* Load a
+    representative corpus (a real team's artifacts) into a scratch index in a new vector bucket,
+    with `title` and `description` configured as full-text fields. Replay about 30 real agent
+    queries, a mix of identifier-style and conceptual ones, as vector-only, full-text-only and
+    hybrid queries, and record for each whether the artifact the agent actually needed is in the top
+    10, plus latency. The operator sets the adoption threshold before the run. Keep the instrument
+    beside the other calibration tests. Record the price of full-text and hybrid queries too: it was
+    not verified when this row was written.
+  - *If the experiment shows a gain — an ADR before any spec decides:*
+    - **What feeds the text field.** (A) `title` + `description` (+ tags), already in vector
+      metadata: added by configuration and backfill, with no re-embedding, no rewrite and no change
+      to the content rule. (B) Section bodies: finds body-only identifiers, but breaks the rule that
+      artifact content lives only in S3, grows storage and write cost (AWS bills on vector plus
+      metadata bytes), returns the text with every hit (`returnMetadata` is all-or-nothing as far as
+      the documentation shows), and widens `requirements.md` C-04's all-or-nothing exposure from
+      titles, descriptions and tags to bodies, because an index is one IAM resource where S3 access
+      can be scoped per prefix; it needs an explicit operator ruling on the rule and on C-04.
+      (C) Extracted identifiers only: the stated use case without prose, at the cost of a new
+      extractor in the write path. Start from (A).
+    - **Required, never "when configured".** The no-fallback rule applies: one startup check
+      (check 5 extended: the configured fields exist and are active) and a breaking release, ideally
+      the one that already carries the `ENHANCED` Admin step.
+    - **The search contract.** `arkeology.tools.search` documents `score` as cosine similarity in
+      [−1, 1]; hybrid ranks by a rank-fused score, and AWS documents a vector distance only for hits
+      that matched on the vector side, so the loop's missing-distance signal for index corruption
+      needs redefining. FR-03 ("ranking by semantic relevance only") is a final requirement and
+      changes through the requirements process.
+    - **The SDK.** The locked `boto3` (1.43.67) has none of the new calls. Phase 15 already raises it
+      to at least 1.44.1 for the index mode; that was the release in use on 2026-11-12, before the
+      2026-11-16 launch, so expect a further raise.
+    - **Testing.** moto implements neither BM25 nor rank fusion, and a fake would test itself, so
+      hybrid correctness is integration-only against real AWS, plus a unit test of the request and
+      response shape.
+    - **Duplicate lexical hits.** Every vector of an artifact carries the same `title` and
+      `description`, so one artifact can fill several lexical ranks; the collapse-by-artifact loop
+      absorbs it but spends fetch budget.
+
+  *When promoted.* When the operator wants search-quality evidence, or when an agent session shows a
+  missed exact-identifier lookup.
+  Source: [Hybrid search with Amazon S3 Vectors](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-hybrid-search.html);
+  [What's New, 2026-11-16](https://aws.amazon.com/about-aws/whats-new/2026/11/s3-vectors-hybrid-search/);
+  `vision.md` Product-Value-Failure Pre-Mortem; architecture discussion of 2026-11-29.
 
 ## Cross-scope security
 
@@ -131,7 +192,8 @@ Items that were promoted to a phase are **not** listed here — see the phase hi
     re-PUT that first reads and then re-applies the link, revision-history and `verified`
     annotations the re-PUT wipes — the heaviest write path, for a small append.
   - *Constraints.* A new vector-metadata key is filterable by default, so it counts against the
-    2 KB filterable budget on every section vector (one `{by, at}` is ~70 bytes); non-filterable
+    filterable budget on every section vector (40 KB on the `ENHANCED` index the server requires,
+    2 KB on `CLASSIC`; one `{by, at}` is ~70 bytes); non-filterable
     slots are fixed at index creation, so making it non-filterable would need a re-index.
     `last_verified` is a house key, not OKF — the schema resource (FR-18) must say it is the
     latest entry of `verified`. D35's objection to deriving `revised` from the history annotation
@@ -260,6 +322,36 @@ Items that were promoted to a phase are **not** listed here — see the phase hi
   **Resolve when Phase 15's tasks are planned** — T84 rewrites the link tool, so decide there whether
   the cursor and the parameter change with it.
   Source: architecture review of 2026-11-15 (`.docs/reviews/architecture-review-2026-11-15-arkeology-phases-9-10-12.md`).
+
+- **B-22 — Investigate a filterable `sources` copy to find the syntheses that cite an artifact.**
+  Deleting or archiving an artifact must find the own-scope syntheses that cite it. The sources live
+  only in the link annotation (`adr-2026-09-25-okf-v02-adoption.md`), so the check enumerates
+  syntheses by a scan of the index and reads one annotation per own-scope synthesis (the "whole-scope
+  enumerations" of `adr-2026-05-29-aws-backend-selection.md`), and `requirements.md` NFR-17 keeps
+  delete and archive outside its 2-second bound until the project decides how to find those
+  syntheses. The OKF adoption decision rejected a filterable projection of source targets as
+  "unnecessary under the reader-side model", with a second copy and a cap against the 2 KB
+  filterable budget as the costs; AWS's 40 KB limit on `ENHANCED` indexes (announced 2026-11-20)
+  removes the cap argument. It does not remove the second copy, which reconcile and every write path
+  would have to keep in step — the cost that retired the union read model. **Parked for
+  investigation; design-first, an ADR before any spec,** and it reopens an accepted decision, so it
+  needs the operator's ruling.
+  - *To establish.* (1) Whether a pre-filtered `QueryVectors` on the projection returns every
+    citing synthesis at artifact level. The 2026-11-12 calibration found a filtered query returns
+    only part of an artifact's vectors above 10 vectors; whether at least one vector per artifact
+    always survives is unmeasured. Measure it with the existing calibration instrument, on
+    synthesis-shaped artifacts citing up to 100 sources. (2) Whether delete and archive could then
+    drop both the scan and the annotation reads. (3) The cost of the second copy: the reconcile
+    rebuild, every write path, the budget guard, and the rule when a list outgrows the index's
+    per-value and per-vector limits. (4) The alternatives the backend-selection decision names:
+    another key-addressable structure, or keeping the scan.
+
+  *When promoted.* When delete or archive latency on a shared index matters, or when NFR-17's
+  deferred clause is picked up.
+  Source: `requirements.md` NFR-17; `adr-2026-05-29-aws-backend-selection.md` Consequences;
+  `adr-2026-09-25-okf-v02-adoption.md` Alternatives Considered;
+  [S3 Vectors raises the filterable metadata limit to 40 KB](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-vectors-raises-filterable-metadata-40kb-per-vector/);
+  architecture discussion of 2026-11-29.
 
 ## Test isolation
 

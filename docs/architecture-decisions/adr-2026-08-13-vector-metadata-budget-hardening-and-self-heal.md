@@ -34,12 +34,16 @@ sources:
   - resource: tests/integration/test_calibration_vector_metadata_budget.py
   - resource: docs/learnings.md
     title: Learnings
+  - resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html
+    title: Amazon S3 User Guide — S3 Vectors limitations and restrictions
+  - resource: https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-vectors-raises-filterable-metadata-40kb-per-vector/
+    title: Amazon S3 Vectors raises the filterable metadata limit to 40 KB per vector (What's New, 20 November 2026)
 generated:
   by: "axians-architect/claude-sonnet-5"
   at: 2026-08-13T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5.5"
-  at: 2026-09-25T00:00:00Z
+  by: "axians-architect/claude-sonnet-5-5"
+  at: 2026-11-29T14:56:56Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -395,3 +399,32 @@ ADR's decisions changes, but two of its statements are directly affected:
 - **Option E's re-index premise holds and is avoided.** The `source_artifacts` and `author_role`
   non-filterable slots stay declared and unused, and the new keys are filterable by default, so no
   re-index is needed.
+
+## Revision — 2026-11-29
+
+AWS raised the filterable metadata limit on `ENHANCED` indexes, so the vector-store figures this
+document states describe a `CLASSIC` index. This is a data update at the operator's request; no
+decision above changes.
+
+- **The limits by index mode.** On an `ENHANCED` index AWS documents up to 40 KB of filterable and
+  100 KB of total metadata per vector, with each filterable string value (a list element included)
+  at most 2 KB; a `CLASSIC` index keeps 2 KB and 40 KB. The server refuses a `CLASSIC` index at
+  startup (`adr-2026-05-29-aws-backend-selection.md`), so the 2 KB filterable and 40 KB total
+  figures in Context and Consequences are the `CLASSIC` limits and bind no running server. The two
+  local thresholds those sections name, `VECTOR_FILTERABLE_METADATA_MAX_BYTES` (2048) and
+  `VECTOR_TOTAL_METADATA_MAX_BYTES` (40960), equal the `CLASSIC` limits and stay in force as
+  conservative guards until the operator rules on measured replacements.
+- **The calibration does not transfer.** The 36 / 37 boundary was measured against the 2 KB limit.
+  The 20-entry `commit_refs` cap sits far below the boundary an `ENHANCED` index would show, so it
+  cannot cause a rejection, but that boundary, and how far the local byte count under-measures at
+  the larger scale, must be measured before the cap or either threshold changes.
+  `p15-t81-lifecycle-status-in-force.md` R23 owns the run and, from this revision, covers it: an
+  `ENHANCED` index, the `commit_refs` boundary, the total-metadata boundary, and the operator's
+  ruling on both thresholds.
+- **D1, D3 and D4 stand.** The guard at every vector-write site still prevents the partial write —
+  an S3 object durably written and its vector rejected — whatever the limit is.
+- **D2 stands, with its size argument weakened.** The edge fields stay out of vector metadata and
+  `commit_refs` stays a capped, derived filter index. The larger limit removes the byte-budget
+  reason for that split, not the other one: a vector copy of a field whose only authoritative copy
+  is an annotation is a second copy to keep in step. Whether to restore a filterable copy of the
+  edge fields is not decided here; backlog item B-22 holds it for investigation.

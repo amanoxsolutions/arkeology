@@ -39,12 +39,14 @@ sources:
     title: T46 — references First-Class Field on Artifact + write/read/list Surfacing + Filter
   - resource: .docs/reviews/architecture-review-2026-11-15-arkeology-phases-9-10-12.md
     title: "Architecture review — Arkeology, plan phases 9, 10 and 12"
+  - resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html
+    title: Amazon S3 User Guide — S3 Vectors limitations and restrictions
 generated:
   by: "axians-tech-writer/claude-opus-5"
   at: 2026-09-04T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-15T19:18:17Z
+  by: "axians-architect/claude-sonnet-5-5"
+  at: 2026-11-29T14:56:56Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -230,7 +232,8 @@ to a value already stored or one `reconcile_index` restores from a failure-log e
 must tolerate an element without a separator.
 
 Annotations are mutable in place, do not require re-PUTting the object, leave the ETag stable, and
-carry a far larger ceiling than either object metadata (2 KB) or vector filterable metadata (2 KB).
+carry a far larger ceiling than either object metadata (2 KB) or vector filterable metadata (40 KB on
+the `ENHANCED` index the server requires, each value at most 2 KB).
 
 `CAS_MAX_ATTEMPTS` = 3 bounds the compare-and-swap retry cycle for every mutation.
 
@@ -274,7 +277,7 @@ as having no links on the strength of a not-found it did not classify.
   durable store and sole read surface for `references`. A consumer needing either field in full must
   read here, never the vector projection.
 - `references` may never be written back to vector metadata. Native `$eq`/`$in` filtering on
-  `references` was deliberately given up rather than forced into a 2 KB budget; restoring it is a
+  `references` was deliberately given up rather than forced into the vector filterable budget; restoring it is a
   graph-technology decision, not a storage tweak.
 - **Overwriting the object wipes its annotations.** This is real S3 semantics, not a bug, and the
   write path must always read-forward and re-apply the link fields after an overwriting

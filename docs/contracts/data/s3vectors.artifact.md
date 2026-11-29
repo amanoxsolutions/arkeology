@@ -25,12 +25,16 @@ sources:
   - resource: tests/integration/clients/test_vectors_filter_semantics.py
   - resource: .docs/reviews/architecture-review-2026-11-15-arkeology-phases-9-10-12.md
     title: "Architecture review — Arkeology, plan phases 9, 10 and 12"
+  - resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html
+    title: Amazon S3 User Guide — S3 Vectors limitations and restrictions
+  - resource: https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-vectors-raises-filterable-metadata-40kb-per-vector/
+    title: Amazon S3 Vectors raises the filterable metadata limit to 40 KB per vector (What's New, 20 November 2026)
 generated:
   by: "axians-tech-writer/claude-opus-5"
   at: 2026-09-04T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-15T19:18:17Z
+  by: "axians-architect/claude-sonnet-5-5"
+  at: 2026-11-29T14:56:56Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -138,6 +142,16 @@ before any failure-log append:
 | `VECTOR_FILTERABLE_METADATA_MAX_BYTES` | 2048 | JSON serialization of the keys *not* in `NON_FILTERABLE_METADATA_KEYS` |
 | `VECTOR_TOTAL_METADATA_MAX_BYTES` | 40960 | JSON serialization of the full dict |
 
+The two vector budgets are the guard's own thresholds, not the index's limits. The index the server
+requires runs in `ENHANCED` mode, where AWS documents up to 40 KB of filterable and 100 KB of total
+metadata per vector, at most 50 keys, and at most 2 KB for any one filterable string value, a list
+element included; a `CLASSIC` index allows 2 KB and 40 KB. The local JSON byte count under-measures
+what the index counts, so a guard threshold sits below the limit it protects and changes only with a
+calibration against the real index, for the then-current filterable key set, that measures in local
+bytes where AWS starts rejecting (see the 20-entry guarantee below).
+`S3_USER_METADATA_MAX_BYTES` is S3's own limit on user-defined object metadata and is independent of
+the index.
+
 ## Compatibility Guarantees
 
 - The key shape `{artifact_id}#{n}`, `n` from 0 to 99, may not change without a store migration. A
@@ -180,8 +194,9 @@ before any failure-log append:
   a property of the index, not a limit on stored data.
 - The 20-entry cap is calibrated against real AWS write-rejection behaviour for the current
   filterable-key mix, not derived from the byte budget above — the local approximation
-  under-measures what AWS actually rejects. Changing the set of filterable vector-metadata keys
-  invalidates the calibration and requires a fresh calibration run before the cap is trusted.
+  under-measures what AWS actually rejects. Changing the set of filterable vector-metadata keys, or
+  the per-vector filterable limit the index applies, invalidates the calibration and requires a
+  fresh calibration run before the cap is trusted.
 - The index dimension is immutable once created. A change to the configured embedding dimensions
   requires deleting and recreating the index, losing every vector; content in S3 survives and
   `reconcile_index` can rebuild from it.

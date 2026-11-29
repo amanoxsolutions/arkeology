@@ -10,7 +10,7 @@ generated:
   at: 2026-05-29T10:46:28Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-15T20:47:06Z
+  at: 2026-11-29T14:56:56Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -361,7 +361,9 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
     list and synthesis preparation default to in-force (`status != deprecated AND archived ==
     false`), with options for full lineage and for excluding drafts; `supersedes` never excludes;
     Studio gains a lifecycle-status facet; the `commit_refs` vector-copy cap is re-calibrated
-    against real AWS on this final filterable key set. Done: AC-54, AC-69, AC-70 pass. Blocked by 76.
+    against real AWS on an `ENHANCED` index with this final filterable key set, and the same run
+    measures the index's per-vector filterable and total limits so the operator can rule on the
+    local budget thresholds. Done: AC-54, AC-69, AC-70 pass. Blocked by 76.
     (FR-04, FR-46, FR-48, FR-67; D22–D25)
 
 82. ⬜ **Change lifecycle status without re-embedding** — reuse `archive_artifact`'s re-PUT path
