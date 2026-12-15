@@ -55,7 +55,7 @@ The server reads these environment variables. Optional variables have documented
 | `VECTORS_INDEX` | `str` | ✅ | — | Non-empty | S3 Vectors index name within the vectors bucket |
 | `AWS_PROFILE` | `str \| None` | ❌ | `None` | — | Named AWS profile; if absent, default credential chain is used |
 | `WRITE_PREFIX` | `str` | ❌ | `""` | — | S3 key prefix for all writes; may be empty (root) |
-| `READ_PREFIXES` | `str` | ❌ | `""` | — | Comma-separated additional read prefixes; empty means no additional scopes |
+| `READ_PREFIXES` | `str` | ❌ | `""` | — | Comma-separated additional read prefixes; empty means no additional namespaces |
 | `BEDROCK_EMBEDDING_MODEL` | `str` | ❌ | `"amazon.titan-embed-text-v2:0"` | Non-empty if set | Bedrock embedding model ID |
 | `SEARCH_FETCH_TOP_K` | `int` | ❌ | `25` | 1–100 inclusive | Section vectors requested per S3 Vectors call in the search re-fetch loop |
 | `SEARCH_MAX_ITERATIONS` | `int` | ❌ | `3` | ≥1 | Maximum S3 Vectors calls per search before returning available results |
@@ -67,7 +67,7 @@ When an optional variable is not set, its default applies:
 | Variable not set | Resulting value |
 |------------------|-----------------|
 | `WRITE_PREFIX` | an empty string (root of the bucket) |
-| `READ_PREFIXES` | an empty list (no additional read scopes) |
+| `READ_PREFIXES` | an empty list (no additional read namespaces) |
 | `AWS_PROFILE` | `None` (signal to use the default credential chain) |
 | `BEDROCK_EMBEDDING_MODEL` | `"amazon.titan-embed-text-v2:0"` |
 | `SEARCH_FETCH_TOP_K` | `search_fetch_top_k` is `25` |
@@ -78,9 +78,9 @@ When `READ_PREFIXES` is set to a comma-separated string, it is parsed into a `li
 and surrounding slashes stripped from each entry and empty entries removed. Internal slashes in
 multi-level prefixes (e.g. `"shared/org"`) are preserved. Surrounding slashes are normalized away
 (mirroring `WRITE_PREFIX`) so the stored prefix matches the `scope` value persisted in vector metadata
-and consumers can append `"/"` to rebuild the scope; a configured `"network/"` therefore becomes
+and consumers can append `"/"` to rebuild the namespace; a configured `"network/"` therefore becomes
 `"network"`, not `"network/"` — which would match nothing at the call site and silently disable
-foreign-scope reads.
+foreign-namespace reads.
 
 ## 3. Rules — Configuration errors
 
@@ -171,7 +171,7 @@ The environment variable reference is the R2 table.
 properties that downstream code uses directly:
 
 - `read_prefixes_list: list[str]` — `READ_PREFIXES` split on `,`, stripped, empty entries removed (R3)
-- `effective_read_scopes: list[str]` — `[write_prefix] + read_prefixes_list` (the full read scope the
+- `effective_read_scopes: list[str]` — `[write_prefix] + read_prefixes_list` (the full read namespace the
   server operates over, including the write prefix which is always in scope)
 
 **Pydantic `BaseSettings` usage.** Use `pydantic-settings` `BaseSettings`. Key configuration:

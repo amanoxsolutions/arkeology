@@ -4,19 +4,22 @@ id: p15-t92-numbered-vector-keys
 title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
 description: Every vector of an artifact is keyed {artifact_id}#{n}, n = 0..k-1 in the document order of its embedded sections, with a single document vector at #0 when nothing is embeddable; EMBED_MAX_SECTIONS gets a maximum of 100, the GetVectors per-call limit, so one GetVectors over #0..#99 returns exactly the vectors one artifact holds. Delete, purge, the overwriting write's clean-up, the metadata rewrites and reconcile's re-index find an artifact's vectors that way, and multi-artifact metadata lookups read each id's #0. No per-artifact path scans the shared index or enumerates by filtered query, which a calibration on real AWS showed is not exhaustive. Heading-slug keys and their disambiguation are retired; the store migration (T90) re-keys existing vectors.
 tags: []
-status: draft
+status: stable
 okf_version: "0.2"
 sources:
   - id: adr-aws-backend
     resource: docs/architecture-decisions/adr-2026-05-29-aws-backend-selection.md
     title: AWS S3 + S3 Vectors + Bedrock as the Storage and Embedding Backend
-    last_modified: 2026-11-12T14:38:17Z
+    last_modified: 2026-11-15T19:56:23Z
   - id: calibration-results
     resource: .docs/review-fixes/calibration-2026-11-12.md
     title: "Calibration: is a filtered, paged QueryVectors (ENHANCED) an exhaustive per-artifact lookup?"
   - id: calibration-test
     resource: tests/integration/test_calibration_enhanced_filtered_query.py
     title: Calibration test — filtered, paged QueryVectors on ENHANCED
+  - id: calibration-test-getvectors
+    resource: tests/integration/test_calibration_getvectors_mixed_keys.py
+    title: Calibration test — GetVectors over a mix of present and missing keys (observation pending)
   - id: aws-s3vectors-limits
     resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html
     title: Amazon S3 User Guide — S3 Vectors limitations and restrictions
@@ -26,7 +29,7 @@ sources:
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-11-10T17:12:55Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: vision
     resource: docs/planning-artifacts/vision.md
     title: "Arkeology — Persistent Artifact Memory"
@@ -34,27 +37,47 @@ sources:
   - id: spec-t5
     resource: docs/specs/p1-t5-startup-validation-sequence.md
     title: T5 — Startup Validation Sequence
-    last_modified: 2026-11-12T13:11:40Z
+    last_modified: 2026-11-15T19:44:03Z
+  - id: spec-t15
+    resource: docs/specs/p3-t15-partial-write-failure-log.md
+    title: T15 — Partial Write Failure Log
+    last_modified: 2026-11-12T21:20:24Z
+  - id: spec-t76
+    resource: docs/specs/p15-t76-archived-boolean.md
+    title: T76 — Archive Marker status → archived (bool)
+    last_modified: 2026-11-16T10:34:57Z
+  - id: spec-t82
+    resource: docs/specs/p15-t82-lifecycle-change.md
+    title: T82 — Change Lifecycle status Without Re-Embedding
+    last_modified: 2026-11-16T10:34:57Z
+  - id: spec-t84
+    resource: docs/specs/p15-t84-sources-relationships.md
+    title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
+    last_modified: 2026-12-15T14:26:00Z
   - id: spec-t85
     resource: docs/specs/p15-t85-link-gate-withheld.md
-    title: "T85 — Cross-Scope Gate on sources and relationships, with the {withheld: n} Marker"
-    last_modified: 2026-11-09T22:23:38Z
+    title: "T85 — Cross-Namespace Gate on sources and relationships, with the {withheld: n} Marker"
+    last_modified: 2026-12-15T14:24:35Z
   - id: spec-t86
     resource: docs/specs/p15-t86-per-source-freshness.md
     title: T86 — Per-Source Freshness
-    last_modified: 2026-11-09T22:44:57Z
+    last_modified: 2026-12-15T10:01:27Z
+  - id: spec-t87
+    resource: docs/specs/p15-t87-supplied-ids.md
+    title: T87 — Producer-Supplied id Becomes the Artifact Id
+    last_modified: 2026-12-15T10:01:45Z
   - id: spec-t90
     resource: docs/specs/p15-t90-store-migration.md
     title: T90 — Store Migration Skill and Command
-    last_modified: 2026-11-12T14:38:17Z
+    last_modified: 2026-12-15T14:54:24Z
   - id: contract-s3vectors
     resource: docs/contracts/data/s3vectors.artifact.md
     title: s3vectors.artifact
-    last_modified: 2026-11-12T14:38:17Z
+    last_modified: 2026-11-29T14:56:56Z
   - id: contract-reconcile
     resource: docs/contracts/modules/arkeology.tools.reconcile.md
     title: arkeology.tools.reconcile
-    last_modified: 2026-11-12T14:38:17Z
+    last_modified: 2026-11-15T20:36:28Z
 relationships:
   - to: adr-2026-05-29-aws-backend-selection
     type: implements
@@ -72,8 +95,11 @@ generated:
   by: "axians-architect/claude-opus-5-5"
   at: 2026-11-12T13:11:40Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-12T21:15:39Z
+  by: "axians-architect/claude-sonnet-5-5"
+  at: 2026-12-15T14:54:24Z
+verified:
+  - by: "human:mlnrt"
+    at: 2026-12-15T14:56:37Z
 ---
 
 # T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
@@ -91,14 +117,17 @@ correctness do not depend on other teams' areas (NFR-17, AC-88).
 ## 1. Problem Statement
 
 Delete, purge, an overwriting write's clean-up, archive, the lifecycle change, the link backfill,
-reconcile's re-index, the freshness check, the cross-scope link gate and the import candidate check
+reconcile's re-index, the freshness check, the cross-namespace link gate and the import candidate check
 all need either every vector of one artifact or one artifact's metadata. Today each finds them with
 a `ListVectors` scan of the whole shared index, filtered in memory. At the documented target —
 dozens of teams of up to low thousands of artifacts each (`vision.md` § Operating Context), about
 240,000 vectors — that is at least 240 sequential pages, about a minute, per lookup.
 
-A filtered `QueryVectors` paged to completion on an `ENHANCED` index was measured on real AWS on
-2026-11-12 (`.docs/review-fixes/calibration-2026-11-12.md`). It is complete only for artifacts of 10
+A filtered `QueryVectors` paged to completion was measured on real AWS on 2026-11-12
+(`.docs/review-fixes/calibration-2026-11-12.md`), with each query sent in `queryMode` `ENHANCED`,
+which AWS documents as running the query with pre-filtering exactly as an `ENHANCED` index does.
+The index itself was left in `CLASSIC` mode, so no measurement was made on an index in `ENHANCED`
+mode, and this spec claims none. The query is complete only for artifacts of 10
 or fewer vectors. Above that it returned 48–86% of an artifact's vectors — 190 or 213 of 300 for the
 large one — with well-formed pages, no error, and no continuation token after the last page, so
 nothing tells the caller that vectors are missing. A delete or an update's clean-up built on it
@@ -111,7 +140,9 @@ Keys, by contrast, can be read exactly. `GetVectors` takes up to 100 keys per ca
 calibration it returned every key of a request whose keys all existed, and nothing, with no error,
 for a request whose keys had all been deleted. A request mixing present and missing keys — what a
 read of `#0..#99` over an artifact of fewer vectors is — was not made, and AWS documents neither
-case; this spec's first integration test observes it. Making the key set of an artifact known —
+case. Its observation is pending: `tests/integration/test_calibration_getvectors_mixed_keys.py`
+exists to make it, and this spec records no result (R4, Testing Approach step 1). Making the key
+set of an artifact known —
 numbered slots under a fixed ceiling — turns every per-artifact lookup into one such read. The
 operator ruled on 2026-11-12: "Agree with option B and have it put in place together in phase 15."
 
@@ -190,8 +221,17 @@ Source: FR-01, FR-07, NFR-03; https://docs.aws.amazon.com/AmazonS3/latest/usergu
 THE SYSTEM SHALL derive no vector key from a section heading: the heading-slug suffix and the
 disambiguation of colliding slugs are removed from the write path and from reconcile. Vector
 metadata carries no section heading, and the only code that parses a vector key — reconcile's split
-of a key on `#` to recover its artifact id — reads the same artifact id from a numbered key and is
-unchanged (T87 R9). Nothing that a reader sees changes.
+of a key to recover its artifact id (T87 R9) — splits on the last `#` (`rsplit("#", 1)`) and not
+the first, and reads the same artifact id from a numbered key. A key's suffix is now always `#`
+and decimal digits, while `file_extension` may itself contain a `#` (T87 checks only its leading
+`.`), so only a split on the last `#` gives an id such as `ns/spec-a-1f2e3d4c.md#draft` whole. No
+validation is added. Nothing that a reader sees changes.
+
+**Example**
+
+- Given an artifact whose id is `ns/spec-a-1f2e3d4c.md#draft`, when reconcile's sweep reads its
+  vector at `ns/spec-a-1f2e3d4c.md#draft#2`, then it attributes the vector to
+  `ns/spec-a-1f2e3d4c.md#draft`.
 
 Source: the numbered-key ruling (Operator, 2026-11-12)
 
@@ -203,16 +243,23 @@ WHEN a path needs every vector of one artifact THE SYSTEM SHALL read them with o
 over the 100 keys `{artifact_id}#0` to `{artifact_id}#99`, asking for each vector's data only when
 the path uses it — its metadata always comes back — and SHALL treat the keys it returns as the
 artifact's complete vector set. It makes no `ListVectors` call, no `QueryVectors` call and no
-embedding call for that purpose.
+embedding call for that purpose. A set the read returns without `#0` is still the complete set: the
+returned keys are the set, and the lookups of R9, which read `#0` only, see no indexed vector.
+
+If the mixed request does not return exactly the stored keys, stop and return to the operator.
 
 **Why (Exact, and independent of index size):** a read by key either returns a stored vector or
 does not; there is no recall to trust. The range is always the full 100 slots, never the live
 `EMBED_MAX_SECTIONS`: an artifact written under a higher setting keeps its vectors above a lowered
 one, and a range derived from the setting would miss them. That `GetVectors` returns the keys that
 exist and omits the others without failing the call was observed on 2026-11-12 only for requests
-whose keys were all present or all missing, and AWS does not document it; the integration test
-below observes the mixed request first, before the code that relies on it, so a different behaviour
-fails the suite rather than a delete.
+whose keys were all present or all missing, and AWS does not document it. The mixed request has not
+been observed: its observation is pending, and
+`tests/integration/test_calibration_getvectors_mixed_keys.py` exists to make it (Testing Approach,
+step 1). It is made before any Phase 15 task that depends on this key shape is built, so a
+different behaviour reaches the operator instead of failing a delete. The two other ways to find an
+artifact's vectors, a scan and a filtered query, are both in the Never list below, which is why the
+choice is the operator's.
 
 **Example**
 
@@ -236,7 +283,7 @@ key that does not exist, which AWS does not document.
 
 **Example**
 
-- Given an own-scope artifact holding `#0..#2`, when it is deleted with `confirm=True`, then one
+- Given an own-namespace artifact holding `#0..#2`, when it is deleted with `confirm=True`, then one
   `DeleteVectors` call carries exactly `#0`, `#1` and `#2`, and a `GetVectors` over `#0..#99`
   afterwards returns nothing.
 - Given an artifact with no vector — a never-indexed partial write — when it is deleted, then no
@@ -250,9 +297,10 @@ WHEN an overwriting write (`update_artifact`, and `update_artifacts` per entry) 
 vectors at `#0..#k-1` THE SYSTEM SHALL read the keys `#k..#99` by `GetVectors` and delete the keys
 that read returned, under the existing orphan-cleanup retry and, when the retry is exhausted, the
 existing failure-log entry, whose `orphan_keys` are those numbered keys. WHEN a create writes an
-artifact THE SYSTEM SHALL make no clean-up read. The new version's puts replace the previous
-version's vectors at the same slots in place, so the artifact is never without vectors between the
-two versions.
+artifact THE SYSTEM SHALL make no clean-up read. WHEN an update puts exactly 100 vectors, `k` is
+100, `#100..#99` is empty, and THE SYSTEM SHALL make no clean-up read either. The new version's puts
+replace the previous version's vectors at the same slots in place, so the artifact is never without
+vectors between the two versions.
 
 **Example**
 
@@ -261,6 +309,8 @@ two versions.
   exactly `#0..#9`, each carrying the new version's metadata.
 - Given the same update whose delete fails after its retry, when the update returns, then it reports
   success as today and a failure-log entry lists `orphan_keys` `#10..#29`.
+- Given an update that embeds 100 sections, when it finishes, then no clean-up read was made, and a
+  `GetVectors` over `#0..#99` returns exactly `#0..#99`.
 
 Source: FR-01, FR-75, NFR-06, NFR-13; the numbered-key ruling (Operator, 2026-11-12)
 
@@ -292,13 +342,15 @@ SHALL read the recorded `orphan_keys` with metadata by `GetVectors`, apply the e
 the keys that read returned, and treat a recorded key it did not return as already gone — nothing is
 deleted for it.
 
-Reconcile's own-scope sweep — the one whole-index enumeration its orphan scan, dangling-vector
+Reconcile's own-namespace sweep — the one whole-index enumeration its orphan scan, dangling-vector
 prune and T76's `archived` repair work from — stays one per run, so its number does not grow with
 how many artifacts the run repairs.
 
 **Why (A legacy key needs no special case):** an orphan-cleanup entry naming heading-slug keys can
-still reach this release — appended from an old log (T15 R10), since the store migration's first
-step empties only the failure log of the server that runs it (T90 R3). The migration re-keyed every
+still reach this release. This release never reads an old log itself (T15 R10), but an operator
+who follows that rule's one-time action appends an old log's lines to this release's log by hand,
+and the store migration's first step empties only the failure log of the server that runs it
+(T90 R3), so another engineer's old log may still hold such an entry. The migration re-keyed every
 vector of the artifact, the stale ones such an entry names included, so the replay finds its keys
 gone and resolves with nothing deleted. Those stale vectors stay searchable, at numbered keys, until
 the artifact's next update or re-index removes them.
@@ -317,12 +369,12 @@ Source: FR-17; the numbered-key ruling (Operator, 2026-11-12); stale vectors re-
 ### R9 — A metadata lookup over several artifacts reads each id's `#0` by `GetVectors`, up to 100 ids per call; an id whose `#0` is not returned has no indexed vector
 
 WHEN the system looks up artifact-level metadata for a set of artifact ids — the freshness check's
-batched source lookup (T86 R2), the cross-scope link gate and its baseline fill
+batched source lookup (T86 R2), the cross-namespace link gate and its baseline fill
 (`resolve_readable_targets`, T84, T85), the store migration's foreign source lookup (T90 R20) and
 `migrate_artifacts`' per-candidate indexing check — THE SYSTEM SHALL read `{id}#0` for each id by
 `GetVectors`, at most 100 ids per call, without data, and SHALL treat an id whose `#0` is not
 returned as having no indexed vector. An empty set makes no call. Every result still passes the
-cross-scope gate in `_scope.py` exactly as before.
+cross-namespace gate in `_scope.py` exactly as before.
 
 **Why:** every indexed artifact holds `#0` and every one of its vectors carries the same
 artifact-level metadata (R1), so one key per id answers. This replaces the `$in` lookups by
@@ -336,7 +388,7 @@ would cap below 100 ids.
 
 Source: FR-10, FR-20, FR-26; the numbered-key ruling (Operator, 2026-11-12)
 
-### R10 — Until another team migrates its store, a cross-scope key lookup finds no `#0` for its artifacts, and each caller handles them as having no vector
+### R10 — Until another team migrates its store, a cross-namespace key lookup finds no `#0` for its artifacts, and each caller handles them as having no vector
 
 WHILE another team's store still holds vectors under the earlier release's keys THE SYSTEM SHALL
 treat that team's artifacts, in every by-key lookup, as having no indexed vector:
@@ -348,9 +400,10 @@ treat that team's artifacts, in every by-key lookup, as having no indexed vector
 The first two effects end once that team runs the store migration. The third does not: the store
 migration never touches an artifact it has already migrated, so a synthesis migrated before its
 source's team keeps that source without a baseline — reported `unchecked` with reason `no_baseline`
-by the freshness check — until the synthesis is updated with the entry re-supplied.
+by the freshness check — until the synthesis is updated with the entry re-supplied. The store
+migration lists each such source in its report (T90 R48).
 
-Own-scope lookups are unaffected: an upgraded server does not start until its own scope is migrated
+Own-namespace lookups are unaffected: an upgraded server does not start until its own namespace is migrated
 (T90 check 9). How that team's artifacts appear in search and listings is unchanged by this spec
 (T90 R6).
 
@@ -367,19 +420,20 @@ Source: FR-10, FR-20, FR-74; T85 R5, T86 R3, T86 R9, T90 R6; the numbered-key ru
 
 ## 5. Rules — What stays a query or a scan
 
-### R11 — No per-artifact path uses a whole-index scan or a filtered query to enumerate vectors; similarity search, check 9 and whole-scope enumerations keep theirs
+### R11 — No per-artifact path uses a whole-index scan or a filtered query to enumerate vectors; similarity search, check 9 and whole-namespace enumerations keep theirs
 
 THE SYSTEM SHALL use no `ListVectors` scan and no filtered `QueryVectors` to find one artifact's
 vectors or one artifact's metadata. Filtered `QueryVectors` stays for similarity search, synthesis
-preparation and check 9's existence probe. The whole-scope enumerations — listing, purge's two
+preparation and check 9's existence probe. The whole-namespace enumerations — listing, purge's two
 discovery steps, the freshness check's synthesis enumeration, the commit-link proposal, the
 delete and archive referrer check, and reconcile's per-run sweep — keep the `ListVectors` scan,
 which is a separate decision (`adr-2026-05-29-aws-backend-selection` § Consequences).
 
-**Why (Check 9 needs one vector, not all):** check 9 asks whether any own-scope vector lacks
-`archived`, and needs one hit. In the calibration every `ENHANCED` lookup with matches returned at
-least one vector, though above 10 matches not all of them; it is the completeness of an
-enumeration, not the existence of a hit, that the filtered query cannot provide.
+**Why (Check 9 needs one vector, not all):** check 9 asks whether any own-namespace vector lacks
+`archived`, and needs one hit. In the calibration every lookup with matches, sent with `queryMode`
+`ENHANCED`, returned at least one vector, though above 10 matches not all of them; that index was
+left in `CLASSIC` mode, so none of this was measured on an index in `ENHANCED` mode. It is the
+completeness of an enumeration, not the existence of a hit, that the filtered query cannot provide.
 
 Source: adr-2026-05-29-aws-backend-selection; calibration of 2026-11-12
 
@@ -389,7 +443,7 @@ Source: adr-2026-05-29-aws-backend-selection; calibration of 2026-11-12
 - Read one artifact's vectors with one `GetVectors` over exactly `#0..#99`, and delete only keys a
   read returned.
 - Put an overwrite's or a re-index's new vectors before reading and pruning the slots above them.
-- Gate every foreign lookup through `_scope.py`; use `startswith(scope + "/")` for every scope test.
+- Gate every foreign lookup through `_scope.py`; use `startswith(scope + "/")` for every namespace test.
 - Keep every vector of an artifact on the same artifact-level metadata, written in one `PutVectors`
   call.
 
@@ -420,15 +474,15 @@ Source: adr-2026-05-29-aws-backend-selection; calibration of 2026-11-12
 |---|---|---|
 | `src/arkeology/constants.py` | Modify | The 100-slot ceiling, imported by `config.py` and the key helper. Widen the module docstring, which describes only string literals, to name the ceiling |
 | `src/arkeology/config.py` | Modify | `EMBED_MAX_SECTIONS` gains `le=` the ceiling; its description names it (R2) |
-| `src/arkeology/tools/_vector_keys.py` | Create | *Name uncertain.* Builds `{artifact_id}#{n}`; reads one artifact's vectors over `#0..#99` (R4); reads `#k..#99` for the clean-up (R6, R8); reads `{id}#0` for a set of ids, 100 per call (R9). All through `vectors.get_vectors`, which already chunks at 100, always returns metadata, and asks for data only when told to |
+| `src/arkeology/tools/_vector_keys.py` | Create | Builds `{artifact_id}#{n}`; reads one artifact's vectors over `#0..#99` (R4); reads `#k..#99` for the clean-up (R6, R8); reads `{id}#0` for a set of ids, 100 per call (R9). All through `vectors.get_vectors`, which already chunks at 100, always returns metadata, and asks for data only when told to |
 | `src/arkeology/tools/_section_pipeline.py` | Modify | Delete `disambiguate_section_slugs`; `PreparedSection.heading` no longer feeds a key (docstring) |
-| `src/arkeology/artifact.py` | Modify, uncertain | Delete `section_slug` if no caller remains after the line above |
+| `src/arkeology/artifact.py` | Modify | Delete `section_slug` once no caller remains after the line above (R3) |
 | `src/arkeology/tools/write.py` | Modify | Step 7 keys `#0..#k-1` and `#0` for the document vector (R1); Step 8's `list_vectors_by_metadata` becomes R6's read of `#k..#99` |
 | `src/arkeology/tools/delete.py`, `purge.py` | Modify | The per-artifact `list_vectors_by_metadata` becomes R4's read; delete only what it returned (R5). Purge's two discovery steps unchanged |
 | `src/arkeology/tools/freshness.py` | Modify | Malformed-synthesis delete per R5; source resolution through the R9 helper. Synthesis enumeration unchanged |
-| `src/arkeology/tools/_reput.py` (T82), `archive.py`, `lifecycle.py` | Modify | The vector read of the re-PUT cycle and of the already-archived check per R7. *Uncertain:* where T82 left each lookup |
+| `src/arkeology/tools/_reput.py` (T82), `archive.py`, `lifecycle.py` | Modify | The vector read of the re-PUT cycle and of the already-archived check per R7. The rule holds wherever T82 left each lookup: after this task `list_vectors_by_metadata` with an `artifact_id` filter has no caller in `src/arkeology/tools/`, which one test checks (Testing Approach, step 3) |
 | `src/arkeology/tools/link_metadata.py` | Modify | `add_artifact_links`' per-id vector read per R7 |
-| `src/arkeology/tools/reconcile.py` | Modify | Re-index keys and prune per R8; the orphan-cleanup replay reads its recorded keys by key; drop `disambiguate_section_slugs`. The sweep and the `#` split are unchanged |
+| `src/arkeology/tools/reconcile.py` | Modify | Re-index keys and prune per R8; the orphan-cleanup replay reads its recorded keys by key; drop `disambiguate_section_slugs`. The sweep is unchanged; its split of a key on `#` becomes a split on the last `#` (R3) |
 | `src/arkeology/tools/migrate_artifacts.py` | Modify | The per-candidate indexing check reads `{key}#0` (R9) |
 | `src/arkeology/tools/_search_helper.py` | Modify | `fetch_vectors_by_artifact_ids` reads `{id}#0` by key (R9) and loses its `$in` chunking. `fetch_vectors_by_metadata` stays for enumerations. Correct the `_NIN_EXCLUSION_BYTE_BUDGET` comment, which cites a filter limit of about 2 KB: AWS's error message states 10,240 bytes, and its counting is consistent with the filter as sent but not confirmed. The budget value is unchanged |
 | `src/arkeology/tools/_reference_filter.py` | Modify | Docstring only: one `#0` read per 100 candidates. The candidate loop is unchanged |
@@ -459,24 +513,37 @@ moto 5.2.2 implements `GetVectors` — it returns only the stored keys among tho
 raises nothing for a missing one — and `DeleteVectors`, which ignores missing keys. It enforces
 neither per-call limit, so call sizes are asserted with `mocker.spy` on the vectors client. Every
 per-artifact test below also spies that `list_vectors_by_metadata` and `query_vectors` are never
-called. Unit fixtures that seed vectors by hand for a per-artifact path seed numbered keys;
-fixtures for enumeration paths may keep any key.
+called. NFR-17 and AC-88 (an update completes in under 2 seconds at the target size) are held by
+these call-count assertions, not by a timed test: a path that makes one read by key does not grow
+with the index, and a timed test at that size would cost more than it proves. Unit fixtures that
+seed vectors by hand for a per-artifact path seed numbered keys; fixtures for enumeration paths may
+keep any key.
 
-1. Integration (real AWS, run-scoped prefix), `tests/integration/clients/test_vectors_client.py` →
-   `_vector_keys.py` (R4): after putting `#0..#4` for one artifact id, a `GetVectors` over `#0..#99`
-   returns exactly those 5 keys and raises nothing. This is the first observation of the mixed
-   request every by-key read rests on, so it runs, and passes, before the key helper is written.
+1. Integration (real AWS, run-scoped prefix). The calibration test
+   `tests/integration/test_calibration_getvectors_mixed_keys.py` exists, written ahead of the code,
+   and its observation is pending: this spec records no result. It puts five vectors `#0..#4` for
+   one artifact, issues one `GetVectors` over `#0..#99` and asserts that exactly those 5 keys come
+   back and nothing raises (R4); it also observes the all-absent request and reports the index's
+   mode. It runs before any Phase 15 task that depends on the key shape is built, and R4's
+   sentence on a different outcome applies if the request does not return exactly the stored keys.
+   `tests/integration/clients/test_vectors_client.py` → `_vector_keys.py` (R4) then keeps the same
+   assertion as a regression guard against a later change in AWS's behaviour, and is written and
+   run before the key helper is.
 2. `tests/unit/test_config.py` → `constants.py`, `config.py` (R2): 100 accepted, 101 rejected with
    the variable named, default 20.
 3. `tests/unit/test_tools__vector_keys.py` → `_vector_keys.py` (R1, R4, R9): key format; one
-   `get_vectors` call with exactly `#0..#99`; only stored keys come back; 250 ids give calls of 100,
-   100 and 50 `#0` keys; an empty set makes no call.
+   `get_vectors` call with exactly `#0..#99`; only stored keys come back, and a set without `#0` is
+   returned as it is, so the `#0` lookup finds no indexed vector; 250 ids give calls of 100, 100 and
+   50 `#0` keys; an empty set makes no call. One test searches the source of
+   `src/arkeology/tools/` and finds no call of `list_vectors_by_metadata` with an `artifact_id`
+   filter.
 4. `tests/unit/test_tools_section_pipeline.py`, `test_artifact.py` → `_section_pipeline.py`,
    `artifact.py` (R3): delete the disambiguation tests, and the `section_slug` tests if it goes.
 5. `tests/unit/test_tools_write.py`, and the integration test in `tests/integration/test_tools_write.py`
    → `write.py` (R1, R6): keys in document order; `#0` for a document vector; duplicate headings get
-   distinct keys; 30 sections then 10 leaves exactly `#0..#9`; a create makes no clean-up read; an
-   exhausted delete records numbered `orphan_keys`. The integration test creates an artifact with
+   distinct keys; 30 sections then 10 leaves exactly `#0..#9`; a create makes no clean-up read, and
+   neither does an update that puts exactly 100 vectors; an exhausted delete records numbered
+   `orphan_keys`. The integration test creates an artifact with
    30 sections and updates it to 10 against real AWS, with `EMBED_MAX_SECTIONS` set to 30 in its own
    settings, and asserts that a `GetVectors` over `#0..#99` returns exactly `#0..#9`; it makes 40
    embedding calls.
@@ -486,9 +553,10 @@ fixtures for enumeration paths may keep any key.
 7. `test_tools_archive.py`, the T82 lifecycle tests, `test_tools_link_metadata.py` → `_reput.py`,
    `archive.py`, `lifecycle.py`, `link_metadata.py` (R7): one read with data, one re-put of exactly
    the returned keys, embeddings byte-identical, no embedding call; an id with no `#0` is skipped.
-8. `test_tools_reconcile.py` → `reconcile.py` (R8): the re-index prune of `#k..#99` with the
+8. `test_tools_reconcile.py` → `reconcile.py` (R3, R8): the re-index prune of `#k..#99` with the
    newer-token exemption; the replay deletes only recorded keys the read returned; one
-   `list_vectors_by_metadata` call per run, however many artifacts it repairs.
+   `list_vectors_by_metadata` call per run, however many artifacts it repairs; a vector at
+   `ns/x.md#draft#2` is attributed to the artifact `ns/x.md#draft`, not to `ns/x.md`.
 9. `test_tools__search_helper.py`, `test_tools__reference_filter.py`, `test_tools_migrate_artifacts.py`
    → `_search_helper.py`, `_reference_filter.py`, `migrate_artifacts.py` (R9, R10): `#0` lookups; a
    foreign artifact seeded only under a heading-slug key is withheld, missing, or unindexed.
@@ -503,6 +571,14 @@ measured the filtered query on 2026-11-12; it needs a `boto3`/`botocore` whose m
 `tests/integration/test_calibration_per_artifact_vector_lookup.py` compared the scan with one query
 on a 371-vector index on 2026-09-14. Both seed under an ephemeral `integration-tests/<run-id>`
 prefix and tear down what they wrote; neither is part of this spec's gates.
+`tests/integration/test_calibration_getvectors_mixed_keys.py` is a third, and it is a gate: it
+observes the mixed request every by-key read rests on (step 1), seeds and tears down the same way,
+and is run with `-s --log-cli-level=INFO`, as its module docstring says.
+
+**Gates run by hand before a release.** `tests/integration/test_calibration_getvectors_mixed_keys.py`
+is one of them. AWS documents the mixed request neither way and the integration suite is in no CI
+job (`AGENTS.md` § CI and Quality Gates), so a later change in AWS's behaviour is noticed only if
+someone runs it.
 
 **Development stores.** Until T90 lands, a development store written before this spec holds
 heading-slug keys that the by-key paths do not see. Run `uv run arkeology` and manual checks against
@@ -521,6 +597,8 @@ The documentation hand-off:
   ceiling.
 - AGENTS.md § High-Friction Areas or § Working Conventions: the key shape, and that a per-artifact
   path reads by key, never by scan or filtered query.
+- AGENTS.md § CI and Quality Gates, and the release checklist T91 writes: the by-hand gates before
+  a release include `tests/integration/test_calibration_getvectors_mixed_keys.py`.
 - SERVER-REFERENCE's `EMBED_MAX_SECTIONS` row: the 1–100 range.
 - The CHANGELOG **Breaking** entry: a server configured with `EMBED_MAX_SECTIONS` above 100 no longer
   starts, and the store migration re-keys every vector.

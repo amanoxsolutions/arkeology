@@ -297,7 +297,7 @@ Three things this brainstorm converges on:
 ~~- Should the skill validate that the Bedrock model access is active (e.g. via a `bedrock:InvokeModel`~~
 ~~  dry-run call) as part of Step 4d, rather than relying on the operator's confirmation? This would~~
 ~~  require the agent to know a minimal test embedding input, which is feasible but adds complexity.~~
-~~- Should `READ_PREFIXES` be collected in Step 1, or deferred to a "you can configure cross-scope~~
+~~- Should `READ_PREFIXES` be collected in Step 1, or deferred to a "you can configure cross-namespace~~
 ~~  reads later" note at the end? Most new installs won't need it immediately.~~
 
 ### Decisions (2026-06-02)

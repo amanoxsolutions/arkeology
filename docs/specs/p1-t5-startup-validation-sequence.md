@@ -269,7 +269,7 @@ call carrying a metadata filter over the index every team shares. On a `CLASSIC`
 applied together with the similarity search, and measured on real AWS on 2026-11-12, filtered
 queries there lost vectors even for artifacts of 10 or fewer vectors — 16 of 21 came back
 incomplete, one with 1 of its 3 — where `ENHANCED` returned every one of them. A scoped search would
-then miss own-scope matches, and the store-shape check could pass an unmigrated scope. The server
+then miss own-namespace matches, and the store-shape check could pass an unmigrated namespace. The server
 keeps no degraded path for a `CLASSIC` index: it requires the supported deployment and refuses to
 start otherwise (NFR-03). Finding one artifact's vectors does not depend on the mode — it reads them
 by key (`p15-t92-numbered-vector-keys.md`). A vector bucket created on or after 30 September 2026

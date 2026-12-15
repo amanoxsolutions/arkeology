@@ -10,51 +10,55 @@ sources:
   - id: adr
     resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: brainstorming
     resource: docs/brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md
     title: OKF v0.2 Adoption for Arkeology
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-10-07T13:29:34Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: adr-annotations
     resource: docs/architecture-decisions/adr-2026-07-03-annotation-backed-link-storage.md
     title: Annotation-Backed Durable Storage for Mutable Link Fields (commit_refs + references)
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-11-15T19:56:23Z
   - id: adr-malformed
     resource: docs/architecture-decisions/adr-2026-09-14-malformed-persisted-data-policy.md
     title: How Arkeology Treats Malformed and Ambiguous Persisted Data
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-11-15T19:56:23Z
   - id: spec-t76
     resource: docs/specs/p15-t76-archived-boolean.md
     title: T76 — Archive Marker status → archived (bool)
-    last_modified: 2026-10-13T15:57:36Z
+    last_modified: 2026-11-16T10:34:57Z
   - id: spec-t78
     resource: docs/specs/p15-t78-create-update-split.md
     title: T78 — Split Writing into create_artifact / update_artifact; Drop overwrite
-    last_modified: 2026-10-13T13:02:46Z
+    last_modified: 2026-11-16T09:47:17Z
   - id: spec-t79
     resource: docs/specs/p15-t79-provenance.md
     title: "T79 — Provenance: generated / revised; Drop date, author_role, timestamp"
-    last_modified: 2026-10-13T16:20:20Z
+    last_modified: 2026-12-15T13:33:21Z
+  - id: spec-t88
+    resource: docs/specs/p15-t88-migration-frontmatter.md
+    title: "T88 — Migration Skill for OKF v0.2 Frontmatter"
+    last_modified: 2026-12-15T14:26:00Z
   - id: contract-annotations
     resource: docs/contracts/data/s3-annotations.artifact.md
     title: s3-annotations.artifact
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-11-29T14:56:56Z
   - id: contract-s3
     resource: docs/contracts/data/s3.artifact.md
     title: s3.artifact
-    last_modified: 2026-09-07T00:00:00Z
+    last_modified: 2026-11-15T19:44:03Z
   - id: contract-write
     resource: docs/contracts/modules/arkeology.tools.write.md
     title: arkeology.tools.write
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-11-15T19:18:17Z
   - id: contract-read
     resource: docs/contracts/modules/arkeology.tools.read.md
     title: arkeology.tools.read
@@ -62,15 +66,15 @@ sources:
   - id: contract-list
     resource: docs/contracts/modules/arkeology.tools.list.md
     title: arkeology.tools.list
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-11-15T18:33:31Z
   - id: contract-archive
     resource: docs/contracts/modules/arkeology.tools.archive.md
     title: arkeology.tools.archive
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-11-12T21:20:24Z
   - id: contract-reconcile
     resource: docs/contracts/modules/arkeology.tools.reconcile.md
     title: arkeology.tools.reconcile
-    last_modified: 2026-09-07T00:00:00Z
+    last_modified: 2026-11-15T20:36:28Z
   - id: spec-t10
     resource: docs/specs/p3-t10-list-artifacts.md
     title: T10 — List Artifacts Tool
@@ -92,10 +96,12 @@ generated:
   at: 2026-10-13T16:40:30Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-16T10:31:59Z
+  at: 2026-12-15T13:32:59Z
 verified:
   - by: "human:mlnrt"
     at: 2026-11-16T12:50:09Z
+  - by: "human:mlnrt"
+    at: 2026-12-15T14:56:37Z
 ---
 
 # T80 — Revision-History Annotation + Shared Compare-and-Swap Append Helper
@@ -171,18 +177,20 @@ Source: FR-54, FR-72, C-07, C-08; brainstorming-2026-09-17-okf-v02-adoption D26,
 
 ## 3. Rules — Content writes append
 
-### R4 — A successful `create_artifact` writes `revision_history` as `[generated]` in the post-PUT annotation step
+### R4 — A successful `create_artifact` writes `revision_history` as `[generated]`, or `[generated, revised]` when it carries `revised`, in the post-PUT annotation step
 
 When `create_artifact` succeeds, the system must write `revision_history` as `[generated]`, in the
 same post-PUT annotation step as the link fields and unconditionally like them (T78). Where no link
-field is supplied, the link-field call stays skipped. Every create now writes an annotation, so if
+field is supplied, the link-field call stays skipped. The one exception is a create that carries the
+document's own `revised`: it writes `[generated, revised]`, as T88 R8 specifies, in the same step. Every create now writes an annotation, so if
 annotation permissions drift after setup, a create fails after its object write, with today's
 failure-log entry and `annotation_unavailable` (C-08).
 
 **Example**
 
-- Given a newly created artifact, when it is read, then `revision_history` holds exactly one entry,
-  equal to `generated`.
+- Given a newly created artifact that carries no `revised`, when it is read, then `revision_history`
+  holds exactly one entry, equal to `generated`. A create that carries `revised` holds two, `generated`
+  then `revised` (T88 R8).
 
 Source: FR-55, FR-69, FR-72; brainstorming-2026-09-17-okf-v02-adoption D30, D35
 
@@ -221,7 +229,7 @@ Source: FR-55, FR-69, FR-72; brainstorming-2026-09-17-okf-v02-adoption D30, D35
 ### R7 — `create_artifacts`, `update_artifacts` and `migrate_artifacts` get the same behaviour through delegation
 
 `create_artifacts`, `update_artifacts` and `migrate_artifacts` get the same behaviour through
-delegation.
+delegation, including R4's exception for a create that carries `revised` (T88 R8).
 
 Source: FR-55, FR-69, FR-72; brainstorming-2026-09-17-okf-v02-adoption D30, D35
 
@@ -299,10 +307,10 @@ Source: FR-17, FR-54; annotation-backed link storage ADR `## Revision — 2026-0
 
 ## 6. Rules — Reading
 
-### R14 — A successful `read_artifact` returns `revision_history` (`[]` when the annotation is absent), read after the cross-scope gate
+### R14 — A successful `read_artifact` returns `revision_history` (`[]` when the annotation is absent), read after the cross-namespace gate
 
 When `read_artifact` succeeds, the system must return `revision_history` as a list of `{by, at}`, or
-`[]` when the annotation is absent. The history is read after the cross-scope gate, so a denied
+`[]` when the annotation is absent. The history is read after the cross-namespace gate, so a denied
 artifact's history is never fetched.
 
 Source: FR-72; brainstorming-2026-09-17-okf-v02-adoption D34, D50
@@ -318,7 +326,7 @@ When the payload is unreadable, `read_artifact` must return `corrupt_metadata` n
   `read_artifact` returns `corrupt_metadata` naming `revision_history`.
 
 **Why:** `corrupt_metadata` never carries the payload. A history can be a megabyte.
-brainstorming-2026-09-17-okf-v02-adoption D50 case 5 forbids echoing a raw value to a foreign-scope
+brainstorming-2026-09-17-okf-v02-adoption D50 case 5 forbids echoing a raw value to a foreign-namespace
 reader. Naming the annotation and the reason serves every reader.
 
 Source: FR-72; brainstorming-2026-09-17-okf-v02-adoption D34, D50
@@ -511,7 +519,7 @@ T80 lands after T76, T78 and T79, so it edits their result.
 | `src/arkeology/annotations.py` | Modify | Add `REVISION_HISTORY_ANNOTATION`, `ANNOTATION_PAYLOAD_MAX_BYTES`, and the log read, write and append operations. Decode here, inside the mutation scope (ADR-017 `## Consequences`). The suggested shape is `read_entry_log(s3, key, name)`, `write_entry_log(s3, key, name, entries, *, if_match)` and `append_entry_log(s3, key, name, entry)`; the contract fixes the final one. Update the module docstring |
 | `src/arkeology/tools/_errors.py` | Modify | Add a `corrupt_metadata` response for `CorruptAnnotationError`, next to the other two mappings. *Uncertain:* inline it if only `read.py` ends up needing it |
 | `src/arkeology/failure_log.py` | Modify | `build_failure_entry` gains optional `revision_history`, omitted when empty |
-| `src/arkeology/tools/write.py` | Modify | Create: write `[generated]`. Update: read forward, carry across attempts, check size before the PUT, append, restore. Record the history in every durable-failure entry |
+| `src/arkeology/tools/write.py` | Modify | Create: write `[generated]`, or `[generated, revised]` for a create that carries `revised` (T88 R8). Update: read forward, carry across attempts, check size before the PUT, append, restore. Record the history in every durable-failure entry |
 | `src/arkeology/tools/archive.py` | Modify | Read forward, carry, restore unchanged. Record the history in failure entries |
 | `src/arkeology/tools/reconcile.py` | Modify | `_restore_group_link_fields`, or a sibling helper, restores the history by union |
 | `src/arkeology/tools/read.py` | Modify | Read after the gate. Return `revision_history`. Map a corrupt payload to `corrupt_metadata` |
@@ -534,7 +542,7 @@ Amend these before the tests (plan.md `## Phase 15`, TDD rule):
 - **`data/s3.artifact.md`** — The `## Compatibility Guarantees` wipe bullet names the history among
   the annotations each re-PUT restores.
 - **`modules/arkeology.tools.write.md`**
-  - `create_artifact` writes `[generated]`.
+  - `create_artifact` writes `[generated]`, or `[generated, revised]` when the create carries `revised` (T88 R8).
   - `update_artifact` appends one entry, carries history across attempts, and returns
     `validation_error` over the limit and `corrupt_metadata` on an unreadable history, writing
     nothing in either case.

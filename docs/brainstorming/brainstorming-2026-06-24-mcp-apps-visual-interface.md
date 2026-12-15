@@ -89,7 +89,7 @@ achieve, and how complicated it is.
 |---|---|
 | Arkeology is a Python MCP server using FastMCP; no JS runtime at server runtime | AGENTS.md |
 | Artifact content in S3; embeddings in S3 Vectors; embeddings via Bedrock | AGENTS.md |
-| Existing tools: list_artifacts, search_artifacts, read_artifact, synthesise_artifacts — all enforce the scope gate | server.py |
+| Existing tools: list_artifacts, search_artifacts, read_artifact, synthesise_artifacts — all enforce the namespace gate | server.py |
 | Current transport: stdio; Streamable HTTP migration open in transport strategy brainstorm | brainstorming-2026-06-10 |
 | MCP data resources already registered (Surface A of Direction 3 — implemented) | resources.py |
 | Everyone on the project uses Claude Code / Claude Desktop as their primary AI interface | operator signal |
@@ -123,7 +123,7 @@ A `arkeology_studio` tool declares `_meta.ui.resourceUri: "ui://arkeology-studio
 an interactive artifact browser inline in Claude Desktop — faceted filter pane (type/date/tags/tier),
 search box, document viewer with markdown + mermaid rendering. The UI calls the existing
 `list_artifacts` / `search_artifacts` / `read_artifact` tools. Zero new AWS infrastructure, no
-new auth model, scope gate unchanged — identical code path to agent tool calls.
+new auth model, namespace gate unchanged — identical code path to agent tool calls.
 
 **Idea B — MCP Apps makes Direction 4's SPA obsolete**
 Direction 4 was motivated by the assumption that some team members don't use Claude Desktop.
@@ -169,7 +169,7 @@ personal preference.
   Confluence open in a Confluence-based documentation environment.
 - MCP Apps renders markdown and mermaid natively in the browser iframe — the two rendering
   capabilities Direction 4's SPA was designed to provide.
-- The scope gate is the existing Arkeology tool gate — no new gate to build, no re-implementation
+- The namespace gate is the existing Arkeology tool gate — no new gate to build, no re-implementation
   in Lambda or a separate backend.
 - The implementation starts with what works today and improves iteratively: even a basic faceted
   list + single-document markdown view is a significant improvement over the current state (no
@@ -201,7 +201,7 @@ Candidates surfaced and evaluated:
 |---|---|
 | FastMCP doesn't support `_meta.ui.resourceUri` on tools | Implementation detail. May require lower-level MCP SDK access or a small workaround. Worth investigating early but not a fundamental blocker. Even a partial UI (basic list) is better than nothing. |
 | Vite/Node.js build step in a Python project | Non-issue. Pre-built HTML as package data is standard. The operator already confirmed JS build toolchain is acceptable. |
-| Scope isolation: MCP App always shows the session's WRITE_PREFIX scope | UX constraint, not a blocker. Same behaviour as today. Can be documented; can be improved later (e.g., scope picker). |
+| Namespace isolation: MCP App always shows the session's WRITE_PREFIX namespace | UX constraint, not a blocker. Same behaviour as today. Can be documented; can be improved later (e.g., namespace picker). |
 | Development testing without Claude Desktop | Non-issue. The ext-apps repo ships a `basic-host` test server for local development. Real rendering verified in Claude Desktop. Standard frontend development workflow. |
 
 **Operator response:** None of these are blockers. A UI with current limitations is far better

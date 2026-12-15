@@ -21,7 +21,7 @@ verified:
 
 ## TL;DR
 
-`check_synthesis_freshness` audits the own-scope synthesis artifacts and reports those whose
+`check_synthesis_freshness` audits the own-namespace synthesis artifacts and reports those whose
 sources were written after them (stale), have been archived, or are missing, so operators can
 identify and clean outdated knowledge summaries. Syntheses written without any `source_artifacts`
 are malformed: they are always reported, and hard-deleted only when the tool is called with
@@ -46,10 +46,10 @@ malformed syntheses reported and deleted — are all P1.
 
 ## 2. Rules — What is checked
 
-### R1 — Only active own-scope syntheses are scanned, via the vector index
+### R1 — Only active own-namespace syntheses are scanned, via the vector index
 
 When `check_synthesis_freshness` is called, the system scans all active `synthesis` type artifacts
-in own scope (`WRITE_PREFIX`) via the vector index: only syntheses whose `artifact_id` starts with
+in own namespace (`WRITE_PREFIX`) via the vector index: only syntheses whose `artifact_id` starts with
 `write_prefix + "/"` are checked and deleted.
 
 Source: none
@@ -65,7 +65,7 @@ Source: none
 
 The system deduplicates all unique source artifact IDs across all syntheses and fetches their
 metadata once each — it does not issue redundant queries per synthesis. Source artifact metadata
-lookups use the full vector index (not scoped) — a source artifact may be from a foreign scope that
+lookups use the full vector index (not scoped) — a source artifact may be from a foreign namespace that
 was shared and is legitimately in the index.
 
 Source: none
@@ -171,7 +171,7 @@ empty.
 | Given | When `check_synthesis_freshness` is called, then |
 |-------|--------------------------------------------------|
 | All synthesis artifacts reference only active, non-stale sources | `stale` and `archived_sources` and `missing_sources` are all empty and `all_fresh` is `true` |
-| No synthesis artifacts exist in own scope | `total_checked` is 0, `all_fresh` is `true`, and no error is returned |
+| No synthesis artifacts exist in own namespace | `total_checked` is 0, `all_fresh` is `true`, and no error is returned |
 | No malformed syntheses exist | `malformed` is an empty list and `deleted_malformed` is an empty list |
 
 Source: none
@@ -186,10 +186,10 @@ Source: none
 ## 6. Boundaries
 
 **Always:**
-- Scoped to own-scope synthesis artifacts only — only syntheses whose `artifact_id`
+- Scoped to own-namespace synthesis artifacts only — only syntheses whose `artifact_id`
   starts with `write_prefix + "/"` are checked and deleted.
 - Source artifact metadata lookups use the full vector index (not scoped) — a source
-  artifact may be from a foreign scope that was shared and is legitimately in the index.
+  artifact may be from a foreign namespace that was shared and is legitimately in the index.
 - Follow the `public_fn / _inner` delegation pattern: `check_synthesis_freshness`
   delegates to `_check_synthesis_freshness_inner` wrapped in `try/except Exception`.
 - Malformed-synthesis deletion follows the same ordering as `delete_artifact`: vectors
@@ -209,7 +209,7 @@ Source: none
   or status comparisons.
 - Do not delete or modify synthesis artifacts during a freshness check unless
   `confirm=True`.
-- Do not delete foreign-scope synthesis artifacts — malformed deletion is scoped to
+- Do not delete foreign-namespace synthesis artifacts — malformed deletion is scoped to
   `write_prefix` only.
 - Do not issue one `list_vectors_by_metadata` call per source per synthesis — collect
   all distinct source IDs first, then look up each unique ID once.
@@ -269,9 +269,9 @@ Deduplication:
 - Same source artifact referenced by two different syntheses → source lookup called once
   (not twice) — verify via fake call count.
 
-Scope gate:
-- Fake contains two synthesis vectors: one in own scope, one in a foreign scope prefix →
-  only own-scope synthesis is checked; `total_checked` is 1.
+Namespace gate:
+- Fake contains two synthesis vectors: one in own namespace, one in a foreign namespace prefix →
+  only own-namespace synthesis is checked; `total_checked` is 1.
 
 Response structure:
 - All seven fields present in every non-error response: `stale`, `archived_sources`,

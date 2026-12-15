@@ -76,7 +76,7 @@ mode from vision.md's Product-Value-Failure Pre-Mortem section.
 
 The key implementation observation: Phase 2 of the current reconcile already collects both
 data sets needed for the reverse check — `own_keys` (all S3 objects in own prefix) and
-`indexed_artifact_ids` (all unique artifact IDs present in the vector index for own scope).
+`indexed_artifact_ids` (all unique artifact IDs present in the vector index for own namespace).
 The reverse detection is a free set difference computed from data already in memory:
 
 ```
@@ -165,5 +165,5 @@ Existing callers that ignore unknown keys are unaffected.
 
 ### Open questions
 
-None — decision is made. Design details (error handling, scope gate, response schema) to
+None — decision is made. Design details (error handling, namespace gate, response schema) to
 be finalised in the implementation spec.

@@ -14,7 +14,7 @@ sources:
     title: MCP Apps as the Visual Reading Interface
     last_modified: 2026-07-05T00:00:00Z
   - resource: docs/architecture-decisions/adr-2026-05-29-tier-based-access-control.md
-    title: Tier-Based Cross-Scope Access Control Model
+    title: Tier-Based Cross-Namespace Access Control Model
     last_modified: 2026-09-25T00:00:00Z
   - resource: docs/specs/p11-t44-browser-ui.md
     title: T44 — Browser UI (HTML/JS)
@@ -23,11 +23,13 @@ generated:
   by: "axians-architect/claude-opus-5"
   at: 2026-08-12T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5.5"
-  at: 2026-09-25T00:00:00Z
+  by: "axians-architect/claude-sonnet-5-5"
+  at: 2026-12-15T09:48:59Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
+  - by: "human:mlnrt"
+    at: 2026-12-15T14:56:37Z
 ---
 
 # Studio-Side Resolution of arkeology:// Links on the Human Read Surface
@@ -66,7 +68,7 @@ Three forces bound the answer:
    because it was an *already-registered* scheme rather than a new one. Any fix that introduces a
    parallel, browser-facing address form would spend that decision's entire rationale.
 3. **The access-control gate must stay singular.** ADR-010 accepted MCP Apps partly because the
-   iframe makes ordinary tool calls, leaving the ADR-007 scope gate untouched and un-duplicated. A
+   iframe makes ordinary tool calls, leaving the ADR-007 namespace gate untouched and un-duplicated. A
    link resolver that pre-judged reachability client-side would be a second enforcement point,
    drifting from the server's `startswith(scope + "/")` rule.
 
@@ -120,7 +122,7 @@ is presented as plain text rather than as a link that fails when activated.
   otherwise be followable: a relative URL survives HTML sanitisation and, if activated, navigates
   the iframe away from the application or is blocked by its sandbox. Neither outcome is a link.
 
-The security boundary is unchanged by this decision. Artifact content is untrusted — cross-scope
+The security boundary is unchanged by this decision. Artifact content is untrusted — cross-namespace
 tier-3 shared artifacts are authored by other teams — and the sanitiser standing between rendered
 markdown and the DOM is what makes rendering safe. **Its URI allow-list is not widened to admit the
 `arkeology:` scheme**, and no `arkeology:` href reaches the DOM; a resolved link is represented by
@@ -129,13 +131,13 @@ security control to solve a display problem.
 
 ### D4 — No client-side access control; the server gate stays the sole authority
 
-The studio performs no scope, tier, visibility, or existence check on a link target before resolving
+The studio performs no namespace, tier, visibility, or existence check on a link target before resolving
 it. Every resolution is an ordinary `read_artifact` call subject to the ADR-007 gate, exactly as a
 list selection is. When the gate denies the read, or the target no longer exists, the server's own
 error is what the reader sees.
 
 This keeps the consequence ADR-010 bought — one enforcement point, in the server — and bounds the
-worst case of a hostile link: a crafted target in a foreign-scope artifact can, at most, cause a
+worst case of a hostile link: a crafted target in a foreign-namespace artifact can, at most, cause a
 reader-initiated read of something that reader was already permitted to read.
 
 ### What this decision does not touch
@@ -191,7 +193,7 @@ graph TD
   reader's editor, as it always effectively had to be.
 
 - **The security posture is unchanged, deliberately.** No sanitiser allow-list is widened, no
-  untrusted scheme reaches the DOM, and no scope decision moves client-side. The cost is that
+  untrusted scheme reaches the DOM, and no namespace decision moves client-side. The cost is that
   resolution cannot be a plain anchor and must be carried by inert data plus a handler.
 
 - **The gate is exercised on a new path, and its error messages become reader-facing.** Denied and
@@ -225,13 +227,20 @@ an `arkeology://artifact/{id}` link can look like, and adding one thing Studio m
   unchanged is what keeps this working: no lowercasing, no slug normalisation and no suffix
   handling may be introduced on the client. D3's "malformed" category is unchanged: Studio does not
   validate an id against that form, so a decodable URI is resolved and any rejection is the
-  server's own `read_artifact` error (D4). Whether a stored link carries
-  the full S3 key, as D1 assumes, or a bare id that the server resolves to one, is left to the
-  Phase 15 specs; if it becomes a bare id, D1's "full S3 key" wording must be revisited.
-- **Studio must render the `{withheld: n}` marker.** When Studio shows a foreign-scope artifact's
+  server's own `read_artifact` error (D4). A stored link carries
+  the full S3 key, as D1 assumes — settled on 2026-12-15, see the revision below.
+- **Studio must render the `{withheld: n}` marker.** When Studio shows a foreign-namespace artifact's
   `sources` or `relationships`, the server has already removed the entries the reader cannot read
   and appended one `{withheld: n}` entry per list; Studio displays it (for example "and n more
   withheld") rather than dropping it or rendering it as a link. The same marker appears in the
   returned content's frontmatter blocks, which Studio renders as ordinary content. This adds
   nothing to D4: the server remains the sole authority, and Studio neither computes nor can reveal
   what was withheld.
+
+## Revision — 2026-12-15
+
+The question the 2026-09-25 revision left open is settled: a stored link carries the full key,
+never a bare id that the server would resolve against the artifact holding it (the OKF v0.2
+adoption ADR, `adr-2026-09-25-okf-v02-adoption.md`, `## Revision — 2026-12-15 — namespace`). D1's
+"full S3 key" wording stands: a click sends the URI's key to `read_artifact` unchanged, and Studio
+derives nothing, checks nothing and sends no carrier. No decision changes.

@@ -11,7 +11,7 @@ sources:
     title: stdio as the Primary MCP Transport
     last_modified: 2026-06-08T00:00:00Z
   - resource: docs/architecture-decisions/adr-2026-05-29-tier-based-access-control.md
-    title: Tier-Based Cross-Scope Access Control Model
+    title: Tier-Based Cross-Namespace Access Control Model
     last_modified: 2026-09-25T00:00:00Z
   - resource: docs/architecture-decisions/adr-2026-05-29-aws-backend-selection.md
     title: AWS S3 + S3 Vectors + Bedrock as the Storage and Embedding Backend
@@ -75,14 +75,14 @@ but is hosted in AWS.
 - "D6: Partially answered — Direction 4 (hosted) independently adopts Streamable HTTP via AgentCore Gateway without forcing migration of the local stdio server. The local server can stay stdio. Whether to migrate it separately remains open in the transport strategy brainstorm."
 - "D7: Should a self-hosted reader ship inside the Arkeology package or as a separate companion repo/product (e.g. arkeology-lens)?"
 - "D8: Version-sync — how does the Arkeology version deployed as Lambda targets stay in lockstep with the Arkeology version agents write with (new metadata fields / ID scheme)?"
-- "D11: Scope gate under the hosted model — how does the Lambda derive the caller's scope? Options: (a) extract from the Cognito JWT claim (requires a claim→scope mapping in Cognito); (b) explicit scope parameter passed by the agent (already the case in AGENTS.md, conceptually equivalent to the current per-process WRITE_PREFIX). The right answer may differ per path. (mTLS certificate CN option dropped with D13 resolution.)"
+- "D11: Namespace gate under the hosted model — how does the Lambda derive the caller's namespace? Options: (a) extract from the Cognito JWT claim (requires a claim→namespace mapping in Cognito); (b) explicit namespace parameter passed by the agent (already the case in AGENTS.md, conceptually equivalent to the current per-process WRITE_PREFIX). The right answer may differ per path. (mTLS certificate CN option dropped with D13 resolution.)"
 
 ### Closed — Not Applicable
 
 - "D2 — closed (2026-06-24): MCP Apps is the reading surface. AWS hosting not needed. See brainstorming-2026-06-24-mcp-apps-visual-interface.md."
 - "D3 — closed (2026-06-24): live semantic search is moot. The MCP App calls search_artifacts directly; semantic search is inherited from the existing tool. See brainstorming-2026-06-24-mcp-apps-visual-interface.md."
 - "D7 — closed (2026-06-24): MCP Apps ships as pre-built HTML assets inside Arkeology. No separate arkeology-lens repo. See brainstorming-2026-06-24-mcp-apps-visual-interface.md."
-- "D5 — closed: mTLS certificate subject as scope gate replacement is moot. CloudFront mTLS is for the UI path only; AgentCore Gateway uses Cognito OAuth (no certificate subject). Scope under the hosted model is addressed by D11. (2026-06-18)"
+- "D5 — closed: mTLS certificate subject as namespace gate replacement is moot. CloudFront mTLS is for the UI path only; AgentCore Gateway uses Cognito OAuth (no certificate subject). Namespace under the hosted model is addressed by D11. (2026-06-18)"
 - "D9 — resolved: Remotely Save pull-only mode works when configured at the plugin level; read-only IAM is not viable (setup requires write access). No Arkeology export --watch CLI needed — on-demand export handled by the agent, continuous sync by Remotely Save. Tested and confirmed. (2026-06-23)"
 - "D10 — closed: resolved by the 2026-06-18 investigation. AgentCore Gateway exposes MCP tools (from the API Gateway REST API targets) over Streamable HTTP. It collapses the agent tool access path and the hosted reader backend into one Lambda deployment, but the human UI is a separate frontend consuming the same API Gateway — not an MCP client. (2026-06-18)"
 - "IAM IC as direct OIDC provider for AgentCore Gateway — closed (2026-06-23): two hard technical blockers: (1) IAM IC access tokens carry AWS-internal audience claims that AgentCore Gateway's aud validation rejects; (2) the token endpoint (CreateTokenWithIAM) requires SigV4 signing that Claude Code cannot perform. Additionally, registering a custom application in IAM IC requires coordination with the Identity Center team — organizational friction that rules it out independently of the technical blockers. IAM IC's OIDC service is designed for AWS CLI/SDK access to AWS account entitlements, not as a general-purpose OIDC provider for arbitrary applications."
@@ -185,7 +185,7 @@ flowchart TD
 | D6 | Should the local stdio server eventually migrate to Streamable HTTP, or stay stdio permanently? |
 | D7 | Should the hosted MCP server and UI ship inside `arkeology` or as a separate `arkeology-lens` companion repo? |
 | D8 | How does the Lambda-packaged Arkeology version stay in lockstep with the version agents write with? |
-| D11 | How does the Lambda derive the caller's scope under the hosted model — from a Cognito JWT claim, or from an explicit scope parameter passed by the agent? |
+| D11 | How does the Lambda derive the caller's namespace under the hosted model — from a Cognito JWT claim, or from an explicit namespace parameter passed by the agent? |
 
 ---
 
@@ -209,10 +209,10 @@ promising directions.
 | Arkeology runs locally today, one process per project, stdio transport, scoped by `WRITE_PREFIX` | stdio-transport ADR |
 | Artifact content lives in S3; embeddings + metadata in S3 Vectors; embeddings via Bedrock Titan v2 | AGENTS.md |
 | Rich metadata already exists: type, tier (2/3), visibility (shared/hidden), team/project, date-anchored IDs, feature_tags, commit_refs | artifact model |
-| The tier+visibility cross-scope gate is a **soft** server-side control; IAM is the hard boundary | tier-based-access-control ADR |
+| The tier+visibility cross-namespace gate is a **soft** server-side control; IAM is the hard boundary | tier-based-access-control ADR |
 | HTTP transport is a one-line FastMCP change but currently undecided | transport-strategy brainstorm (in-progress) |
 | MCP resources are registered but currently **schema-only** (no AWS calls) | T18 spec + resources.py |
-| `list_artifacts` already performs server-side faceted filtering (type/tier/team/project/tags/commit_refs/status) behind the scope gate | list tool |
+| `list_artifacts` already performs server-side faceted filtering (type/tier/team/project/tags/commit_refs/status) behind the namespace gate | list tool |
 | The package is already a Python CLI (`uvx arkeology`); CI is pytest/ruff/mypy — no JS toolchain today | AGENTS.md |
 | Deployment-agnostic stance today: no infra owned by the project | AGENTS.md |
 
@@ -220,7 +220,7 @@ promising directions.
 
 **Anchor (lead) — Local companion web reader.**
 A `--web` mode on the already-running Arkeology process. The same process reuses its
-S3/S3-Vectors/Bedrock clients and scope/tier gates and serves a read-only SPA on
+S3/S3-Vectors/Bedrock clients and namespace/tier gates and serves a read-only SPA on
 `localhost:PORT`. Lists artifacts, multi-facet filter, full-text + semantic search, select a
 doc, fetch markdown from S3, render markdown + mermaid client-side. No AWS deploy, binds to
 localhost, reuses local AWS credentials. *Outcome of the session: dominated on every axis —
@@ -232,11 +232,11 @@ Relocate Arkeology's **read path** into AWS as a durable, multi-user portal at a
 Static React/Next SPA on S3 + CloudFront (OAC); read API on API Gateway + Lambda packaging a
 read-only subset of Arkeology's existing Python logic (`list`/`read`/`search`/`synthesise`/
 `freshness`), reusing the Protocol-based, dependency-injected clients, the `filter.py`
-evaluator, and the scope gate unchanged. Semantic + multi-facet search served from the *same*
+evaluator, and the namespace gate unchanged. Semantic + multi-facet search served from the *same*
 S3 Vectors index and Bedrock model agents already use — single source of truth, zero sync.
 Auth via Cognito federated to corporate SSO (IAM Identity Center / Okta / Entra); a Lambda
-authorizer maps the user's SSO group claims to an "own-scope set" and applies the existing
-foreign-scope gate (tier-3 + shared only). CDK stack; read-only IAM role is the only S3
+authorizer maps the user's SSO group claims to an "own-namespace set" and applies the existing
+foreign-namespace gate (tier-3 + shared only). CDK stack; read-only IAM role is the only S3
 principal. The local MCP server is unchanged for agents.
 *Unique unlocks: shareable deep-links, always-on, zero per-operator setup, cross-team
 discovery, mobile, centralized audit, and it upgrades the soft gate into an enforced one
@@ -266,7 +266,7 @@ Challenge the premise of building a UI at all.
   MCP Inspector, Claude Desktop, IDE MCP panels. ~tens of lines; reuses the gate verbatim.
   Weakness: most MCP host UIs don't execute mermaid; faceting limited to host capability.
 - *Surface B — `arkeology export`/`publish` (re-materialize files on demand):* a human-facing CLI
-  that walks the scope-gated listing, fetches content, and writes a folder of `.md`
+  that walks the namespace-gated listing, fetches content, and writes a folder of `.md`
   (front-matter preserved) or a static-site bundle. Open with tools that already render
   mermaid natively: **GitHub** (native since 2022), **Obsidian** (native; tags/backlinks/
   search for free; the highest-leverage target), **MkDocs Material** (pure-Python, built-in
@@ -300,7 +300,7 @@ client-side search index (Pagefind preferred; Lunr simpler), and invalidates Clo
 Recommended placement: **S3-event-triggered Lambda** (keeps the local write path light and
 decoupled), with a batch `publish_site` pass for backfill/disaster-recovery/template changes.
 Access control becomes **publish-time partitioning**: shared artifacts → team distribution;
-hidden/scope-private → a separate distribution/prefix reachable only by the owning scope's
+hidden/namespace-private → a separate distribution/prefix reachable only by the owning namespace's
 principals (separate CloudFront+OAC, Cognito group, or scoped signed-URL issuer). Visibility
 changes require an explicit un-publish/move + invalidation.
 *Unique unlocks: shareable stable URLs; mermaid rendered once (no client JS, no version
@@ -373,7 +373,7 @@ creds; one read-only Lambda role; per-identity gate). Best fit if cross-team gov
 live concept-search, or always-fresh reads prove to be hard requirements.
 **What it requires:** a read API (API Gateway + Lambda over a read-only twin of Arkeology's
 logic), ~~Cognito↔SSO federation~~ → replaced by CloudFront mTLS in Direction 4, a
-per-request identity→scope mapping (D5), domain/cert, and lockstep maintenance of the
+per-request identity→namespace mapping (D5), domain/cert, and lockstep maintenance of the
 read-only twin.
 **Key trade-off:** materially higher build + ops cost and a new authenticated internet
 surface, for benefits (live semantic search) that may be a power-user nicety rather than a
@@ -411,7 +411,7 @@ proves viable. Direction 1 is ruled out.
   file paths) inside an artifact into **clickable jump-to-code** actions, and conversely
   enabling a future "which ADRs touch this file?" lens because the editor knows the open file.
   Preferred wiring is a thin presentation layer over the local MCP server / MCP resources
-  (reusing the scope gate, no duplicated logic), with spawn-on-demand fallback so reading
+  (reusing the namespace gate, no duplicated logic), with spawn-on-demand fallback so reading
   never depends on an active agent session; a `arkeology open <id>` CLI covers non-VS-Code users.
   Why it is not the primary answer: editor lock-in (VS Code beachhead; JetBrains/Neovim/Emacs
   unserved without separate plugins), it still ships markdown+mermaid assets (inside a `.vsix`
@@ -431,9 +431,9 @@ anchor. Each was answered using other ideas in the set (cross-pollination).
 2. **"The reader is the engineer running the server."** Conceded — excludes PMs, architects,
    leadership, other teams (no process, no AWS creds). Only a hosted surface reaches them.
    Reframes the problem into two audiences.
-3. **"Per-process scope is the right unit."** Conceded — `WRITE_PREFIX`+`READ_PREFIXES` gives
-   a per-project keyhole; a team view requires multi-scope, which is most of the way to a
-   hosted portal. Identity-derived scope (Idea 1) is the clean answer.
+3. **"Per-process namespace is the right unit."** Conceded — `WRITE_PREFIX`+`READ_PREFIXES` gives
+   a per-project keyhole; a team view requires multi-namespace, which is most of the way to a
+   hosted portal. Identity-derived namespace (Idea 1) is the clean answer.
 4. **"Reading can depend on a live agent session."** Conceded — Idea 2 spawn-on-demand,
    Idea 4 CLI, and hosted Directions all decouple reading from an agent runtime.
 5. **"Bundling a SPA + mermaid.js into the Python wheel is acceptable."** Rejected — Idea 5's
@@ -464,8 +464,8 @@ and code↔artifact deep-linking as a unique IDE-native advantage (Idea 2).
    neighbours sufficient for human reading? (Selects Direction 5 vs Direction 1.)
 4. **Ship the lean baseline regardless? (D4)** Data resources + export are cheap and
    demand-validating — adopt independently of the larger direction?
-5. **Identity→scope mapping for a hosted gate (D5):** how do SSO group claims map onto the
-   existing tier/visibility model, and how is "own scope" derived per request?
+5. **Identity→namespace mapping for a hosted gate (D5):** how do SSO group claims map onto the
+   existing tier/visibility model, and how is "own namespace" derived per request?
 6. **Transport coupling (D6):** does adding any HTTP surface force resolution of the open
    stdio-vs-HTTP transport question? Genuinely unresolved pending the transport brainstorm.
 7. **Read frequency / usage evidence:** how often do humans actually read artifacts, and do
@@ -532,12 +532,12 @@ client — never the LLM-shaped tool layer.
 2. **MCP-as-human-API mismatch (challenges 3, 4):** disappears under Option C — the BFF calls
    the underlying clients + filter and builds its own pagination/facet-counts/sort, so the
    **agent tool schemas are NOT polluted** with UI-only parameters. Fetch-and-count in the
-   BFF is fine at Arkeology's realistic per-scope corpus sizes (hundreds–low thousands).
-3. **Scope / auth / creds (challenges 5, 6, 7):** conceded. One container = one `WRITE_PREFIX`
-   scope + one credential identity = one project's view (own + shared tier-3). It does **not**
-   become a team reader by changing the bind address; that needs an authn/authz/per-user-scope
+   BFF is fine at Arkeology's realistic per-namespace corpus sizes (hundreds–low thousands).
+3. **Namespace / auth / creds (challenges 5, 6, 7):** conceded. One container = one `WRITE_PREFIX`
+   namespace + one credential identity = one project's view (own + shared tier-3). It does **not**
+   become a team reader by changing the bind address; that needs an authn/authz/per-user-namespace
    identity model the gate doesn't express — exactly where Direction 2 (serverless portal,
-   Cognito/SSO→scope) takes over. "Minimal auth" is honest only at loopback; a shared
+   Cognito/SSO→namespace) takes over. "Minimal auth" is honest only at loopback; a shared
    multi-project host reintroduces the auth/CORS/multi-tenant problem the anchor avoided.
 4. **Single image + scope creep (challenges 9, 11, 12):** a single image (SPA + FastAPI) is
    fine; the win is that the **agents' `arkeology` wheel stays lean** (frontend deps live in
@@ -555,7 +555,7 @@ in-process @ localhost   ──►   self-hosted Docker          ──►   ser
 
 Idea 6 is the **self-hosted middle**: lower ceremony than the portal (no AWS deploy, runs
 offline against existing creds), more portable/isolated than the in-process anchor. It is a
-credible **first hosted-ish increment** — but it is honestly a *single-scope* reader, not the
+credible **first hosted-ish increment** — but it is honestly a *single-namespace* reader, not the
 team/org surface. As a selected direction it slots beside Direction 3 (lean baseline) as a
 pragmatic build target; if/when many humans across teams need access, it is superseded by
 Direction 2 (portal), not extended into it.
@@ -680,8 +680,8 @@ pipelines, approved developers) can reach the endpoint, not that each caller is 
 identified.
 
 **Why this matters for Direction 2:**
-- Eliminates D5 (SSO group → scope mapping) entirely. No Cognito user pool, no federation
-  with Okta/Entra, no group claims, no per-user scope derivation. Access = valid certificate.
+- Eliminates D5 (SSO group → namespace mapping) entirely. No Cognito user pool, no federation
+  with Okta/Entra, no group claims, no per-user namespace derivation. Access = valid certificate.
 - Reduces Direction 2's build/ops cost: the SSO federation layer, Cognito configuration, and
   per-request identity model are all gone.
 - mTLS is enforced at the CloudFront edge, before the request reaches API Gateway or Lambda.
@@ -698,9 +698,9 @@ identified.
 - *Access ≠ identity:* mTLS provides yes/no access but not "who is calling". Per-user audit
   trails are lost; only the certificate subject (e.g. team name, machine name) is logged.
   If the team ever needs per-user action attribution, mTLS is insufficient.
-- *Scope gate under mTLS:* the existing tier/visibility cross-scope gate applies read
-  restrictions based on artifact scope. Without per-user identity, the gate can only be
-  enforced at the certificate subject level (certificate subject → allowed scope set). Whether
+- *Namespace gate under mTLS:* the existing tier/visibility cross-namespace gate applies read
+  restrictions based on artifact namespace. Without per-user identity, the gate can only be
+  enforced at the certificate subject level (certificate subject → allowed namespace set). Whether
   that granularity is acceptable is unresolved (D5, updated).
 - *API Gateway MCP proxy maturity:* the capability is relatively new. Tool count limits,
   schema size constraints, pricing at scale, and operational observability need investigation
@@ -715,7 +715,7 @@ identified.
   into one endpoint — the same Lambda serving MCP tool calls from agents and HTTP requests
   from a human reader frontend?
 - Can a certificate subject (`CN=team-alpha/project-arkeology`) replace SSO group claims for
-  scope gate enforcement, or is the gate meaningless without finer-grained identity?
+  namespace gate enforcement, or is the gate meaningless without finer-grained identity?
 
 **Relationship to existing directions:**
 
@@ -744,7 +744,7 @@ transport URL.
   mode works when configured at the plugin level. Tested and confirmed. See Session 2026-06-23.*
 - **D10** — API Gateway MCP proxy + CloudFront mTLS: what does the proxy expose
   (tools/resources/both)? Can a certificate subject substitute for SSO group claims in the
-  scope gate? What is the ACM PCA operational cost and cert lifecycle model?
+  namespace gate? What is the ACM PCA operational cost and cert lifecycle model?
   *→ Closed 2026-06-18. See Session 2026-06-18 and decisions_closed_not_applicable.*
 
 ---
@@ -862,8 +862,8 @@ flowchart TD
 
 ### Relationship to open questions
 
-- **D5** — closed: mTLS certificate subject as scope gate replacement is moot. CloudFront
-  mTLS is UI-only; the MCP path uses Cognito JWT. Scope under the hosted model is a new
+- **D5** — closed: mTLS certificate subject as namespace gate replacement is moot. CloudFront
+  mTLS is UI-only; the MCP path uses Cognito JWT. Namespace under the hosted model is a new
   open question (D11).
 - **D6** — partially answered: Direction 4 independently adopts Streamable HTTP via
   AgentCore Gateway without requiring the local stdio server to migrate. The local server
@@ -874,13 +874,13 @@ flowchart TD
 
 ### Open questions added this session
 
-- **D11** — Scope gate under the hosted model: how does the Lambda derive the caller's
-  scope? Three options: (a) extract from the Cognito JWT claim — requires a claim→scope
+- **D11** — Namespace gate under the hosted model: how does the Lambda derive the caller's
+  namespace? Three options: (a) extract from the Cognito JWT claim — requires a claim→namespace
   mapping in the Cognito user pool / app client; (b) extract the mTLS certificate CN
-  forwarded by API Gateway for the UI path — CN encodes scope, PKI-controlled; (c) explicit
-  scope parameter passed by the agent (already carried in AGENTS.md, conceptually equivalent
+  forwarded by API Gateway for the UI path — CN encodes namespace, PKI-controlled; (c) explicit
+  namespace parameter passed by the agent (already carried in AGENTS.md, conceptually equivalent
   to the current per-process `WRITE_PREFIX`). The right answer may differ per path. The
-  existing tier/visibility soft gate is unchanged; only the *source* of the scope value
+  existing tier/visibility soft gate is unchanged; only the *source* of the namespace value
   changes.
 - **D12** — Cognito user pool topology: one pool per Arkeology deployment or shared across
   projects in the same AWS account? How are new developers onboarded (self-registration vs
@@ -915,7 +915,7 @@ See the updated "Tested and resolved (2026-06-23)" block in the Session 2026-06-
 | Onboarding | Add user to pool — no cert issuance | Issue and distribute client cert |
 | Revocation | Disable/delete user in pool | CRL/OCSP or cert rotation |
 | Identity | Per-user (audit trail available) | Certificate subject only (no user identity) |
-| Scope gate | JWT claim → scope (D11 already open) | CN → scope (separate mapping) |
+| Namespace gate | JWT claim → namespace (D11 already open) | CN → namespace (separate mapping) |
 | Auth model | Unified — same Cognito pool for agents and humans | Split — OAuth for agents, PKI for humans |
 | Complexity | One auth system to operate | Two independent auth systems |
 

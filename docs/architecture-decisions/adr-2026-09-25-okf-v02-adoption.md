@@ -2,7 +2,7 @@
 type: ADR
 id: adr-2026-09-25-okf-v02-adoption
 title: OKF v0.2 Adoption
-description: "Proposes Arkeology's full adoption of Open Knowledge Format v0.2 as one breaking release: the archive marker becomes archived (bool) and OKF document status is ingested beside it, with an in-force default view keyed on each artifact's own lifecycle and never on a supersedes edge; first-class generated/revised provenance, with verifications and revision history in their own annotations; sources and relationships held in one structured annotation and gated across scopes with a counted withheld marker; producer-supplied ids used verbatim as artifact ids; writing split into create_artifact and update_artifact, with the overwrite flag removed; an open type list; and store migration by a dedicated skill rather than reconcile_index, with each migrated write prefix fenced by a store-schema object tag and a bucket-policy statement so an install still on an earlier release can neither overwrite a migrated artifact nor start, while an upgraded server refuses to start until its own write prefix is migrated."
+description: "Proposes Arkeology's full adoption of Open Knowledge Format v0.2 as one breaking release: the archive marker becomes archived (bool) and OKF document status is ingested beside it, with an in-force default view keyed on each artifact's own lifecycle and never on a supersedes edge; first-class generated/revised provenance, with verifications and revision history in their own annotations; sources and relationships held in one structured annotation, every link naming its target explicitly (a full-key URI for a source, an optional namespace on a relationship) and gated across namespaces with a counted withheld marker; producer-supplied ids used verbatim as artifact ids, and reads taking the full key only; writing split into create_artifact and update_artifact, with the overwrite flag removed; an open type list; and store migration by a dedicated skill rather than reconcile_index, with each migrated write prefix fenced by a store-schema object tag and a bucket-policy statement so an install still on an earlier release can neither overwrite a migrated artifact nor start, while an upgraded server refuses to start until its own write prefix is migrated; and the project stays on v0.2, with the drift to v0.3 recorded as decided now and adapted later."
 tags: []
 status: stable
 okf_version: "0.2"
@@ -15,10 +15,17 @@ sources:
   - resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
   - resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
+    title: "Open Knowledge Format — Specification v0.2 (repository GoogleCloudPlatform/open-knowledge-format, deprecated; OKF is now at open-knowledge-format/open-knowledge-format)"
+  - resource: https://github.com/open-knowledge-format/open-knowledge-format
+    title: Open Knowledge Format — the current repository of the specification (v0.3 read for the drift recorded in section 11)
   - resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/issues/16
+    title: "OKF issue #16, typed relationships (old repository GoogleCloudPlatform/open-knowledge-format, deprecated)"
   - resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/issues/22
+    title: "OKF issue #22, supersedes semantics (old repository GoogleCloudPlatform/open-knowledge-format, deprecated)"
   - resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/issues/28
+    title: "OKF issue #28, generated semantics (old repository GoogleCloudPlatform/open-knowledge-format, deprecated)"
   - resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/issues/32
+    title: "OKF issue #32, partial visibility of sources (old repository GoogleCloudPlatform/open-knowledge-format, deprecated)"
   - resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/tagging-and-policies.html
     title: Amazon S3 — Tagging and access control policies
   - resource: https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutObject.html
@@ -38,6 +45,15 @@ sources:
   - resource: .docs/reviews/architecture-review-2026-11-15-arkeology-phases-9-10-12.md
     title: "Architecture review — Arkeology, plan phases 9, 10 and 12"
     last_modified: 2026-11-15T16:30:41Z
+  - resource: .docs/reviews/architecture-review-2026-12-14-arkeology-t88.md
+    title: "Architecture review — Arkeology, plan Phase 15 task T88"
+    last_modified: 2026-12-15T09:34:34Z
+  - resource: .docs/namespace-decision-brief.md
+    title: "Namespace decision — brief for the agents applying it (2026-12-15)"
+    last_modified: 2026-12-15T09:35:26Z
+  - resource: .docs/reviews/architecture-review-2026-12-15-arkeology-namespace-changes.md
+    title: "Architecture review — Arkeology, design-record changes of 2026-12-15 (namespace decision and follow-ons, reduced scope)"
+    last_modified: 2026-12-15T13:36:15Z
   - resource: docs/specs/p12-t51-migration-reference-rewrite.md
     title: T51 — Migration Frontmatter Reference Rewriting + arkeology:// Content Rewrite
   - resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html
@@ -64,7 +80,7 @@ generated:
   at: 2026-09-25T00:00:00Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-29T14:56:56Z
+  at: 2026-12-15T14:55:56Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -74,6 +90,8 @@ verified:
     at: 2026-11-12T20:56:52Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-11-15T21:22:34Z
+  - by: "human:mlnrt"
+    at: 2026-12-15T14:56:37Z
 ---
 
 # OKF v0.2 Adoption
@@ -89,7 +107,12 @@ adopts all of it — as a store and as a consumer — in one breaking release, a
 lands where it does.
 
 The version is in the title on purpose. A later OKF version gets its own ADR; this one records the
-v0.2 decisions and the fallbacks already scoped for the upstream rulings still pending.
+v0.2 decisions and the fallbacks already scoped for the upstream rulings still pending, and why the
+project stays on v0.2 (§11).
+
+OKF issue numbers in this document (#16, #22, #28, #32) are issues of the old repository
+`GoogleCloudPlatform/open-knowledge-format`, which is deprecated: the specification now lives in
+`open-knowledge-format/open-knowledge-format`, which numbers its issues afresh.
 
 ## Status
 
@@ -121,8 +144,10 @@ contract in the brainstorm (`## The Producer Contract (inbound)`, from a produce
   most 128 characters); dots are legal; uniqueness is the producer's guarantee.
 - **`sources:`** — OKF §5.1 entries: `resource` (a bundle-relative path or a URL) and
   `last_modified` (D19), with optional `id` and `title`.
-- **`relationships:`** — a house key shaped after the open OKF proposal #16, constrained to
-  `{to, type}`, outbound only, where `to` is an id and never a path.
+- **`relationships:`** — a house key shaped after the open OKF proposal #16 (old repository), constrained to
+  `{to, type}`, outbound only, where `to` is an id and never a path. A producer's documents form
+  one bundle, so it names no namespace: every `to` is read in the importing team's own namespace
+  (§4).
 - **`generated` / `revised` / `verified`** — first authorship written once, latest revision only,
   and a list of confirmation events.
 - **`status`** — `draft | stable | deprecated`. **`type`** — free-form and capitalised
@@ -142,14 +167,21 @@ contract in the brainstorm (`## The Producer Contract (inbound)`, from a produce
 - **Annotations are roomy but fragile across overwrites.** An annotation holds up to 1 MiB, is
   mutable in place and leaves the object's ETag alone — but any re-PUT of the object wipes it, so
   every path that re-PUTs the object must read annotations forward.
-- **A store is not a bundle.** OKF GitHub issue #22's strongest trust rung for `supersedes` lives in a
-  bundle-root `log.md`. Arkeology has no bundle root, so any equivalent must live on the artifact.
+- **A store is not a bundle.** In OKF GitHub issue #22 (old repository), the strongest trust rung
+  for `supersedes` lives in a bundle-root `log.md`. Arkeology has no bundle root, so any equivalent
+  must live on the artifact.
+- **An id is unique in one namespace, not in the store.** A team's namespace is the key prefix its
+  artifacts share. Every team using the same OKF producer holds documents with the same ids —
+  `requirements`, `plan`, `vision` — so a bare id that travels out of the artifact holding it names
+  a different document for each reader. A link has to say whose id it carries, or the reader has to
+  guess.
 - **Upstream is converging, not ruling.** OKF issues #16 (typed relationships), #22 (supersedes
-  semantics), #28 (`generated` semantics) and #32 (partial visibility of `sources`) have community
-  implementations converging in public and no maintainer ruling.
+  semantics), #28 (`generated` semantics) and #32 (partial visibility of `sources`), all in the old,
+  deprecated repository, have community implementations converging in public and no maintainer
+  ruling.
 - **Nothing parses artifact-id structure.** The only split in `src/` is a `/`-prefix split for the
   reconcile probe key, so changing who mints ids reaches a rule rather than a parser.
-- **Standing rules apply unchanged.** No fallback paths or dual-store reads; the cross-scope gate
+- **Standing rules apply unchanged.** No fallback paths or dual-store reads; the cross-namespace gate
   is never bypassed; keys are never random.
 
 ### The distinction that organises the design
@@ -182,6 +214,7 @@ field's *name or spec standing* but never its storage shape:
 | `relationships` carried with optional per-edge `generated` / `verified`, as #16 proposes | the per-edge blocks become a house extension, still tolerated because consumers must accept unknown keys |
 | One in-list `{withheld: n}` redaction marker (§7 below), as #32 proposes | only the marker's key or position changes |
 | "Unverified since revised" is advisory (§3 below) | if §5.3 grows a tier for it, the flag maps onto that tier |
+| An optional `namespace` on a `relationships` entry (§4 below), proposed on OKF GitHub issue #16 on 2026-12-15 (the old repository `GoogleCloudPlatform/open-knowledge-format`, now deprecated) | the key stays as a house key on the entry, tolerated because consumers must accept unknown keys; only its name could move |
 
 Such adaptations run as a later migration keyed on `okf_version`, which stays a per-document key
 (D4). The one ruling that would reach further is #16's authority question — whether body links or
@@ -218,7 +251,7 @@ retired artifact's own `status`. The reason is trust. A `supersedes` edge is che
 machine-derivable and written on a *different* document from the one it retires; if it could
 exclude, one automated writer asserting "B supersedes A" would drop a real A out of every in-force
 answer while B stood in for it — the threat #22 exists to guard against. `status: deprecated` on
-A has none of those properties: it is a write *to A*, under the own-scope write authority that can
+A has none of those properties: it is a write *to A*, under the own-namespace write authority that can
 already archive or delete A. That write *is* the attributed resolution — not a byline field
 recording it afterward, but the fact that making it happen at all required the authority that
 governs A. Forging a log entry is cheap; forging write-authority over A is not. That reaches #22's
@@ -230,7 +263,7 @@ strongest rung without a `log.md`:
 | 2 — source eligibility | B is itself in force | B `stable` and not archived | none — at most, A's read shows B as a proposed successor |
 | 3 — attributed resolution | an entry in the bundle-root `log.md` | `status: deprecated` on A, written under A's own write authority | A excluded |
 
-Cross-scope falls out for free: another team's B may declare it supersedes our A, but it cannot
+Cross-namespace falls out for free: another team's B may declare it supersedes our A, but it cannot
 write our A, so A stays in force in our results and the claim is visible as lineage. A producer
 following the contract writes both ends of a supersession, so nothing is lost. `supersedes` remains a fact used
 for navigation ("what replaced this?") and for consistency audits, never a switch.
@@ -253,9 +286,9 @@ parameter, so it also binds a lifecycle `status` filter if the spec gives one.
 | Key | Meaning | Mutation | Stored where |
 |---|---|---|---|
 | `generated: {by, at}` | first authored, by whom | **required**, written once, never rewritten | S3 object metadata + vector metadata |
-| `revised: {by, at}` | latest content revision only | absent until the first revision, then replaced in place; never a list | S3 object metadata + vector metadata |
+| `revised: {by, at}` | latest content revision only | absent until the first revision, unless the create carries the document's own latest revision (see `## Revision — 2026-12-15`), then replaced in place; never a list | S3 object metadata + vector metadata |
 | `verified: [{by, at}]` | confirmation events | appended | its own annotation |
-| revision history `[{by, at}]` | one entry per content write | appended | its own annotation |
+| revision history `[{by, at}]` | one entry per content write; a create that carries `revised` starts it with `generated` and `revised` | appended | its own annotation |
 
 **`generated` means first authorship** (D9 as amended). The session first recorded `generated` as
 a copy of the latest revision; that was withdrawn once §5.1's reading — `generated.at` is when the
@@ -315,22 +348,54 @@ are backlog item B-14.
 | Kind | OKF field | Entry shape | Stored where | When the target changes |
 |---|---|---|---|---|
 | **Derivation** — what this was built from | `sources` (§5.1) — replaces `source_artifacts` | `{resource, last_modified}` + optional `id`, `title` | structured link annotation only | the document may now be wrong: freshness check, per-source baselines |
-| **Association** — what this relates to | `relationships` (#16) — replaces `references` | `{to, type}` + optional `generated`, `verified` | structured link annotation only | a dangling or moved link; the document is still correct |
+| **Association** — what this relates to | `relationships` (#16) — replaces `references` | `{to, type}` + optional `namespace`, `generated`, `verified` | structured link annotation only | a dangling or moved link; the document is still correct |
 | **External** — git commits | out of OKF scope | comma-joined `list[str]` | **unchanged**: annotation (authoritative) + vector metadata (capped at 20, derived filter index) | — |
 
 ```yaml
 # one annotation, structured payload — replaces the comma-joined `references` annotation
 sources:
-  - resource: <arkeology://artifact/{id} | URL | unresolved path>
+  - resource: <arkeology://artifact/{namespace}/{id}.{ext} | URL | unresolved path>
     last_modified: <ISO 8601>     # the source's revision time as observed at write time
     id: <optional footnote label joining body citations to this entry>
     title: <optional>
 relationships:
-  - to: <artifact id>
+  - to: <artifact id>             # an id — never a path, never a key
     type: <supersedes | builds_on | amends | …>
+    namespace: <optional>         # the namespace that holds `to`; absent means the carrying artifact's own
     generated: {by, at}           # optional — only on edges Arkeology mints
     verified: [{by, at}]          # optional
 ```
+
+**Every link names its target explicitly, so no read needs to know which artifact held it**
+(Operator, 2026-12-15; the revision at the end records why). The one exception is a relationship
+without `namespace`, which is always read together with its own artifact.
+
+- **A link into Arkeology is a full-key URI.** A `sources[].resource`, or a link in the body, that
+  points at an Arkeology artifact is always `arkeology://artifact/{namespace}/{id}.{ext}`: the
+  artifact's key, the same value every tool returns as `artifact_id`. A bare
+  `arkeology://artifact/{id}` is accepted as input on every write path — `create_artifact`,
+  `update_artifact`, the two bulk tools, `add_artifact_links` and `migrate_artifacts`. The server
+  expands it, at write, to the writer's own namespace and `.md`. It is never stored and never
+  returned.
+- **The server rewrites `arkeology://artifact/` links inside the content it stores, on every write
+  path**, not only in migration: in the frontmatter's `sources:` list, in block style or flow style
+  on one line, and in links in the body. A bare link becomes the full key, and a `#fragment` or
+  `?query` is removed from any such link, a full-key link included, so no stored link into
+  Arkeology carries either; a body link's fragment is kept as a note after the link, as
+  `p12-t56-deterministic-content-reference-rewrite` (R4) already does for a migrated link's anchor,
+  and a frontmatter value's is dropped. The rewrite leaves fenced code and inline code spans as written, so a document
+  that quotes link syntax keeps its examples. A `sources:` list in a shape it cannot edit (a
+  flow-style list over several lines, an anchor or an alias, a block scalar) is refused with
+  `validation_error` naming `sources`, so a stored field and its content never disagree. The rewrite
+  is deterministic and idempotent, so writing the same content again changes nothing.
+- **A relationship names the namespace that holds its target.** `to` stays an OKF stable id: a
+  bare id, never a path and never a key. An optional `namespace` names the namespace that holds it;
+  when absent, the target is in the carrying artifact's own namespace. The server never adds
+  `namespace` for an own-namespace target, so a producer's frontmatter stays byte-identical; a
+  relationship into another namespace must carry it, and an agent writes one with
+  `add_artifact_links`. The target's key is `<namespace, or the carrier's namespace>/<to>.md`; a
+  relationship target is assumed to be a `.md` object. `namespace` is validated like a namespace
+  prefix, and `to` must not contain `/`.
 
 **Both fields share one structured annotation and nothing else** (D29; FR-51, FR-54). The existing
 `source_artifacts` vector-metadata projection is **deleted, not carried over**. Keeping it would
@@ -363,7 +428,7 @@ change (FR-20).
 
 **Freshness is the reader's check; the source never notifies** (D20). OKF puts the duty on the
 reader: follow each source edge forward and compare. For each `sources` entry whose resource is
-`arkeology://artifact/{id}`, the check passes it through the cross-scope gate, fetches the source's
+a full-key `arkeology://artifact/` URI, the check passes it through the cross-namespace gate, fetches the source's
 current metadata, and reports it **missing** (deleted or unreadable), **archived**, or **stale**;
 URLs and unresolved paths are not checked. It applies to every document with Arkeology sources,
 not only syntheses — a spec citing its brainstorming session gets the same check —
@@ -374,7 +439,7 @@ source changes nothing on the documents that cite it: no update, no cascade, no 
 edge is ever stored — the producer never emits one, and #22 forbids inverse spellings. The one
 remaining consumer of a computed inverse is the pre-delete/archive `referenced_by` warning, a
 convenience beyond OKF, kept **for syntheses only** because the `type` filter bounds the
-candidates: list own-scope syntheses, read each one's `sources` annotation, warn if the target is
+candidates: list own-namespace syntheses, read each one's `sources` annotation, warn if the target is
 cited. It does not reach a spec citing a brainstorming document, nor relationship targets —
 deliberately, since neither is the source's obligation. `REFERENCE_FIELDS`, a filterability-driven
 query builder, loses its purpose. Because this warning and the freshness check's malformed-synthesis
@@ -392,9 +457,9 @@ to what the producer wrote.
 stays `{write_prefix}/{id}{ext}`, so cross-project uniqueness still comes from the prefix; when no
 `id` is supplied, `generate_artifact_id` runs as before, so a `create_artifact` caller that supplies
 none gets the id it would have got before. The question that decided it was *does the id need to be the key, or merely resolvable?*
-It needs to be the key: `arkeology://artifact/{id}` and the producer's `relationships[].to` then
-share one namespace, and an agent moves between the Git corpus and Arkeology with the same names
-and no translation step. Retitle churn disappears for supplied ids (one producer's history showed ten
+It needs to be the key: the producer's `relationships[].to` is then literally the id inside the
+target's key, and an agent moves between the Git corpus and Arkeology with the same names and no
+translation step. Retitle churn disappears for supplied ids (one producer's history showed ten
 retitles against four renames) — and, since an update addresses the artifact by id (below), for
 generated ids too.
 
@@ -439,9 +504,10 @@ check (AC-81).
 
 **A supplied id is validated and never repaired, and it is case-preserving** (D33). Permitted:
 `[A-Za-z0-9._-]`, alphanumeric first and last character, no `/`, no `..`, at most 128 characters;
-anything else is a `validation_error`. `/` is excluded because the `arkeology://artifact/{id*}` URI
-template expands across slashes — an id containing one would silently nest the key and turn ids
-back into paths. Neither slugification nor lowercasing ever runs on a supplied id: either would
+anything else is a `validation_error`. `/` is excluded because a key is `<namespace>/<id>.<ext>`:
+an id containing one would nest the key, blur where the namespace ends and the id begins, and turn
+ids back into paths — and a relationship's `to`, which is an id, must not contain one either.
+Neither slugification nor lowercasing ever runs on a supplied id: either would
 break byte-identity with `relationships[].to`, and `_slugify` would collapse the dots producer
 stems legitimately carry. Matching is exact and case-sensitive, as S3 keys already are. Supplied
 and generated ids coexisting is two *sources* of ids, not two conventions to keep aligned.
@@ -455,14 +521,26 @@ key.
 
 **Migration resolves `sources[].resource` through the target file's own `id:`** (D43; FR-52).
 Every producer file carries a frozen `id:`, so a path resolves by opening the file it names and
-reading that key — correct across file renames, with no path→id map to build. The result is stored
-as `arkeology://artifact/{id}`; URLs pass through untouched. `sources[].id` is **never** used for
+reading that key — correct across file renames, with no path→id map to build. The skill hands the
+server the declared id for each source; the server expands it and writes the full-key URI
+`arkeology://artifact/{namespace}/{id}.md`, in the importing team's namespace, into both the
+structured field and the content. URLs pass through untouched. `sources[].id` is **never** used for
 resolution: §5.1 defines it as a per-document footnote label joining body citations to entries,
 unrelated to the target's identity, and reading it as a target would silently resolve a
-coincidental label to the wrong artifact. `relationships[].to` is already an id and needs lookup,
-not normalisation. The `backfilling-references` skill stays, retargeted to `sources` only — a
-source whose target was not yet in Arkeology at import still needs it — and records the resolved
-source's current revision time as `last_modified` (FR-58).
+coincidental label to the wrong artifact. Producer `relationships` are carried over unchanged:
+every target lies in the importing team's own namespace, so none carries `namespace`. A source the
+migration cannot resolve is left as written and reported once, and the operator adds it later by
+hand with `add_artifact_links`, which records the target's current revision time as `last_modified`.
+The `backfilling-references` skill is retired, with no replacement (`## Revision — 2026-11-15`).
+
+**Reads take full keys only** (Operator, 2026-12-15). `read_artifact` and the
+`arkeology://artifact/{id*}` resource accept a full key, `<namespace>/<id>.<ext>`, and nothing
+else. A bare id is refused with a `validation_error` that names `artifact_id` and says a full key is
+required; it is no longer `access_denied`, which stays the answer for a foreign artifact the gate
+refuses. The resource template stays `{id*}`, and a bare id passed to it returns the same
+`validation_error` body. `read_artifact` takes no carrier parameter. Studio sends a link's full key
+unchanged: it derives nothing, checks nothing and sends no carrier, so the Studio link resolution
+ADR's "full S3 key" wording stands as written.
 
 ### 6. The type list opens
 
@@ -480,43 +558,47 @@ between the corpus's legacy snake_case values and migrated documents' display na
 values are rewritten once to their OKF display names by the store migration (§9), and code
 comparisons such as the synthesis-type check in `find_referrers` and freshness follow.
 
-### 7. Cross-scope gate — `sources` gated, unreadable entries redacted with one counted marker
+### 7. Cross-namespace gate — `sources` gated, unreadable entries redacted with one counted marker
 
-**`sources` entries that point into Arkeology now pass through the cross-scope gate** (D38; FR-10).
+**`sources` entries that point into Arkeology now pass through the cross-namespace gate** (D38; FR-10).
 The old asymmetry — `references` gated, `source_artifacts` not — was a gap rather than a choice:
 sources used to be external only. Entries with the `arkeology://artifact/` scheme pass through the
-existing `resolve_readable_targets` unchanged — own scope by prefix, foreign scope only if tier 3
-and `shared`. URLs and unresolved paths pass untouched. `relationships[].to` stays a bare id
-because #16 types it as an id, while `sources[].resource` is typed as a URI; each follows its
-field. Reusing the one gate function adds nothing new to the mutation-testing scope.
+existing `resolve_readable_targets` unchanged, each gated on its key — a full-key URI on the key it
+names, a relationship on `<namespace, or the carrier's namespace>/<to>.md` — own namespace by
+prefix, foreign namespace only if tier 3 and `shared`. URLs and unresolved paths pass untouched.
+`relationships[].to` stays a bare id because #16 types it as an id, while `sources[].resource` is
+typed as a URI; each follows its field, and `namespace` is what lets a bare `to` name a target
+outside the carrier's namespace. Reusing the one gate function adds nothing new to the
+mutation-testing scope.
 
 **Unreadable entries are redacted, not dropped** (D47, amending D38). Silent dropping breaks OKF's
 trust framework: a foreign reader sees a list that looks complete, and judges the document on
 provenance it does not actually rest on. Returning the hidden id is not acceptable either — a
 tier-2 id can itself be sensitive. So the entries the reader cannot read are removed and **one**
-marker per list is appended, carrying only their count: no id, resource, title or timestamp
-(AC-78). One marker per hidden entry was rejected — list positions carry no meaning once the
-entries are gone, and the count is all the reader needs. Own-scope readers see both lists in full;
+marker per list is appended, carrying only their count: no id, namespace, resource, title or
+timestamp (AC-78). An entry is withheld whole, its `namespace` included, because a namespace name
+can itself be sensitive. One marker per hidden entry was rejected — list positions carry no meaning once the
+entries are gone, and the count is all the reader needs. Own-namespace readers see both lists in full;
 the stored annotation is never touched.
 
 **The marker is `{withheld: <n>}`, sits inside the list, and is emitted unconditionally** (D48).
 In-list rather than a sibling key, so one shape covers both lists without inventing a
 `<field>_withheld` key per list, and "and n more" reads naturally. Every response that returns
-`sources` or `relationships` to a foreign-scope reader carries the marker whenever at least one
+`sources` or `relationships` to a foreign-namespace reader carries the marker whenever at least one
 entry was withheld — no path, option or output format may omit it. The reason is the one the #32
 reply gave: an ignored `revised` only understates recency, but a missing marker errs in no safe
 direction, because the hidden entries could have strengthened or weakened the concept. Display
-remains the reading end's concern; Studio can show foreign-scope artifacts and must render the
-marker. The freshness check and the delete/archive warning are own-scope only and never see one.
-Arkeology ships this shape now and raised it upstream as OKF issue #32.
+remains the reading end's concern; Studio can show foreign-namespace artifacts and must render the
+marker. The freshness check and the delete/archive warning are own-namespace only and never see one.
+Arkeology ships this shape now and raised it upstream as OKF issue #32 (old repository).
 
 **The same redaction applies to the returned content's frontmatter** (D49, extending D47; FR-10,
 AC-78). In an OKF document the frontmatter *is* the metadata, and migration writes resolved sources
-into it as `arkeology://artifact/{id}` (FR-52). Redacting only the structured field would leave
+into it as full-key `arkeology://artifact/` URIs (FR-52). Redacting only the structured field would leave
 every withheld id in the returned content beside it, making the redaction decorative. So for a
-foreign-scope reader the server rewrites the `sources:` and `relationships:` blocks of the
+foreign-namespace reader the server rewrites the `sources:` and `relationships:` blocks of the
 **returned** content with the same entries removed and the same `{withheld: n}` marker; the stored
-object is never modified, and an own-scope reader receives the content byte-for-byte as stored.
+object is never modified, and an own-namespace reader receives the content byte-for-byte as stored.
 
 The redaction surfaces are therefore every capability that returns a foreign artifact's link
 fields or its content: **reading, listing** (the field), **synthesis preparation, and the data
@@ -537,7 +619,8 @@ resources**. Search returns neither link fields nor content, so it is not a reda
   `update_artifacts` accepts it per entry.
 - **`link_metadata` is renamed `add_artifact_links`** (D46; FR-53). The old name read as "link the
   metadata" and did not say what the tool changes: it *adds* commit references, sources and
-  relationships — merge and dedupe, never remove. Storage location is kept out of the name.
+  relationships — merge and dedupe, never remove. Storage location is kept out of the name. It is
+  also how an agent writes a relationship into another namespace, which must carry `namespace` (§4).
 - **`add_artifact_verification` is new** (D46; FR-70). A verification is an event appended to the
   `verified` annotation, not a set merge, so it is a separate tool rather than a parameter on the
   links tool. Both build on one shared compare-and-swap annotation-append helper, which revision
@@ -564,7 +647,11 @@ tool and gains no migration code. The skill brings S3 objects, object metadata, 
 annotations to the new shape — `status` → `archived`, legacy types → OKF display names,
 `authored` / `date` / `author_role` / `timestamp` → `generated` / `revised`, comma-joined
 `references` / `source_artifacts` → the structured annotation, and the `source_artifacts`
-vector-metadata key dropped. For each existing artifact it writes a `generated.at` that falls on
+vector-metadata key dropped. A legacy link is already a full key, so none is converted to a bare
+id: a `source_artifacts` entry becomes the full-key URI of the key it holds, and a `references`
+entry `P/x.ext` becomes a relationship `to: x`, with `namespace: P` when P is not the server's own
+namespace. An entry whose extension is not `.md` cannot be expressed as a relationship (§4); the
+migration reports it and does not convert it. For each existing artifact it writes a `generated.at` that falls on
 the UTC day of the artifact's old `date`, so an existing tier-2 key keeps meaning what a new one
 means — its date component is the UTC day of `generated.at` — and a create of the same type and
 title on that day still hits the stored key and is rejected (AC-04). An update no longer depends on
@@ -575,7 +662,7 @@ never re-embeds, and changes nothing when re-run.
 new shape only — no path falls back to the earlier one — so a server whose own write prefix still
 holds an artifact in the earlier shape stops at startup with a message naming the migration to
 run, rather than serving empty listings, failed reads and a `reconcile_index` that fails every
-artifact. Only the server's own scope is checked: another team's area, read through its read
+artifact. Only the server's own namespace is checked: another team's area, read through its read
 prefixes, may migrate later, and until it does its artifacts are treated as malformed foreign data
 — skipped and counted in listings, and refused on read as corrupt metadata.
 
@@ -607,6 +694,11 @@ install, so the guard sits in the store, which every release has to write throug
 - **The migration command proves the fence before it writes.** After the startup checks it runs
   — whose write probe is tagged and must land — it writes one untagged probe to the prefix, which
   must be refused. If the probe lands, the command deletes it and stops without changing anything.
+- **Every server start proves it again.** Startup check 2 follows its tagged probe with one untagged
+  probe that must be refused. If that probe lands, the fence is no longer in the bucket policy: the
+  server deletes the probe, refuses to start and names the statement. It costs one refused request per
+  start. A statement that left the policy by a later edit is therefore noticed at the next start and
+  not only at the next migration. Owner: `p15-t90-store-migration.md`.
 
 An earlier release's object write to a fenced prefix is refused with access denied before it
 changes anything. Its startup write probe also writes under the write prefix, so an install that
@@ -638,7 +730,7 @@ cases that policy did not decide are decided here (D50):
   and the annotations forward each fail with `corrupt_metadata` and write nothing — writing over
   unreadable data is how good data is lost.
 - **The synthesis delete/archive warning never blocks.** A synthesis whose `sources` cannot be read
-  is listed under "could not check" (own-scope ids only) rather than silently omitted.
+  is listed under "could not check" (own-namespace ids only) rather than silently omitted.
 - **A missing or non-boolean vector `archived` is repaired, not silently filtered.** The in-force
   filter drops such a vector inside the index before any code can count it; the realistic cause is
   an interrupted store migration. `reconcile_index` reports these vectors and rebuilds `archived`
@@ -648,9 +740,33 @@ cases that policy did not decide are decided here (D50):
   `revised.at` that fails to parse, or that parses but carries no UTC offset — D19 compares parsed,
   offset-aware datetimes, and a naive value cannot be compared against one safely — reports that
   source as "unchecked: unreadable timestamp"; the synthesis's other sources are still checked.
-- **Redaction wins over error detail.** A `corrupt_metadata` error returned to a foreign-scope
+- **Redaction wins over error detail.** A `corrupt_metadata` error returned to a foreign-namespace
   reader names the field but never echoes its raw value, which could hold exactly the entries §7
   withholds.
+
+### 11. Specification version — the project stays on OKF v0.2, the v0.3 drift is adapted later
+
+The project stays on OKF v0.2 (Operator, 2026-12-15). The specification's repository moved after this
+ADR was accepted: `GoogleCloudPlatform/open-knowledge-format` is deprecated, and OKF now lives in
+`open-knowledge-format/open-knowledge-format`, which has a v0.3. This ADR keeps citing the v0.2 text
+and the issues of the old repository, and says so where it cites them.
+
+The v0.3 text was read against the decisions above on 2026-12-15. It reverses none of them, and the
+posture of §1 applies unchanged: take a position now, record it, adapt later. The differences below
+are recorded as **decided now, adapted later**, so that adopting v0.3 is a known migration. The
+adaptation is the backlog item "Adopt OKF v0.3".
+
+| v0.3 differs from v0.2 | What it touches here | Adapted later by |
+|---|---|---|
+| A date alone is a valid timestamp, meaning the start of that day in UTC (§5) | The strict timestamp parser rejects a bare date (`p15-t79-provenance.md`), and so do the `sources[].last_modified` check (`p15-t84-sources-relationships.md` R7) and the migration's pre-write stop on a link target that declares one (`p15-t88-migration-frontmatter.md`) | Accepting a date-only value as the start of its day in UTC, in all three |
+| A path with no leading `/` resolves from the directory of its file (§6); v0.2 read it from the bundle root | The migration joins only `./` and `../` paths against the citing file's directory and reads every other path from the repository root (`p15-t88-migration-frontmatter.md` R12), so a producer's `resource: sibling.md` is reported unresolved or resolves to a root file of that name | Resolving such a path from the file's directory, with the bundle-root fallback v0.3 allows for older bundles |
+| A producer's own keys should be named `x-<producer>-<name>`, and future versions define no `x-` key (§4.1) | `relationships`, `revised`, `id` and a relationship's `namespace` are keys v0.3 does not define, so in its terms they are extension keys, and a later version could define the same names differently | No rename now. As for any upstream ruling, only a field's name could move, never its storage |
+| A verification is current only when its time is equal to or later than `generated.at`, which v0.3 defines as the last meaningful change (§5.2, §5.3) | Arkeology's `generated.at` is first authorship, and "unverified since revised" (§3) is an advisory signal measured from `revised.at` | Deciding which of Arkeology's two times plays v0.3's `generated.at`; the signal then follows it |
+| Typed relationships stay deferred (§12.2) | `relationships` stays a house key | Nothing changes |
+
+This list is what the operator decided to record, not an inventory of v0.3. It also changes the
+lifecycle keys (a `superseded_by` path, and an unknown `status` value read as not `stable`), so
+the backlog item starts by reading v0.3 in full.
 
 ### Where each field lives
 
@@ -700,10 +816,13 @@ graph LR
 
 | Option | Pros | Cons |
 |--------|------|------|
-| **Chosen** — one structured annotation holding `sources` and `relationships` distinctly, no vector copy | One authoritative home for every edge; no re-index; nothing to keep in sync | The synthesis warning pays one annotation read per own-scope synthesis |
+| **Chosen** — one structured annotation holding `sources` and `relationships` distinctly, no vector copy | One authoritative home for every edge; no re-index; nothing to keep in sync | The synthesis warning pays one annotation read per own-namespace synthesis |
 | Untyped list with a type prefix per entry, or one comma-joined annotation per relation type | Reuses the current encoding | Entries are objects, not strings; the comma-joined payload cannot hold them |
 | Flatten `sources` and `relationships` into one untyped list (NA2, NA3) | The producer's stated floor | Contradicts the derivation/association split outright |
 | Keep links in the body only and synthesise at export | No storage change | No structured field to gate, check or backfill |
+| Bare ids resolved against a carrier: a stored bare `arkeology://artifact/{id}` or `to` means "in the namespace of the artifact that holds it" | Nothing new in a producer's entry shape | One link form resolves by two rules (the stored fields against the carrier, the resource against the reader), so a bare link in another team's shared document opens the reader's own same-named document; `read_artifact` needs a carrier parameter that contradicts the Studio link resolution ADR's "no existing tool's request or response shape changes", and Studio must send the carrier |
+| Full keys in `relationships[].to` (`<namespace>/<id>`) | Every target explicit with no new key | Breaks OKF's rule that `to` is an id, never a path; a producer's frontmatter would no longer stay byte-identical; every producer would have to agree on a separator |
+| `bundle` as the key's name instead of `namespace` | Matches OKF's word for a document collection | A namespace here is a team's key prefix in a store, and a store is not a bundle; `namespace` reads naturally wherever an id needs qualifying, not only for a bundle |
 | Keep the `source_artifacts` projection | The warning costs no annotation reads | A second representation for one convenience; freshness reads the annotation anyway |
 | A filterable projection of source targets under a new key (NA8) | The warning becomes one server-side `$eq` | Unnecessary under the reader-side model; a second copy for reconcile and a cap against the 2 KB budget (syntheses cite up to 100 sources). It would *not* need a re-index — only reusing the `source_artifacts` name would |
 | Generalise `source_artifacts` to carry every relationship type (NA4) | One field | Destroys the synthesis-type prefilter; the reverse lookup becomes a full-corpus scan |
@@ -715,7 +834,7 @@ graph LR
 
 | Option | Pros | Cons |
 |--------|------|------|
-| **Chosen** — honour a supplied `id:` verbatim as the key; generate otherwise | One namespace with the Git corpus; no retitle churn | Two sources of ids; case-sensitive matching |
+| **Chosen** — honour a supplied `id:` verbatim as the key; generate otherwise | The same names as the Git corpus; no retitle churn | Two sources of ids; case-sensitive matching |
 | Ignore `id:` and keep minting from attributes | No rule change | Ignores measured evidence (43 wrong links from path derivation upstream) and keeps retitle churn |
 | Honour `id:` but append the hash suffix (NA7) | Keeps collision disambiguation | The key no longer equals the producer's id, so `relationships[].to` cannot resolve — defeats the purpose |
 | Store `id:` as an indexed metadata field, key unchanged | Correct at ingest | Every later Git↔Arkeology cross-over pays a lookup |
@@ -731,7 +850,7 @@ graph LR
 | Keep one write tool with the `overwrite` flag | No rename | A flag does not state intent — `overwrite=true` creates from a mistyped id, or replaces an artifact the caller did not mean to; the key is still re-derived from the title, so a retitle orphans the old id |
 | One tool with S3-style conditional preconditions (`if_none_match` / `if_match`) | Mirrors S3 exactly | Exact S3 mirroring is still one tool with the intent in a parameter; it moves the flag's problem rather than removing it |
 
-### Cross-scope link visibility and migration
+### Cross-namespace link visibility and migration
 
 | Option | Pros | Cons |
 |--------|------|------|
@@ -765,7 +884,8 @@ graph LR
   prefix to the statement's resource list, and the statement stays after the migration. A server
   of this release needs `s3:PutObjectTagging` beside `s3:PutObject`, because S3 requires it to set
   a tag on a `PutObject`; its startup write probe carries the tag, so a missing grant fails startup,
-  and the write-prefix check names both permissions. The statement denies every principal, the
+  and the write-prefix check names both permissions. The same check writes one untagged probe that
+  the fence must refuse, so a missing statement fails startup as well. The statement denies every principal, the
   Admin's own included: a console upload, a restore or any other tool writing a fenced prefix must
   send the tag or be refused. Object tags are billed per tag stored, one per artifact object.
 
@@ -795,7 +915,7 @@ graph LR
 
 - **Read cost shifts, it does not grow much.** `read_artifact` gains two annotation reads
   (revision history, `verified`); `list_artifacts` gains none by default. The synthesis
-  delete/archive warning pays one annotation read per own-scope synthesis instead of an in-process
+  delete/archive warning pays one annotation read per own-namespace synthesis instead of an in-process
   scan — bounded by the synthesis count, never a corpus scan. Freshness keeps its two batched
   vector queries and reads each synthesis's `sources` from its annotation; it is an accuracy
   change, not a cost change.
@@ -831,16 +951,33 @@ graph LR
 - **The gate governs the structured fields and the frontmatter, not the body.** The redaction
   applies to `sources` and `relationships` wherever they are emitted mechanically — the returned
   field and the returned content's frontmatter blocks. The **body** is authored prose: an
-  `arkeology://artifact/{id}` link written into it (including one migration rewrote there under
-  FR-52) is returned as stored, and a shared document's author is responsible for what its prose
+  `arkeology://artifact/` link written into it (including one the server rewrote there to a full
+  key under FR-52) is returned as stored, and a shared document's author is responsible for what its prose
   names, as in any sharing system. The provenance-honesty purpose — the reader learns the list is
   incomplete — does not depend on the body at all.
 
-- **Returned content is no longer always byte-identical to stored content.** A foreign-scope
+- **Returned content is no longer always byte-identical to stored content.** A foreign-namespace
   reader receives content whose frontmatter blocks were rewritten; anything that hashes or diffs
-  returned content across scopes must expect that. Own-scope reads are unchanged.
+  returned content across namespaces must expect that. Own-namespace reads are unchanged.
 
-- **A deleted own-scope target still looks live.** On read, a target in the reader's own scope
+- **Stored content is no longer always byte-identical to what the writer sent.** The server
+  rewrites each `arkeology://artifact/` link in the content on every write path. A writer who sends
+  a bare link reads back the full key, and a writer who sends a link with a `#fragment` or `?query`
+  reads it back without them, a full-key link included; a body link's fragment survives as a note
+  after the link. Fenced code and inline code spans are left as written, and a frontmatter
+  `sources:` list the rewrite cannot edit is refused with `validation_error` naming `sources`
+  rather than stored beside a link it did not rewrite. A producer's relationship frontmatter is not
+  touched: the server never adds `namespace` to an own-namespace target.
+
+- **Reads refuse a bare id, and agents carry full keys.** `read_artifact` and the artifact resource
+  answer a bare id with `validation_error`. A source or body link is already a full key; an agent
+  following a relationship builds the key itself, `<namespace, or the carrier's namespace>/<to>.md`,
+  which is the one place a reader still has to know which artifact carried the link.
+
+- **A relationship target is assumed to be `.md`.** A target stored under another extension cannot
+  be named by `to`; the store migration reports such a legacy entry rather than converting it.
+
+- **A deleted own-namespace target still looks live.** On read, a target in the reader's own namespace
   passes the gate by prefix alone, so a deleted one still appears in `relationships` as if present.
   A known limitation carried over; freshness reports a deleted *source* as missing.
 
@@ -881,8 +1018,10 @@ contracts. None of them reopens a decision.
   blocks are laid out in S3 object metadata and in vector metadata, and the structured
   annotation's serialisation and names. These belong to the `s3.artifact`, `s3vectors.artifact`
   and `s3-annotations.artifact` data contracts.
-- **How a bare id resolves to a key for gating and freshness** — which prefix and extension turn
-  `relationships[].to` and an `arkeology://artifact/{id}` source into the full key the gate checks.
+- **Non-`.md` relationship targets** — a relationship's target key is `<namespace, or the carrier's
+  namespace>/<to>.md` (§4), so a target stored under another extension cannot be named. Whether an
+  imported file that declares an `id:` is always written as `.md`, or resolution covers only `.md`
+  targets, is for the migration spec.
 - **Migration targets without an `id:`** — resolution through the target file's `id:` assumes every
   target declares one; whether a target without it falls back to the cross-referencing ADR's
   manifest-wide map or stays unresolved is for the migration spec.
@@ -926,3 +1065,97 @@ decision changes. What changes is how much weight the size arguments carry:
   cap re-calibration this document requires is owned by `p15-t81-lifecycle-status-in-force.md` R23;
   see also the 2026-11-29 revision of
   `adr-2026-08-13-vector-metadata-budget-hardening-and-self-heal.md`.
+
+## Revision — 2026-12-15
+
+Three decisions, taken by the operator while reviewing `p15-t88-migration-frontmatter.md`: two about
+`verified` and one about `revised`. The table in `### 3. Provenance` still reads "appended" and the
+`add_artifact_verification` bullet in `### 8. Tool surface` still reads "an event appended to the
+`verified` annotation, not a set merge". Both hold, with the first two refinements below. The third
+adds an exception to the `revised` row of that table:
+
+- **An identical event is recorded once.** Appending applies to events that differ. Recording the same
+  event twice, with the same `by` and the same `at` (compared as instants), leaves one entry and
+  succeeds with nothing written. A call that omits `at` takes the server clock, so it is never a
+  repeat. No tool removes or edits an entry, so without this a retry or a re-run would leave a
+  duplicate for good. The skip rule is an optional argument of the shared append helper, so the
+  revision history, where every content write is its own entry, is unchanged. Owner:
+  `p15-t83-verified.md` R10.
+- **An import seeds `verified` at create.** A producer document's `verified` list reaches the store
+  with the same write that creates the artifact, through `migrate_artifacts` and nowhere else,
+  validated like the `revised` a create carries (`by` and `at` both required). A re-run that skips an existing
+  artifact records nothing. This replaces the post-write pass T83 R19 had left to the migration skill.
+  Owner: `p15-t88-migration-frontmatter.md`.
+- **A create can carry `revised`.** The `revised` row of the provenance table reads "absent until
+  the first revision". It is absent unless the create carries the document's own latest revision,
+  and every create path accepts one (`create_artifact`, `create_artifacts`, `migrate_artifacts`).
+  Both `by` and `at` are required with no clock fallback, `revised` is written at create, and the
+  revision history starts as `generated` then `revised`; only an update moves `revised` afterwards.
+  Provenance is the owner's own assertion, and any create already lets the writer supply a past
+  `generated.at`, so a second create path that differed in one field restricted nothing.
+  `verified` keeps its import-only channel (above): the create tools do not accept it for now, and
+  the operator revisits that when a use appears. Owner: `p15-t88-migration-frontmatter.md`.
+- **The write fence is proved at every start, and not only by the migration.** Startup check 2 ends
+  with one untagged probe that must be refused, and a server whose bucket policy no longer carries the
+  statement refuses to start, naming it (decision 9). `FR-07`'s list of startup validations gains it.
+  Owner: `p15-t90-store-migration.md`.
+
+No other decision changes.
+
+## Revision — 2026-12-15 — namespace
+
+The operator replaced bare-id links with explicit targets while reviewing
+`p15-t88-migration-frontmatter.md` (T88 — Migration Skill for OKF v0.2 Frontmatter), and renamed a
+team's key prefix from "scope" to "namespace". The decision text above is edited in place to state
+the current design; this note records what moved and why.
+
+What changed:
+
+- **`sources[].resource` and body links are full-key URIs**, `arkeology://artifact/{namespace}/{id}.{ext}`,
+  never a bare id. A bare one is accepted as input on every write path, expanded at write to the
+  writer's own namespace and `.md`, and never stored or returned. The server also rewrites links
+  inside the content it stores on every write path, not only in migration: a bare link is expanded,
+  and a `#fragment` or `?query` is removed from any link into Arkeology, a full-key link included.
+  One-line flow-style `sources:` lists are included, code is left as written, and a list shape the
+  rewrite cannot edit is refused (§4).
+- **A relationship gains an optional `namespace`** naming the namespace that holds `to`. `to` stays
+  a bare id; an absent `namespace` means the carrying artifact's own; the server never adds one for
+  an own-namespace target (§4).
+- **Reads take full keys only.** `read_artifact` and the artifact resource refuse a bare id with a
+  `validation_error`, and Studio sends a link's full key unchanged (§5).
+- **The gate withholds an entry whole**, its `namespace` included. A full-key URI is gated on its
+  key, a relationship on `<namespace, or the carrier's namespace>/<to>.md` (§7).
+- **Migration follows.** The migration skill writes sources as full-key URIs in the importing
+  team's namespace and carries producer relationships unchanged (§5). The store migration turns a
+  legacy `references` entry into a relationship, with `namespace` when it names another team's
+  namespace, and reports an entry that is not `.md` instead of converting it (§9).
+- **Rejected alternatives added** to Link fields: bare ids resolved against a carrier, full keys in
+  `relationships[].to`, and `bundle` as the key's name.
+- **The specification version is recorded** (§11). The project stays on OKF v0.2. The repository
+  moved to `open-knowledge-format/open-knowledge-format` and the old one is deprecated; the drift to
+  v0.3 is decided now and adapted later, under the backlog item "Adopt OKF v0.3".
+
+Why:
+
+- **A bare id is ambiguous when it is read.** Ids are unique within one team's namespace, and every
+  team using the same OKF producer holds documents with the same ids, so a bare link in a shared
+  document names a different document for each reader unless the reader knows which artifact held
+  it. The earlier design answered with a carrier: a `linked_from` parameter on `read_artifact`, a
+  carrier sent by Studio, and a different rule in the resource.
+- **The architecture review of task T88 found that design inconsistent three ways.** One link form
+  resolved by two rules, so a bare link inside another team's artifact opened the reader's own
+  same-named document through the resource. A bare id passed to `read_artifact` was refused as
+  `access_denied` while the resource and Studio opened the same link, so one link had three
+  outcomes across three surfaces. And the carrier parameter changed `read_artifact`'s request
+  shape, contradicting the Studio link resolution ADR's statement that no existing tool's request
+  or response shape changes. Explicit targets remove all three: nothing at read time has to know
+  which artifact held a link, except a relationship without `namespace`, which is always read with
+  its own artifact.
+- **A producer's frontmatter stays byte-identical.** `to` remains an id and the server never adds
+  `namespace` for an own-namespace target, so what an OKF producer wrote is stored as written.
+
+Other documents: the Studio link resolution ADR (`adr-2026-08-12-studio-link-resolution.md`) closes
+its note that waited on this question, and its "full S3 key" wording stands; the artifact
+cross-referencing ADR (`adr-2026-07-03-artifact-cross-referencing.md`) corrects its 2026-09-25
+revision to match. The store-schema fence, the in-force view and every other decision are
+unchanged.

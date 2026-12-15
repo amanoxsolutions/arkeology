@@ -280,7 +280,7 @@ Arkeology as `visibility=hidden` for review. Once committed to git, update Arkeo
 **5. Cross-team ADR discovery**
 
 The original vision for tier 3 cross-team sharing depends on ADRs in Arkeology being
-findable across scope boundaries. Option 1 fully supports this — indexed ADRs are shared
+findable across namespace boundaries. Option 1 fully supports this — indexed ADRs are shared
 across teams — but it depends on every team consistently re-indexing their ADRs after updates.
 A platform team that updates an ADR in git but forgets to re-index leaves subscribing teams
 with stale cross-team information. This is a governance risk, not a technical one.
@@ -336,7 +336,7 @@ document type is not the determining factor.
 |---|---|---|---|---|
 | **Semantic search** | ✅ High — "what did we decide about caching?" is a natural agent mid-session query. git grep requires exact terms. | ✅ High — "find the spec for the payments feature" is exactly what agents need before implementing. | ✅ High — "what work is planned for Q3?" benefits from semantic search over free-text plan content. | ✅ High — the entire purpose of synthesis is to be searched and recalled. |
 | **Cross-team / cross-project discovery** | ✅ High — a platform team's ADR about API versioning must surface for all consuming-team agents. This is the original F3.2 use case. | ⚠️ Medium — cross-team spec sharing is useful but less critical; specs are usually project-scoped. | ⚠️ Low — plans are almost always team-private. | ✅ High — syntheses are frequently shared across teams. |
-| **Metadata filtering** | ✅ High — `type=adr AND feature_tags=$in[auth]` is a practical agent query. | ✅ High — same pattern for specs. | ⚠️ Medium — filtering plans by tag is useful but plans are fewer in number. | ✅ High — filtering syntheses by scope and source_artifacts is a core use case. |
+| **Metadata filtering** | ✅ High — `type=adr AND feature_tags=$in[auth]` is a practical agent query. | ✅ High — same pattern for specs. | ⚠️ Medium — filtering plans by tag is useful but plans are fewer in number. | ✅ High — filtering syntheses by namespace and source_artifacts is a core use case. |
 | **Agent-native write path** | ⚠️ Conditional — agents may *draft* ADRs, but the approved ADR still requires human commit to git. The write path is useful for drafts; it is incomplete for approvals. | ✅ High — agents frequently draft and update specs during planning sessions. No git commit is needed for a working draft. | ✅ High — agents updating a plan mid-session should not require a git commit. | ✅ High — syntheses are exclusively agent-authored; the write path is mandatory. |
 | **Staleness signalling** | ⚠️ Medium — `check_synthesis_freshness` applies to `synthesis` type only. ADR staleness must be detected by other means (git comparison). | ⚠️ Low — not currently implemented for specs. | ⚠️ Low — not currently implemented for plans. | ✅ High — staleness signalling is purpose-built for synthesis. |
 

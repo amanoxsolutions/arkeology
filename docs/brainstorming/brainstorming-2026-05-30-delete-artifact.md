@@ -44,14 +44,14 @@ a key failure mode. Deletion is a stronger remedy than archive for that class of
 - All artifacts for a project (decommission scenario)
 
 **Who/what can delete**
-- Any agent operating within own scope (mirrors archive gate)
+- Any agent operating within own namespace (mirrors archive gate)
 - Human-only via separate CLI/admin mechanism
 - `confirm=True` required parameter to prevent one-liner accidental deletion
 - Role-restricted (only agent with `author_role=admin`)
 - Dry-run first, then confirm call
 
 **Scope**
-- Own scope only — non-negotiable; mirrors archive
+- Own namespace only — non-negotiable; mirrors archive
 - Both tier 2 and tier 3 deletable
 - Tier 2 deletion requires explicit opt-in flag (preserves immutability spirit)
 - Tier 3 only (tier 2 protected as historical record)
@@ -89,8 +89,8 @@ a key failure mode. Deletion is a stronger remedy than archive for that class of
 
 ### Selected directions
 
-**D1 — Single hard delete, own scope, both tiers, `confirm=True` required**
-Simple, explicit, mirrors the archive pattern in scope gate. Hard delete (not soft) because
+**D1 — Single hard delete, own namespace, both tiers, `confirm=True` required**
+Simple, explicit, mirrors the archive pattern in namespace gate. Hard delete (not soft) because
 archive already covers "hide from results" — a third lifecycle state (`"deleted"`) adds
 implementation complexity for no retrieval benefit. Both tiers deletable because the
 stale-artifact problem applies to tier 2 most acutely (3-year-old bug reports are tier 2;
@@ -108,7 +108,7 @@ returns what would be deleted before committing. Requires a `max_items` ceiling 
 of D1.
 
 **D3 — Purge-archived shortcut**
-`purge_archived()` hard-deletes everything already marked inactive within own scope. Agents
+`purge_archived()` hard-deletes everything already marked inactive within own namespace. Agents
 archive first (hides from search immediately), then purge at their discretion when storage
 cleanup is desired. Clean two-step lifecycle: `active → archived → purged`. This is the
 lowest-risk path for an agent: the archive gate is the safeguard; purge is just storage
@@ -170,8 +170,8 @@ clarify this wherever "immutable" appears, e.g.: "Tier 2 project-local artifacts
 ### Q2 — Tool shape: two separate tools ✅
 
 `delete_artifact` — hard-deletes a single artifact by `artifact_id`.
-`purge_archived` — hard-deletes all artifacts in own scope that are currently archived
-(status=inactive). No filter arguments needed; scope gate enforces own-scope-only.
+`purge_archived` — hard-deletes all artifacts in own namespace that are currently archived
+(status=inactive). No filter arguments needed; namespace gate enforces own-namespace-only.
 
 ### Q3 — Synthesis reference integrity: warn-and-proceed, with cascade on full orphaning ✅
 
@@ -209,7 +209,7 @@ retrievable by ID and no longer appears in search results."
 
 Additional criterion for `purge_archived`:
 "Purging archived artifacts removes all inactive artifacts from S3 and the vector index
-within own scope; they are no longer retrievable and no longer appear in any listing."
+within own namespace; they are no longer retrievable and no longer appear in any listing."
 
 ---
 

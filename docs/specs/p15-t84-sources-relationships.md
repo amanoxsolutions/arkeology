@@ -2,106 +2,114 @@
 type: Spec
 id: p15-t84-sources-relationships
 title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-description: Replaces the comma-joined references annotation and the source_artifacts field with one JSON link annotation holding OKF sources and relationships, deletes the source_artifacts vector projection without a re-index, fills a missing sources[].last_modified from the cited artifact's revision time, rewrites the synthesis delete/archive warning as a type prefilter plus one annotation read per own-scope synthesis, and renames link_metadata to add_artifact_links. Removed names are rejected with validation_error naming the replacement.
+description: Replaces the comma-joined references annotation and the source_artifacts field with one JSON link annotation holding OKF sources and relationships, deletes the source_artifacts vector projection without a re-index, fills a missing sources[].last_modified from the cited artifact's revision time, rewrites the synthesis delete/archive warning as a type prefilter plus one annotation read per own-namespace synthesis, and renames link_metadata to add_artifact_links. Every link names its target explicitly. A source into Arkeology is a full-key URI, and a bare one is expanded to the writer's own namespace at write. A relationship's to stays an id, with an optional namespace naming the namespace that holds it. The server also rewrites a bare Arkeology link inside the content it stores to the full key, removes a fragment or query from any Arkeology link in it, leaves fenced code and inline code spans as written, and refuses a frontmatter sources list whose shape it cannot edit. Removed names are rejected with validation_error naming the replacement.
 tags: []
-status: draft
+status: stable
 okf_version: "0.2"
 sources:
   - id: adr
     resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: brainstorming
     resource: docs/brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md
     title: OKF v0.2 Adoption for Arkeology
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-10-07T13:29:34Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: adr-annotations
     resource: docs/architecture-decisions/adr-2026-07-03-annotation-backed-link-storage.md
     title: Annotation-Backed Durable Storage for Mutable Link Fields (commit_refs + references)
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-11-15T19:56:23Z
   - id: adr-malformed
     resource: docs/architecture-decisions/adr-2026-09-14-malformed-persisted-data-policy.md
     title: How Arkeology Treats Malformed and Ambiguous Persisted Data
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-11-15T19:56:23Z
   - id: adr-studio-links
     resource: docs/architecture-decisions/adr-2026-08-12-studio-link-resolution.md
     title: Studio-Side Resolution of arkeology:// Links on the Human Read Surface
-    last_modified: 2026-09-25T00:00:00Z
+    last_modified: 2026-12-15T09:48:59Z
   - id: spec-t76
     resource: docs/specs/p15-t76-archived-boolean.md
     title: "T76 — Archive Marker status → archived (bool)"
-    last_modified: 2026-10-13T15:57:36Z
+    last_modified: 2026-11-16T10:34:57Z
   - id: spec-t77
     resource: docs/specs/p15-t77-open-type-list.md
     title: "T77 — Open Type List"
-    last_modified: 2026-10-13T13:04:34Z
+    last_modified: 2026-11-15T19:58:25Z
   - id: spec-t78
     resource: docs/specs/p15-t78-create-update-split.md
     title: "T78 — Split Writing into create_artifact / update_artifact; Drop overwrite"
-    last_modified: 2026-10-13T13:02:46Z
+    last_modified: 2026-11-16T09:47:17Z
   - id: spec-t79
     resource: docs/specs/p15-t79-provenance.md
     title: "T79 — Provenance: generated / revised; Drop date, author_role, timestamp"
-    last_modified: 2026-10-13T16:20:20Z
+    last_modified: 2026-12-15T13:33:21Z
   - id: spec-t80
     resource: docs/specs/p15-t80-revision-history.md
     title: "T80 — Revision-History Annotation + Shared Compare-and-Swap Append Helper"
-    last_modified: 2026-10-13T16:40:30Z
+    last_modified: 2026-12-15T13:32:59Z
   - id: spec-t81
     resource: docs/specs/p15-t81-lifecycle-status-in-force.md
     title: "T81 — OKF Lifecycle status and the In-Force Default View"
-    last_modified: 2026-10-13T16:19:13Z
+    last_modified: 2026-11-29T14:56:56Z
   - id: spec-t87
     resource: docs/specs/p15-t87-supplied-ids.md
     title: "T87 — Producer-Supplied id Becomes the Artifact Id"
-    last_modified: 2026-10-13T16:38:44Z
+    last_modified: 2026-12-15T10:01:45Z
+  - id: spec-t56
+    resource: docs/specs/p12-t56-deterministic-content-reference-rewrite.md
+    title: "T56 — Deterministic Server-Side Content Reference Rewrite (Frontmatter + Body)"
+    last_modified: 2026-11-15T20:28:28Z
+  - id: spec-t88
+    resource: docs/specs/p15-t88-migration-frontmatter.md
+    title: "T88 — Migration Skill for OKF v0.2 Frontmatter"
+    last_modified: 2026-12-15T14:26:00Z
   - id: contract-s3-annotations
     resource: docs/contracts/data/s3-annotations.artifact.md
     title: s3-annotations.artifact
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-11-29T14:56:56Z
   - id: contract-link-metadata
     resource: docs/contracts/modules/arkeology.tools.link_metadata.md
     title: arkeology.tools.link_metadata
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-11-15T20:12:17Z
   - id: contract-write
     resource: docs/contracts/modules/arkeology.tools.write.md
     title: arkeology.tools.write
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-11-15T19:18:17Z
   - id: contract-reconcile
     resource: docs/contracts/modules/arkeology.tools.reconcile.md
     title: arkeology.tools.reconcile
-    last_modified: 2026-09-07T00:00:00Z
+    last_modified: 2026-11-15T20:36:28Z
   - id: contract-delete
     resource: docs/contracts/modules/arkeology.tools.delete.md
     title: arkeology.tools.delete
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-11-12T13:11:40Z
   - id: contract-archive
     resource: docs/contracts/modules/arkeology.tools.archive.md
     title: arkeology.tools.archive
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-11-12T21:20:24Z
   - id: contract-freshness
     resource: docs/contracts/modules/arkeology.tools.freshness.md
     title: arkeology.tools.freshness
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-11-12T13:11:40Z
   - id: contract-purge
     resource: docs/contracts/modules/arkeology.tools.purge.md
     title: arkeology.tools.purge
-    last_modified: 2026-09-04T00:00:00Z
+    last_modified: 2026-11-12T13:11:40Z
   - id: okf-spec
     resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
-    title: Open Knowledge Format — Specification
+    title: "Open Knowledge Format — Specification v0.2 (repository GoogleCloudPlatform/open-knowledge-format, deprecated; OKF is now at open-knowledge-format/open-knowledge-format)"
   - id: t15
     resource: docs/specs/p3-t15-partial-write-failure-log.md
     title: T15 — Partial Write Failure Log
-    last_modified: 2026-11-10T16:24:49Z
+    last_modified: 2026-11-12T21:20:24Z
   - id: review-2026-11-10
     resource: .docs/reviews/architecture-review-2026-11-10-arkeology.md
     title: Architecture review — Arkeology (whole design record)
@@ -137,7 +145,12 @@ generated:
   at: 2026-10-13T17:23:06Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-16T10:12:15Z
+  at: 2026-12-15T14:26:00Z
+verified:
+  - by: "human:mlnrt"
+    at: 2026-12-14T16:24:52Z
+  - by: "human:mlnrt"
+    at: 2026-12-15T14:56:37Z
 ---
 
 # T84 — `sources` + `relationships` in One Structured Annotation; `link_metadata` → `add_artifact_links`
@@ -148,9 +161,13 @@ An artifact's OKF `sources` (what it was built from) and `relationships` (typed 
 artifacts) live together in one JSON annotation, `links`, and nowhere else. It replaces the
 comma-joined `references` annotation and the `source_artifacts` field in both metadata stores.
 A source that points into Arkeology without a `last_modified` gets the cited artifact's current
-revision time when it is written. The synthesis delete/archive warning becomes a `type` prefilter
-plus one annotation read per own-scope synthesis, and `link_metadata` becomes `add_artifact_links`
-(brainstorming-2026-09-17-okf-v02-adoption D17, D18, D29, D40, D46).
+revision time when it is written. Every link names its target explicitly: a source into Arkeology is
+a full-key URI (a bare one is accepted on input and expanded at write, in the structured field and
+in the content the server stores), and a relationship carries an optional `namespace` when its
+target is in another team's namespace. The synthesis delete/archive
+warning becomes a `type` prefilter plus one annotation read per own-namespace synthesis, and
+`link_metadata` becomes `add_artifact_links` (brainstorming-2026-09-17-okf-v02-adoption D17, D18,
+D29, D40, D46; OKF v0.2 Adoption ADR `### 4. Link fields`).
 
 ## 1. Problem Statement
 
@@ -171,13 +188,13 @@ filled at write (R18), `add_artifact_links` adds, never removes, and never re-em
 replay never resurrects a replaced link (R26), the synthesis-only delete/archive warning (R32,
 R33), and removed names are rejected, not aliased (R36).
 
-**Where T85 and T86 hook in.** T85 replaces the cross-scope reference filtering step in
+**Where T85 and T86 hook in.** T85 replaces the cross-namespace reference filtering step in
 `read_artifact` and in `list_artifacts` with redaction plus the `{withheld: n}` marker. It extends
 that to sources that resolve to an Arkeology key, and adds the frontmatter rewrite in read,
 synthesis preparation and the data resources. T86 replaces the comparison inside
-`check_synthesis_freshness`. It consumes the per-synthesis `sources` list read here: resolved keys
-plus `last_modified` as stored. Both use this spec's link-target resolver (R12) and do not
-re-decide it.
+`check_synthesis_freshness`. It consumes the per-synthesis `sources` list read here: each source's
+full key, taken straight from its URI, plus `last_modified` as stored. T85 uses this spec's
+link-target resolver (R12) for both lists and does not re-decide it.
 
 ## 2. Rules — Storage
 
@@ -244,11 +261,12 @@ Source: FR-51; OKF §4.1, §5.1
 At every write path, before any storage call, failure-log append or embedding: WHEN `resource`
 starts with `arkeology://artifact/` THE SYSTEM SHALL treat the remainder as an Arkeology target,
 and SHALL reject it unless it is non-empty and contains no `#`, `?`, whitespace or control
-character. A remainder with no `/` SHALL also pass T87's id rule
-(brainstorming-2026-09-17-okf-v02-adoption D33). Any other `resource` (a URL, an unresolved path, or
-an OKF scope descriptor) is stored as it is and never interpreted.
+character. A remainder with a `/` is a full key and is taken as written. A remainder with no `/` is
+a bare id: it SHALL also pass T87's id rule (brainstorming-2026-09-17-okf-v02-adoption D33), and R37
+then expands it. Any other `resource` (a URL, an unresolved path, or an OKF scope descriptor) is
+stored as it is and never interpreted.
 
-Source: FR-51; OKF §4.1, §5.1; brainstorming-2026-09-17-okf-v02-adoption D33; T87
+Source: FR-51; OKF §4.1, §5.1; brainstorming-2026-09-17-okf-v02-adoption D33; OKF v0.2 Adoption ADR `### 4. Link fields`; T87
 
 ### R7 — A present `last_modified` must be an offset-aware ISO 8601 timestamp, and is stored as supplied
 
@@ -268,15 +286,30 @@ covers that case, and this spec does not need to rely on it.
 
 Source: FR-51; OKF §4.1, §5.1; brainstorming-2026-09-17-okf-v02-adoption D19; brainstorming-2026-09-17-okf-v02-adoption D50 case 4; T79
 
-### R8 — A `relationships` entry needs non-empty string `to` and `type`; `to` is an id or a full key, and `type` is stored as given
+### R8 — A `relationships` entry needs non-empty string `to` and `type`; `to` is an id, an optional `namespace` names the namespace that holds it, and `type` is stored as given
 
 At every write path, before any storage call, failure-log append or embedding: WHEN a
 `relationships` entry is not an object, or `to` or `type` is missing or not a non-empty string,
-THE SYSTEM SHALL return `validation_error`. `to` SHALL either pass T87's id rule or contain a `/`
-(a full key), and it SHALL contain no `://`, `#`, `?`, whitespace or control character. `type` is
-stored as given and is case-sensitive (`supersedes`, `builds_on`, `amends`, or any other value).
+THE SYSTEM SHALL return `validation_error`. `to` SHALL pass T87's id rule, so it is an id, never a
+path and never a key, and it contains no `/`. WHEN `namespace` is present THE SYSTEM SHALL require
+a non-empty string with no whitespace or control character and no leading or trailing `/` (the form
+a configured prefix is normalised to), and SHALL otherwise return `validation_error` naming the
+entry, for example `relationships[1].namespace`. `type` is stored as given and is case-sensitive
+(`supersedes`, `builds_on`, `amends`, or any other value).
 
-Source: FR-51; OKF §4.1, §5.1; T87
+`namespace` names the namespace that holds `to`, and is stored as supplied. When it is absent, the
+target is in the carrying artifact's own namespace (R12). The server never adds a `namespace` for an
+own-namespace target, so a producer's frontmatter is stored as it was written. A relationship into
+another namespace must carry `namespace`, and an agent writes one with `add_artifact_links`.
+
+**Why:** `to` stays an OKF stable id, which is what keeps a producer's relationships byte-identical.
+`namespace` is what lets that id name a target outside the carrier's namespace (proposed on OKF
+GitHub issue #16 of the old repository `GoogleCloudPlatform/open-knowledge-format`, now deprecated;
+OKF is at `open-knowledge-format/open-knowledge-format`). It is the one relationship key Arkeology
+validates, because it decides which key a reader's gate is asked about (OKF v0.2 Adoption ADR
+`### 4. Link fields`).
+
+Source: FR-51; OKF §4.1, §5.1; OKF GitHub issue #16 (old, deprecated repository); OKF v0.2 Adoption ADR `### 4. Link fields`; T87
 
 ### R9 — An entry carrying a `withheld` key is refused with `validation_error`
 
@@ -290,16 +323,17 @@ Source: FR-51; OKF §4.1, §5.1; T85
 
 ### R10 — Every other key on an entry is stored as supplied, unvalidated, and Arkeology adds no per-edge `generated` or `verified`
 
-THE SYSTEM SHALL store every other key on an entry as supplied, without validating it: `author`,
-`usage_count` and `usage_window` on sources (OKF §5.1), and `generated`, `verified` or unknown
-keys on relationships (OKF §4.1; OKF GitHub issue #16). Arkeology adds no per-edge `generated` or
-`verified`, because no Phase 15 path mints an edge (ADR-017 `### 4`).
+THE SYSTEM SHALL store every other key on an entry as supplied, without validating it (R8's
+`namespace` aside): `author`, `usage_count` and `usage_window` on sources (OKF §5.1), and
+`generated`, `verified` or unknown keys on relationships (OKF §4.1; OKF GitHub issue #16 of the old repository).
+Arkeology adds no per-edge `generated` or `verified`, because no Phase 15 path mints an edge
+(OKF v0.2 Adoption ADR `### 4. Link fields`).
 
 **Why:** OKF §4.1 says consumers "SHOULD preserve unknown keys when round-tripping and MUST NOT
 reject documents with unrecognized fields", and §5.1 defines `author`, `usage_count` and
 `usage_window`. Storing them unvalidated is also the smallest code.
 
-Source: FR-51; OKF §4.1, §5.1; OKF GitHub issue #16; ADR-017 `### 4`
+Source: FR-51; OKF §4.1, §5.1; OKF GitHub issue #16 (old, deprecated repository); OKF v0.2 Adoption ADR `### 4. Link fields`
 
 ### R11 — An encoded payload over the 1,048,576-byte annotation limit is refused with `validation_error` before anything is written; no other cap applies
 
@@ -312,41 +346,221 @@ Source: FR-51; OKF §4.1, §5.1; T80
 
 ## 4. Rules — Arkeology targets
 
-### R12 — One resolver in `_scope.py` turns a link target into a full key, resolving a bare id against the carrying artifact's scope
+### R12 — One resolver in `_scope.py` turns a link target into a full key; only a relationship without `namespace` needs the carrying artifact's key
 
 THE SYSTEM SHALL resolve a link target to a full key in one function in `_scope.py`. The target is
-a source's `arkeology://artifact/` remainder or a relationship's `to`. `{id}` in
-`arkeology://artifact/{id}` may be a bare id or a full key; a bare id is relative to the carrying
-artifact. The function is given the key of the artifact that carries the link:
+a source's `resource` or a relationship entry. The function is given the key of the artifact that
+carries the link, and reads it only for a relationship without `namespace`:
 
-- a target containing `/` is already a full key and is returned unchanged;
-- a bare id resolves to `{scope of the carrying artifact}/{id}.md`, where the scope is the
-  carrying key up to its last `/`;
-- any other `resource` resolves to nothing, because it does not point into Arkeology.
+- a source's `arkeology://artifact/{namespace}/{id}.{ext}` resolves to the key after the scheme,
+  taken as written;
+- a relationship resolves to `{namespace}/{to}.md`, where `{namespace}` is the entry's `namespace`
+  as written or, when it is absent, the carrying key up to its last `/`;
+- any other `resource` resolves to nothing, because it does not point into Arkeology. So does an
+  `arkeology://artifact/` remainder with no `/`: R37 and R38 expand every bare id at write, so
+  none is ever stored, and one met on read is not a target.
 
-Bare ids assume `.md`, the default extension migration uses. Any other extension must be cited by
-full key. A bare id resolves against the carrying artifact's scope, not the reader's: a foreign
-artifact's bare `secret-a` must resolve to `P/secret-a.md` in its own scope P.
+A relationship target is assumed to be `.md`. A target stored under another extension cannot be
+named by a relationship, and is cited as a source, by full key. A relationship without `namespace`
+resolves against the carrying artifact's namespace, not the reader's: a foreign artifact's
+`to: secret-a` must resolve to `P/secret-a.md` in its own namespace P.
 
-**Why:** The ADR assumes a bare id (`## Deferred to the Specs`). AC-58 has migration write
-`arkeology://artifact/{id}` with the id the target file declares, and the producer writes bare ids
-in `relationships[].to` (brainstorming-2026-09-17-okf-v02-adoption D28). Every tool, though, returns
-`artifact_id` as the full key, and a synthesis can cite a foreign shared artifact. A bare id cannot
-name another scope, so both forms are needed. Ids cannot contain `/`
-(brainstorming-2026-09-17-okf-v02-adoption D33) and full keys always do, which keeps the two forms
-apart. Resolving a foreign artifact's bare id against the reader's prefix would make the target look
-like the reader's own and slip past the gate. That is why the resolver sits in `_scope.py`, inside
-the mutation scope. Storing the targets as written keeps `relationships` byte-identical to what the
-producer wrote (ADR-017 `### 4`).
+**Why:** Every link names its target explicitly, so nothing at read time needs to know which
+artifact held a link, except a relationship without `namespace` (OKF v0.2 Adoption ADR
+`### 4. Link fields`). A source is a full-key URI because every tool returns `artifact_id` as the
+full key, and a synthesis can cite another team's shared artifact. A relationship's `to` stays an id
+because OKF types it as one, so `namespace` is what lets it name a target in another team's
+namespace (brainstorming-2026-09-17-okf-v02-adoption D28). Ids cannot contain `/`
+(brainstorming-2026-09-17-okf-v02-adoption D33) and full keys always do, which keeps a bare id apart
+from a full key. Resolving a foreign artifact's relationship against the reader's prefix would make
+the target look like the reader's own and slip past the gate. That is why the resolver sits in
+`_scope.py`, inside the mutation scope. Storing relationships as written keeps them byte-identical
+to what the producer wrote.
 
-Source: brainstorming-2026-09-17-okf-v02-adoption D28, D38; ADR-017 `## Deferred to the Specs`, "How a bare id resolves"; AC-58; brainstorming-2026-09-17-okf-v02-adoption D33; ADR-017 `### 4`
+Source: brainstorming-2026-09-17-okf-v02-adoption D28, D38; OKF v0.2 Adoption ADR `### 4. Link fields`; brainstorming-2026-09-17-okf-v02-adoption D33
 
 ### R13 — Every consumer resolves link targets through this one function, never inline
 
 Every consumer SHALL use this function: the baseline fill below, the reverse lookup, purge,
 freshness, the relationships filter, and later T85 and T86. None SHALL resolve a target inline.
 
-Source: brainstorming-2026-09-17-okf-v02-adoption D28, D38; ADR-017 `## Deferred to the Specs`, "How a bare id resolves"
+Source: brainstorming-2026-09-17-okf-v02-adoption D28, D38; OKF v0.2 Adoption ADR `### 4. Link fields`
+
+### R37 — A bare `arkeology://artifact/{id}` source is expanded to the writer's own full key before anything else; it is never stored or returned
+
+At every write path (`create_artifact`, `update_artifact`, `create_artifacts`, `update_artifacts`,
+`migrate_artifacts` and `add_artifact_links`): WHEN a `sources` entry's `resource` is
+`arkeology://artifact/` followed by a remainder with no `/`, THE SYSTEM SHALL treat the remainder as
+a bare id, and replace the `resource` with `arkeology://artifact/{WRITE_PREFIX}/{id}.md`. A
+remainder that contains a `/` is a full key and is kept as written. The expansion runs once per
+call, after the validation of R5 to R10 and before the size check (R11), the baseline fill (R18)
+and, for `add_artifact_links`, the merge (R22). So the payload is measured on expanded entries, and
+a bare and a full-key spelling of one target are one entry. The bare form is accepted on input only.
+
+A bare remainder is always an id, so no extension is stripped (T87 R4): `foo.md` expands to
+`{WRITE_PREFIX}/foo.md.md`. A target stored under another extension is cited by full key.
+
+The expansion is one function in `artifact.py`, beside the entry validation, and every path above
+calls it. It is not gate logic: it only prepends the server's own configured prefix, and the gate
+then judges the resulting key on every read. It therefore stays outside `_scope.py` and
+`only_mutate`.
+
+R38 applies the same expansion to the content the server stores. `add_artifact_links` writes no
+content, so for it only this rule applies.
+
+**Example**
+
+- Given a writer whose prefix is `W`, when `create_artifact` supplies the sources
+  `arkeology://artifact/spec-a` and `arkeology://artifact/V/spec-b.md`, then it stores and returns
+  `arkeology://artifact/W/spec-a.md` and `arkeology://artifact/V/spec-b.md`. A later
+  `add_artifact_links` supplying `arkeology://artifact/spec-a` adds nothing.
+
+**Why:** The migration skill and an agent writing by hand name an own-namespace artifact by its id,
+and every tool returns the full key. Expanding once, at the write, leaves one stored form, so the
+merge, the baseline fill, the gate, freshness and purge never meet a bare id
+(OKF v0.2 Adoption ADR `### 4. Link fields`).
+
+Source: FR-51, FR-52; brainstorming-2026-09-17-okf-v02-adoption D28, D33; OKF v0.2 Adoption ADR `### 4. Link fields`; T87
+
+### R38 — Every write path that stores content rewrites each `arkeology://artifact/` link in it to a full key with no fragment and no query: a bare id is expanded with R37's function, a `#fragment` or `?query` is removed from any link, code is left as written, and a frontmatter `sources:` shape it cannot edit is refused
+
+At every write path that stores content (`create_artifact`, `update_artifact`, `create_artifacts`,
+`update_artifacts` and `migrate_artifacts`): THE SYSTEM SHALL rewrite each
+`arkeology://artifact/` link in the content so that it is a full key with no fragment and no query.
+In a link, the target is the part after `arkeology://artifact/` and before the first `?` or `#`:
+
+- a bare id, `arkeology://artifact/{id}`, becomes `arkeology://artifact/{WRITE_PREFIX}/{id}.md`,
+  taking the key from R37's function;
+- a full key, `arkeology://artifact/{namespace}/{id}.{ext}`, keeps its key as written.
+
+Either way the rewritten URI carries no `#fragment` and no `?query`. It rewrites links in:
+
+- the `resource:` values of the frontmatter `sources:` list, in block style (`- resource: …`, or a
+  `resource:` line further down an entry) and in flow style on one line (`sources: [{resource: …}]`);
+- the target of each markdown body link `[text](arkeology://artifact/…)`.
+
+What becomes of the fragment and the query:
+
+- **Body link, `#fragment`.** A non-empty fragment follows T56 R4
+  (`p12-t56-deterministic-content-reference-rewrite`): it is dropped from the URI and kept as a note
+  appended right after the link's closing `)`, in the form ` ("<fragment>" section)`, with the
+  fragment verbatim and never de-slugified. An empty `#` gives no note.
+- **Frontmatter `resource:` value, `#fragment`.** The fragment is dropped, with no note. A YAML
+  value has no place for prose that keeps the line valid YAML, and the entry's other keys are left as
+  they are.
+- **`?query`, anywhere.** It is dropped from the URI with no note. T56 says nothing about a query,
+  and its note names a section, which a query does not.
+
+The rewrite runs once per call, before the content is divided into sections, embedded and PUT, so
+the stored object, its vectors and the writer's next read all hold the same bytes. It is
+deterministic and idempotent: a full key with no fragment and no query is never touched, so a second
+run changes nothing, and a note is never appended twice. It works on text and never parses and
+re-dumps the frontmatter. It keeps each value's quoting and every other byte as it was, apart from
+the note it appends. It leaves unchanged:
+
+- fenced code, an unterminated fence included, and inline code spans in the body. A span opens with a
+  run of backticks and closes at the next run of the same length, as CommonMark defines it, and a
+  link whose target lies inside one is left as written, fragment and query included. A run of
+  backticks with no matching closing run is not a span. A link whose text holds a code span but
+  whose target lies outside it is not inside one, and is rewritten;
+- the `relationships:` block and every key of a `sources:` entry other than `resource`;
+- a bare prose mention that is not a markdown link;
+- a link whose target is not valid, which stays as written, fragment and query included. A bare id is
+  valid when it passes R6 and T87's id rule. A full key is valid when it is non-empty and holds no
+  whitespace or control character.
+
+**A `sources:` shape the rewrite cannot edit is refused.** The rewrite edits `resource:` values in
+place, line by line, so it can edit a block-style list and a flow-style list written on one line.
+WHEN the frontmatter's `sources:` value has any other shape, THE SYSTEM SHALL fail the call, or the
+bulk or migration entry, with `validation_error` naming `sources`, before any storage call,
+failure-log append or embedding, as R5 to R11 do, and SHALL write nothing. The other shapes are:
+
+- a flow-style list that continues over more than one line;
+- a list with an anchor (`&name`) or an alias (`*name`) in it, an `&` or `*` inside a scalar such as
+  a URL's query not being either;
+- a block scalar (`|` or `>`) in place of a list.
+
+An empty value, `sources: []`, and a missing `sources:` key are not refused, and only the
+frontmatter's own `sources:` key is looked at, never a line of the body. The check looks at the
+shape and not at what the list holds, so a list in one of these shapes is refused even when it holds
+no link the rewrite would change. The message says that the content's frontmatter `sources:` list
+must be written in block style or on one line, so the writer can reshape the document and write
+again.
+
+**The helper.** One pure, AWS-free and I/O-free function in `references.py`, suggested name
+`expand_bare_artifact_links(content, write_prefix)`. It reuses that module's fenced-code detection,
+frontmatter-end detection, link pattern and quote handling, adds inline-code-span detection beside
+the fenced-code detection, and calls R37's function in `artifact.py` for the key, so the field and
+the content never expand one id two ways. It also removes a fragment or query from a full-key link;
+the name is kept because T88 cites it. For an unsupported `sources:` shape it raises one named error
+(suggested name `UnsupportedSourcesShapeError`, in `errors.py`), which every write call site catches
+and returns as `validation_error` naming `sources`. This task adds that one function to the module
+and changes nothing else in it.
+
+**The migration rewrite.** `p15-t88-migration-frontmatter.md` owns the step that turns a repository
+path into a full key, driven by `resolved_sources_map`. It uses the same mechanics and the same
+expansion function, and runs before this rule on the way into `migrate_artifacts`. T88 lands after
+T84.
+
+**Example**
+
+The backticks in the examples below are this document's formatting: the content a writer supplies
+holds the link or the `resource:` line without them. Because inline code spans are left as written,
+this spec stored in Arkeology reads back with every one of these examples as it is shown.
+
+- Given a writer whose prefix is `W` and content whose frontmatter lists the sources
+  `resource: "arkeology://artifact/spec-a"` and `resource: arkeology://artifact/V/spec-b.md`, and
+  whose body holds `[the spec](arkeology://artifact/spec-a#intro)`, then the stored content holds
+  `resource: "arkeology://artifact/W/spec-a.md"` (quotes kept), the `V/spec-b.md` line unchanged,
+  and `[the spec](arkeology://artifact/W/spec-a.md) ("intro" section)`. Every other byte is as
+  supplied. Writing that stored content again changes nothing.
+- Given the body links `[a](arkeology://artifact/spec-a?v=2)` and
+  `[b](arkeology://artifact/spec-a?v=2#my-decision)`, then they are stored as
+  `[a](arkeology://artifact/W/spec-a.md)` and
+  `[b](arkeology://artifact/W/spec-a.md) ("my-decision" section)`.
+- Given the body link `[c](arkeology://artifact/V/spec-b.md#decision)` and the frontmatter line
+  `resource: "arkeology://artifact/V/spec-c.md#intro"`, then they are stored as
+  `[c](arkeology://artifact/V/spec-b.md) ("decision" section)` and
+  `resource: "arkeology://artifact/V/spec-c.md"`: the key is kept, the fragment leaves the URI, the
+  body link gets the note and the frontmatter value does not. A full key with no fragment and no
+  query, such as `arkeology://artifact/V/spec-b.md`, is not touched.
+- Given a body paragraph that shows a link inside an inline code span and holds the same link again
+  outside it, then only the link outside the span is rewritten. The span is stored as written.
+- Given frontmatter whose `sources:` list is a flow-style list continued over three lines, then the
+  call fails with `validation_error` naming `sources`, and nothing is written.
+
+**Why:** A bare link left in content would be a link every reader's read refuses, because reads take
+full keys only, and a content link that disagrees with the structured field would make the stored
+object say two things (OKF v0.2 Adoption ADR `### 4. Link fields`). Rewriting on every write path,
+rather than only in migration, closes that for hand-written links too. Text-level surgery, not
+re-serialisation, keeps every other byte of the producer's document as written.
+
+The anchor follows T56 R4, for T56's reason: a read takes a full key and nothing else (OKF v0.2
+Adoption ADR `### 5. Identity`), and there is no fragment-aware resolution, so a URI carrying a
+`#fragment` is not a full key. The note keeps the pointing precision the fragment
+gave. The same reasoning drops a `?query`, which an Arkeology URI does not define either. T88 R19
+already does the same for the links it writes, so the two rules agree.
+
+The operator decided on 2026-12-15 that the rule covers full keys, and not only the bare ids it
+expands, so that no `arkeology://artifact/` link the server stores carries a fragment or a query. A
+hand-written full-key link carries a fragment just as easily as a bare one, and a rule limited to
+bare ids would store it as a URI that is not a full key. The cost is that the rewrite now edits a
+link a writer wrote as a full key, which only ever removes a fragment or query and keeps the key.
+
+Inline code spans are left as written because a document that explains link syntax, this spec and
+an ADR included, shows links in them as examples, and rewriting an example would change what the
+document teaches without a sign. T56's rewrite had the same limit for fenced code only, but it
+touched only a link whose path was a migrated file; this rule touches every `arkeology://artifact/`
+link on every write path, so the limit would have been hit by every document that quotes the syntax.
+A link inside a code span is shown as text, not opened as a link, so leaving it costs a reader
+nothing.
+
+A `sources:` shape the rewrite cannot edit is refused because the alternative leaves a stored field
+holding a full key beside content that still holds a bare link, which every reader's read refuses,
+since reads take full keys only. The refusal costs the writer of a rare document shape one
+reshaping before the document can be stored. The operator decided it on 2026-12-15.
+
+Source: FR-51, FR-52; brainstorming-2026-09-17-okf-v02-adoption D28, D33; OKF v0.2 Adoption ADR `### 4. Link fields`, `### 5. Identity`; T56 R4; T87; T88; the extension to full-key links, the inline code spans and the refusal of an unsupported `sources:` shape (Operator, 2026-12-15)
 
 ## 5. Rules — Create, update and bulk
 
@@ -388,10 +602,12 @@ WHEN a create or update succeeds THE SYSTEM SHALL return `sources` and `relation
 
 **Example**
 
-- Given `create_artifact` with one source `arkeology://artifact/<id of A>` and one relationship
-  `{to: <id of A>, type: builds_on}`, when it succeeds, then the response carries both, and
-  `read_artifact`, and `list_artifacts` called with `include_links=True`, return them unchanged.
-  Given neither, all three return `sources: []` and `relationships: []` without error (AC-56).
+- Given `create_artifact` with one source `arkeology://artifact/<id of A>`, A being in the writer's
+  own namespace, and one relationship `{to: <id of A>, type: builds_on}`, when it succeeds, then the
+  response carries the source as the full-key URI R37 expands it to and the relationship as
+  supplied, with no `namespace`. `read_artifact`, and `list_artifacts` called with
+  `include_links=True`, return both unchanged. Given neither, all three return `sources: []` and
+  `relationships: []` without error (AC-56).
 
 Source: FR-01, FR-51, FR-55, FR-75, FR-76, C-07; brainstorming-2026-09-17-okf-v02-adoption D51; AC-56
 
@@ -399,20 +615,21 @@ Source: FR-01, FR-51, FR-55, FR-75, FR-76, C-07; brainstorming-2026-09-17-okf-v0
 
 ### R18 — A written `sources` entry that resolves to an Arkeology key and has no `last_modified` gets the readable target's stored `revised.at`, or its `generated.at`
 
-WHEN a written `sources` entry resolves to an Arkeology key and has no `last_modified` THE SYSTEM
-SHALL look the target up in the vector index. This is one batched lookup per call, through the
-chunked `$in` helper, and none when no entry needs it. Only a target the writer may read is used:
-own scope by prefix, or foreign tier 3 `shared`, through the existing gate functions. The entry
-then gets the target's stored `revised.at`, or its `generated.at` when it was never revised,
-copied verbatim. When sections disagree, the newest write wins, as freshness already decides.
+WHEN a written `sources` entry resolves to an Arkeology key (after R37's expansion) and has no
+`last_modified` THE SYSTEM SHALL look the target up in the vector index. This is one batched
+lookup per call, through the chunked `$in` helper, and none when no entry needs it. Only a target
+the writer may read is used: own namespace by prefix, or foreign tier 3 `shared`, through the
+existing gate functions. The entry then gets the target's stored `revised.at`, or its
+`generated.at` when it was never revised, copied verbatim. When sections disagree, the newest write
+wins, as freshness already decides.
 
 **Example**
 
 - Given a readable artifact A whose `revised.at` is T, when a write supplies
-  `{resource: arkeology://artifact/<A>}` with no `last_modified`, then the stored entry carries
-  `last_modified: T`. A never revised gives its `generated.at`. A URL source, or one pointing at
-  an artifact that does not exist or that the writer cannot read, is stored without it (FR-51;
-  brainstorming-2026-09-17-okf-v02-adoption D40).
+  `{resource: arkeology://artifact/<key of A>}` with no `last_modified`, then the stored entry
+  carries `last_modified: T`. A never revised gives its `generated.at`. A URL source, or one
+  pointing at an artifact that does not exist or that the writer cannot read, is stored without it
+  (FR-51; brainstorming-2026-09-17-okf-v02-adoption D40).
 
 Source: FR-51; brainstorming-2026-09-17-okf-v02-adoption D19, D40
 
@@ -437,7 +654,7 @@ Source: FR-51, FR-53; brainstorming-2026-09-17-okf-v02-adoption D19, D40; T79
 ### R21 — `link_metadata` becomes `add_artifact_links(artifact_ids, commit_refs, sources, relationships)`, needing at least one non-empty list; its return shape, skips, error codes and partial-progress keys stay as today
 
 `link_metadata` SHALL become `add_artifact_links(artifact_ids, commit_refs, sources,
-relationships)`. At least one of the three lists must be non-empty. Its return shape, own-scope
+relationships)`. At least one of the three lists must be non-empty. Its return shape, own-namespace
 skip, no-vector skip, error codes and partial-progress keys stay as they are today.
 
 The module and contract keep their names: the tool is renamed in `server.py` and in the public
@@ -462,8 +679,11 @@ Source: FR-53, C-06; brainstorming-2026-09-17-okf-v02-adoption D46; `### 10`, br
 
 WHEN supplied THE SYSTEM SHALL merge each field into the value read from its annotation, existing
 entries first, keeping the first entry seen for each key. The keys are: a `commit_refs` value; a
-source's `resource`; a relationship's (`to`, `type`) pair. Existing entries are never changed or
-removed. A field the call does not supply is written back as it was read (FR-53).
+source's `resource`, after R37's expansion, so a bare and a full-key spelling of one target are one
+entry; a relationship's resolved target key (R12) together with its `type`, so `{to: x}` and
+`{to: x, namespace: <the artifact's own namespace>}` are one entry, and the same `to` in another
+namespace is a second one. Existing entries are never changed or removed. A field the call does not
+supply is written back as it was read (FR-53).
 
 Source: FR-53, C-06; brainstorming-2026-09-17-okf-v02-adoption D46; `### 10`, brainstorming-2026-09-17-okf-v02-adoption D50 case 1
 
@@ -521,8 +741,8 @@ A failure-log entry written after an object PUT SHALL carry the `links` value be
 optional `links` object in the annotation's shape, replacing `references`. `reconcile_index` SHALL
 restore it under today's `references` token rule: tokened entries count only while their
 `last_edited_ulid` equals the artifact's current one, tokenless entries always count, and both
-merge with the current annotation by the merge keys (a `commit_refs` value; a source's `resource`;
-a relationship's (`to`, `type`) pair). An entry's legacy `references` key is ignored.
+merge with the current annotation by R22's merge keys. An entry's legacy `references` key is
+ignored.
 
 **Example**
 
@@ -544,7 +764,7 @@ Source: FR-17, FR-54, AC-68; brainstorming-2026-09-17-okf-v02-adoption D50
 ### R28 — Read returns `commit_refs`, `sources` and `relationships` from their annotations after the gate, and list returns them only when asked; search and synthesis return neither `sources` nor `relationships`; list has no filter on either
 
 `read_artifact` SHALL return `commit_refs`, `sources` and `relationships` on every successful read,
-read from their annotations after the cross-scope gate. `list_artifacts` SHALL return the three
+read from their annotations after the cross-namespace gate. `list_artifacts` SHALL return the three
 only when called with `include_links=True`, read the same way; without it no entry carries any of
 the three keys and no link annotation is read (p3-t10-list-artifacts R11, which `sources` and
 `relationships` join in place of `references`). Neither tool returns `references` or
@@ -558,8 +778,9 @@ Source: FR-51, FR-10, AC-56, AC-57; adr-2026-09-14-malformed-persisted-data-poli
 
 ### R29 — A malformed `links` payload makes `read_artifact` return `corrupt_metadata` without echoing it, and makes `list_artifacts` skip and count the artifact
 
-WHEN the `links` payload is not a JSON object with exactly the two list keys, or an entry lacks its
-required string keys, the read is unreadable. `read_artifact` SHALL then return `corrupt_metadata`
+WHEN the `links` payload is not a JSON object with exactly the two list keys, an entry lacks its
+required string keys, or a relationship's `namespace` is present and not a string, the read is
+unreadable. `read_artifact` SHALL then return `corrupt_metadata`
 naming `links`, never echoing the payload. `list_artifacts` called with `include_links=True` SHALL
 skip the artifact and count it under `skipped_malformed_count`; without it the annotation is not
 read, so nothing is skipped on its account. Decoding checks shape and types only. It never parses
@@ -568,10 +789,11 @@ read, so nothing is skipped on its account. Decoding checks shape and types only
 
 Source: FR-51, FR-10, AC-56, AC-57; adr-2026-09-14-malformed-persisted-data-policy D2–D6; brainstorming-2026-09-17-okf-v02-adoption D50, case 4
 
-### R30 — For a foreign-scope reader, `relationships` keep today's `references` filter retargeted to resolved targets; `sources` are returned unfiltered
+### R30 — For a foreign-namespace reader, `relationships` keep today's `references` filter retargeted to resolved targets; `sources` are returned unfiltered
 
-For a foreign-scope reader, `relationships` SHALL keep today's `references` filter, retargeted:
-each `to` is resolved and an entry whose target the reader cannot read is dropped. `sources` are
+For a foreign-namespace reader, `relationships` SHALL keep today's `references` filter, retargeted:
+each entry's target key is resolved (R12) and an entry whose target the reader cannot read is
+dropped. `sources` are
 returned unfiltered, as `source_artifacts` is today. T85 replaces both with redaction.
 
 Source: FR-51, FR-10, AC-56, AC-57; adr-2026-09-14-malformed-persisted-data-policy D2–D6; T85
@@ -585,9 +807,9 @@ Source: FR-51, FR-10, AC-56, AC-57; adr-2026-09-14-malformed-persisted-data-poli
 
 ## 10. Rules — Reverse lookup, purge, freshness
 
-### R32 — `find_referrers` prefilters own-scope, non-archived `Synthesis` artifacts and reads each one's `links` once; a failed read fails the call
+### R32 — `find_referrers` prefilters own-namespace, non-archived `Synthesis` artifacts and reads each one's `links` once; a failed read fails the call
 
-`find_referrers` SHALL run one vector query for own-scope, non-archived artifacts whose `type` is
+`find_referrers` SHALL run one vector query for own-namespace, non-archived artifacts whose `type` is
 exactly `Synthesis` (T76, T77), metadata only. It then reads each distinct synthesis's `links`
 once, with at most 5 reads at a time, and returns the syntheses with a source that resolves to the
 target's key. `REFERENCE_FIELDS` is deleted.
@@ -596,7 +818,7 @@ Per synthesis read outcome:
 
 - absent annotation: no sources;
 - `ObjectNotFoundError`: the synthesis is gone and is skipped;
-- unreadable payload: the synthesis is listed as not checked, by own-scope id;
+- unreadable payload: the synthesis is listed as not checked, by own-namespace id;
 - any other failure (credential, `annotation_unavailable`, bare `KeyError`, transient):
   `find_referrers` SHALL raise. `delete_artifact` and `archive_artifact` then return the
   structured error and change nothing.
@@ -606,7 +828,7 @@ referrers" (ADR-017 `### 4`, on the annotations contract's raise-never-degrade r
 
 **Example**
 
-- Given an own-scope synthesis whose `links` payload cannot be decoded, then the operation still
+- Given an own-namespace synthesis whose `links` payload cannot be decoded, then the operation still
   completes, and that synthesis is listed as not checked
   (brainstorming-2026-09-17-okf-v02-adoption D50, case 2).
 
@@ -616,16 +838,16 @@ Source: FR-20, FR-21, FR-22, FR-56; brainstorming-2026-09-17-okf-v02-adoption D1
 
 On success, `delete_artifact` and `archive_artifact` SHALL add `unchecked_referrers` when that list
 is non-empty. Every response that ran the check SHALL carry `referrer_check_scope`, a fixed
-sentence: only own-scope, non-archived syntheses that list the artifact as a source were checked;
+sentence: only own-namespace, non-archived syntheses that list the artifact as a source were checked;
 relationships and non-synthesis sources were not (FR-56).
 
 **Example**
 
-- Given an own-scope, non-archived `Synthesis` whose sources cite A, when A is deleted or archived,
+- Given an own-namespace, non-archived `Synthesis` whose sources cite A, when A is deleted or archived,
   then the operation completes and returns A's referrers with a warning, stronger for delete than
   for archive. An artifact that cites A only through a relationship, or a non-synthesis artifact
   that lists A as a source, produces no warning, and every such response states that gap. No
-  foreign-scope identifier ever appears (AC-61; FR-21, FR-56).
+  foreign-namespace identifier ever appears (AC-61; FR-21, FR-56).
 
 Source: FR-20, FR-21, FR-22, FR-56; brainstorming-2026-09-17-okf-v02-adoption D13, D20, D29; brainstorming-2026-09-17-okf-v02-adoption D50 case 2; AC-61
 
@@ -691,7 +913,8 @@ Source: AC-80; brainstorming-2026-09-17-okf-v02-adoption D42, D46; T78
   `## Not-Found Semantics`).
 - Resolve every link target through the `_scope.py` resolver, and gate every lookup that returns
   a target's metadata to the writer or reader.
-- Keep `startswith(scope + "/")` for every scope test, and the public / `_inner` pattern with
+- Expand a bare Arkeology link, in a field or in content, through R37's one function.
+- Keep `startswith(scope + "/")` for every namespace test, and the public / `_inner` pattern with
   `try/except Exception`. Log to stderr only.
 - After changing `annotations.py`, `_scope.py` or `_reference_filter.py`, all of which are in
   `only_mutate`, run mutmut alone and triage the survivors as AGENTS.md describes.
@@ -707,12 +930,21 @@ Source: AC-80; brainstorming-2026-09-17-okf-v02-adoption D42, D46; T78
   (brainstorming-2026-09-17-okf-v02-adoption D42).
 - Copy `sources` or `relationships` into vector or object metadata, or add a filter on them
   (AC-57; brainstorming-2026-09-17-okf-v02-adoption D29).
-- Mint per-edge `generated`/`verified`, or normalise `type`, `to` or `resource`.
+- Mint per-edge `generated`/`verified`, or normalise `type`, `to` or `namespace`. Change a
+  `resource` other than R37's expansion of a bare Arkeology target. Add a `namespace` to a
+  relationship that did not carry one.
+- Rewrite anything in content except an `arkeology://artifact/` link target (a bare id expanded, a
+  fragment or query removed) and, after a body link whose `#fragment` it moves, the note R38
+  appends: no re-serialised frontmatter, no change to `relationships:`, and nothing inside fenced
+  code or an inline code span.
+- Store content whose frontmatter `sources:` list has a shape R38 cannot edit, or edit such a list
+  by guessing.
 - Redact, add the `withheld` marker, gate `sources`, or rewrite returned frontmatter (T85). Change
-  the freshness comparison (T86). Touch `references.py` or the `migrating-to-arkeology` skill
-  (T88), the schema resource beyond renaming fields (T89), or README, SERVER-REFERENCE, CHANGELOG,
-  AGENTS.md and agent snippets (T91). Until T88 lands, the migration skill gets `validation_error`
-  naming the replacement, and never writes wrong data.
+  the freshness comparison (T86). Touch the rest of `references.py`, whose migration reader, checks
+  and resolver T88 deletes (its skill snippet owns them, and the module keeps only the helpers the
+  server calls), or the `migrating-to-arkeology` skill (T88), the schema resource beyond renaming fields (T89), or
+  README, SERVER-REFERENCE, CHANGELOG, AGENTS.md and agent snippets (T91). Until T88 lands, the
+  migration skill gets `validation_error` naming the replacement, and never writes wrong data.
 
 ## 13. For the developer agent
 
@@ -723,14 +955,15 @@ T84 lands after T79 and T80, and edits the code as T76–T81 and T87 leave it.
 | File | Action | Notes |
 |------|--------|-------|
 | `src/arkeology/annotations.py` | Modify | `LINKS_ANNOTATION = "links"`. Add a strict structural decode raising T80's `CorruptAnnotationError`, plus the encoder and size check (reuse T80's), a keyed merge, and split readers: one for `commit_refs`, one for links. `apply_link_annotations` writes `commit_refs` and `links`. Retire `REFERENCES_ANNOTATION`. Update the docstring |
-| `src/arkeology/tools/_scope.py` | Modify | Add the link-target resolver |
-| `src/arkeology/artifact.py` | Modify | `Artifact.sources` / `relationships` replace `source_artifacts` / `references`. Add entry validation using T79's parser and T87's id rule. Drop both no-comma validators and `REFERENCE_FIELDS`. `NON_FILTERABLE_METADATA_KEYS` keeps `source_artifacts`, with a C-01 comment |
-| `src/arkeology/tools/_reference_filter.py` | Modify | Retarget the candidate loop to resolved `relationships[].to`. Add the gated metadata lookup for the baseline fill, sharing the batched fetch and the gate check rather than duplicating them |
+| `src/arkeology/tools/_scope.py` | Modify | Add the link-target resolver (R12): a source's full-key URI gives its key with no carrier; a relationship gives `{namespace or the carrier's}/{to}.md`; anything else gives nothing |
+| `src/arkeology/artifact.py` | Modify | `Artifact.sources` / `relationships` replace `source_artifacts` / `references`. Add entry validation using T79's parser and T87's id rule, including a relationship's `namespace` (R8), and the one expansion function for a bare source (R37). Drop both no-comma validators and `REFERENCE_FIELDS`. `NON_FILTERABLE_METADATA_KEYS` keeps `source_artifacts`, with a C-01 comment |
+| `src/arkeology/tools/_reference_filter.py` | Modify | Retarget the candidate loop to each relationship's resolved target key (`namespace` or the carrier's, plus `to`). Add the gated metadata lookup for the baseline fill, sharing the batched fetch and the gate check rather than duplicating them |
 | `src/arkeology/failure_log.py` | Modify | `build_failure_entry`: `links` replaces `references` |
-| `src/arkeology/tools/write.py` | Modify | Create and update take the new fields, fill baselines once, check size before the PUT, write `links` post-PUT, return both fields, and record `links` in failure entries |
-| `src/arkeology/tools/write_artifacts.py` | Modify | Descriptor keys. Reject the removed keys per entry |
-| `src/arkeology/tools/migrate_artifacts.py` | Modify | Forward `sources`/`relationships` only. *Uncertain:* confirm nothing else threads `references` |
-| `src/arkeology/tools/link_metadata.py` | Modify | Public `add_artifact_links`. Three fields, keyed merge, fill, corrupt handling, vector write only for `commit_refs` |
+| `src/arkeology/references.py` | Modify | Add the one content-rewrite function of R38 and nothing else, with inline-code-span detection beside the module's fenced-code detection and the detection of an unsupported `sources:` shape, which raises the named error. T88 deletes the module's migration reader, checks and resolver, which its skill snippet owns, so that only the helpers the server calls remain |
+| `src/arkeology/tools/write.py` | Modify | Create and update take the new fields, expand bare sources (R37), rewrite bare links in the content (R38) before sectioning and embedding, return an unsupported `sources:` shape as `validation_error` naming `sources` before any storage call, fill baselines once, check size before the PUT, write `links` post-PUT, return both fields, and record `links` in failure entries |
+| `src/arkeology/tools/write_artifacts.py` | Modify | Descriptor keys. Reject the removed keys per entry. Expand each descriptor's bare sources (R37) and rewrite its content (R38), failing only the entry whose frontmatter `sources:` shape cannot be edited, with `validation_error` naming `sources` |
+| `src/arkeology/tools/migrate_artifacts.py` | Modify | Forward `sources`/`relationships` only; bare sources and content links are expanded on the delegated create (R37, R38), and an unsupported `sources:` shape fails only that entry (R38). *Uncertain:* confirm nothing else threads `references` |
+| `src/arkeology/tools/link_metadata.py` | Modify | Public `add_artifact_links`. Three fields, expand supplied sources (R37) before the keyed merge, fill, corrupt handling, vector write only for `commit_refs` |
 | `src/arkeology/tools/archive.py` | Modify | Carry `links` under the `references` rule. Add `corrupt_metadata`, `unchecked_referrers` and `referrer_check_scope` |
 | `src/arkeology/tools/delete.py` | Modify | Add `unchecked_referrers` and `referrer_check_scope`. Update the docstring gap text |
 | `src/arkeology/tools/_search_helper.py` | Modify | Rewrite `find_referrers`. `build_artifact_summary` loses `source_artifacts` |
@@ -741,8 +974,12 @@ T84 lands after T79 and T80, and edits the code as T76–T81 and T87 leave it.
 | `src/arkeology/tools/propose_commit_links.py` | Modify | Use the `commit_refs`-only reader |
 | `src/arkeology/server.py` | Modify | Register `add_artifact_links`, remove `link_metadata`, rename the create/update parameters and docstrings, add the removed-name rows |
 | `src/arkeology/resources.py` | Modify | Rename the field rows, the `link_metadata` guidance and the synthesis write-back guidance to `sources=[{resource: "arkeology://artifact/<artifact_id>", last_modified: <revised.at or generated.at>}]`. The full rewrite belongs to T89 |
-| `src/arkeology/errors.py`, `clients/vectors.py` | Modify | Wording only |
+| `src/arkeology/errors.py` | Modify | Add the one error class R38's helper raises for an unsupported `sources:` shape (suggested name `UnsupportedSourcesShapeError`), and the wording changes the removed names need |
+| `src/arkeology/clients/vectors.py` | Modify | Wording only |
 | Tests | Modify | See Testing Approach |
+
+`p15-t88-migration-frontmatter.md` lands after this task. Its path-to-full-key rewrite, driven by
+`resolved_sources_map`, is its own and builds on R38's helper.
 
 ### Contracts
 
@@ -750,7 +987,8 @@ Make these before the tests, on top of the T76–T81 and T87 amendments:
 
 - **`data/s3-annotations.artifact.md`**
   - `## Storage Shape`: a `links` row (JSON object, two lists, entry shapes, both-empty deletes,
-    1 MiB) replaces `references`.
+    1 MiB) replaces `references`. The relationship shape carries the optional `namespace`, and a
+    source's Arkeology `resource` is always a full-key URI.
   - Symbols: the links decode, encode, merge and readers. The commit_refs-only reader.
     `apply_link_annotations` gains `sources`/`relationships`. The comma-free precondition now
     covers `commit_refs` only.
@@ -761,11 +999,20 @@ Make these before the tests, on top of the T76–T81 and T87 amendments:
   entry shape gets `links` in place of `references`.
 - **`data/s3vectors.artifact.md`**: `source_artifacts` is declared and never written (C-01).
 - **`modules/arkeology.tools.link_metadata.md`**: `### add_artifact_links` replaces
-  `### link_metadata`. Merge keys, baseline fill, `corrupt_metadata`, vector write only for
-  `commit_refs`, failure entry `commit_refs` only.
+  `### link_metadata`. Merge keys (R22), bare-source expansion, baseline fill, `corrupt_metadata`,
+  vector write only for `commit_refs`, failure entry `commit_refs` only.
 - **`modules/arkeology.tools.write.md`**, **`.write_artifacts.md`**, **`.migrate_artifacts.md`**:
-  the new parameters and descriptor keys, validation, fill, size limit, response fields, update
-  replace semantics, and the removed-key rejection.
+  the new parameters and descriptor keys, validation (a relationship's `namespace` included),
+  bare-source expansion, fill, size limit, response fields, update replace semantics, and the
+  removed-key rejection. Content links are stored as full keys: a bare
+  `arkeology://artifact/{id}` link in the content is rewritten to the writer's own full key before
+  the content is sectioned, embedded and stored (R38). A `#fragment` or `?query` on any
+  `arkeology://artifact/` link, bare or full-key, is removed from the URI. A body link keeps its
+  fragment as a note after it (T56 R4), a frontmatter `resource:` value keeps none, and a query is
+  dropped without a note. Fenced code and inline code spans are left as written. A content whose
+  frontmatter `sources:` list is a flow-style list over several lines, holds an anchor or an alias,
+  or is a block scalar fails with `validation_error` naming `sources`, before any storage call
+  (the bulk and migration tools fail only that entry).
 - **`modules/arkeology.tools.read.md`**, **`.list.md`**: fields, `corrupt_metadata` and skip,
   the retargeted relationships filter, sources unfiltered until T85, no filter on either field.
 - **`modules/arkeology.tools.delete.md`**, **`.archive.md`**: the referrer check is rewritten
@@ -786,32 +1033,100 @@ Make these before the tests, on top of the T76–T81 and T87 amendments:
 1. `tests/unit/test_annotations.py` → `annotations.py`. A round trip with non-ASCII and unknown
    keys. Both-empty deletes. Absent gives `([], [])`. Each malformed shape raises
    `CorruptAnnotationError`: not JSON, not an object, an extra top-level key, a list that is not a
-   list, an entry missing `resource`/`to`/`type`. A bad `last_modified` string decodes. Over 1 MiB
-   raises before the put (spy). The keyed merge keeps the first entry seen. `ObjectNotFoundError`
-   and bare `KeyError` propagate.
-2. `tests/unit/test_tools__scope.py` → `_scope.py`. Bare id against `a/b/x.md` gives `a/b/id.md`.
-   A full key is unchanged. A URL or a path gives nothing. A foreign carrier never resolves into
+   list, an entry missing `resource`/`to`/`type`, a relationship whose `namespace` is not a
+   string. A relationship's `namespace` round-trips unchanged. A bad `last_modified` string
+   decodes. Over 1 MiB raises before the put (spy). The keyed merge keeps the first entry seen, a
+   relationship being keyed by its resolved target and `type` (R22). `ObjectNotFoundError` and bare
+   `KeyError` propagate.
+2. `tests/unit/test_tools__scope.py` → `_scope.py`. A source's full-key URI gives its key, with
+   no carrier. A relationship without `namespace` against carrier `a/b/x.md` gives `a/b/{to}.md`;
+   with `namespace: c` it gives `c/{to}.md` whatever the carrier. A bare `arkeology://artifact/`
+   remainder, a URL and a path give nothing. A foreign carrier's relationship never resolves into
    the reader's prefix.
 3. `tests/unit/test_artifact.py` → `artifact.py`. Each validation rule, including `withheld`,
-   `://` in `to`, a naive `last_modified`, a bare remainder outside
-   brainstorming-2026-09-17-okf-v02-adoption D33, and unknown keys kept.
+   a `to` that contains `/`, a `namespace` that is empty, holds whitespace or starts or ends with
+   `/`, a naive `last_modified`, a bare remainder outside
+   brainstorming-2026-09-17-okf-v02-adoption D33, and unknown keys kept. R37's expansion: a bare
+   id gives `arkeology://artifact/{prefix}/{id}.md`, a full key is unchanged, `foo.md` gives
+   `{prefix}/foo.md.md`, and expanding twice changes nothing.
 4. `tests/unit/test_failure_log.py` → `failure_log.py`. `links` is carried and omitted when empty.
+3a. `tests/unit/test_references_bare_links.py` → `references.py`, and the named error in `errors.py`.
+   R38's function, red first.
+   - Block-style `sources:` entries, `resource:` on the item line and on a later line, with plain,
+     single-quoted and double-quoted values, quoting kept.
+   - A one-line flow-style `sources: [{resource: …}]` rewritten. A `title` that merely contains
+     the text `resource: arkeology://artifact/x` is untouched.
+   - A body link rewritten, the link text untouched.
+   - A body link's `#fragment` is dropped from the URI and appended as ` ("<fragment>" section)`
+     right after the closing `)`, verbatim: `#my-decision` gives `("my-decision" section)`, never
+     de-slugified. An empty `#` gives no note.
+   - A `?query` is dropped from the URI with no note. With `?query#fragment`, only the fragment
+     makes a note.
+   - A frontmatter `resource:` value's `#fragment` or `?query` is dropped with no note, in block
+     style (item line and later line, quoting kept) and in one-line flow style, and the line stays
+     valid YAML.
+   - **Full keys with a fragment or query.** `arkeology://artifact/V/spec-b.md#decision` in a body
+     link gives the same URI without the fragment, followed by the note
+     ` ("decision" section)`; the same key in a frontmatter `resource:` value, quoted and unquoted,
+     loses the fragment and gets no note; a `?query` on a full key is dropped. The key itself is
+     never changed.
+   - Running the helper again over `[x](arkeology://artifact/W/spec-a.md) ("intro" section)` and over
+     the cleaned full-key output changes nothing: the note is not appended twice.
+   - A full key with no fragment and no query is untouched, byte for byte, in the frontmatter and in
+     the body.
+   - A link whose target is not valid, a bare id outside R6 and T87's id rule or an empty target, is
+     untouched, fragment and query included.
+   - Fenced code untouched, an unterminated fence included. The `relationships:` block, a bare
+     prose mention and an invalid-id remainder untouched.
+   - **Inline code spans.** A bare link, a link with a `#fragment`, and a full-key link with a
+     `?query`, each inside a single-backtick span, a double-backtick span and a span that holds a
+     backtick, come back byte for byte. The same link outside the span in the same paragraph is
+     rewritten. A link whose text holds a code span and whose target is outside it is rewritten. A
+     run of backticks with no matching closing run is not a span, so a link after it is rewritten,
+     and a run closed by a run of another length is not closed. The R38 examples as this spec
+     writes them, inside code spans, come back unchanged.
+   - **A `sources:` shape it cannot edit.** A flow-style list over several lines, an anchor on an
+     entry, an alias, and a block scalar each raise the one named error. A block-style list, a
+     one-line flow list, `sources: []`, an empty `sources:` and a missing key do not, and neither
+     does an `&` inside a quoted URL's query. A line of the body that begins `sources:` is not the
+     key. A list in an unsupported shape that holds only URLs raises too (the check is of the
+     shape).
+   - Every other byte equal, CRLF included. A second run changes nothing. `foo.md` gives
+     `{prefix}/foo.md.md`, as R37 does.
 5. `tests/unit/test_tools_write.py` → `write.py`.
    - **AC-56** create and read.
    - **AC-60** update.
+   - A bare source is stored and returned as the writer's full-key URI (R37); a relationship
+     with a `namespace` is stored as supplied.
+   - A bare link in the content is stored as a full key, and a fragment on a full-key link is
+     moved to a note (R38), and the text sent to the embedder is the rewritten text (spy). Both on
+     create and on update.
+   - A link in an inline code span is stored as written, and the embedder gets it as written.
+   - Content whose frontmatter `sources:` list is in an unsupported shape returns `validation_error`
+     naming `sources`, on create and on update, with no `put_object`, no embedder call (spies) and
+     no failure-log entry, and a stored artifact is untouched by the failed update.
    - Baseline fill: own `revised`, `generated` fallback, foreign tier-2 not filled, URL not
      filled, one vector call (spy), same value on a CAS retry.
    - Over the limit writes nothing.
    - A corrupt stored `links` does not block an update.
    - The failure entry carries `links`.
 6. `tests/unit/test_tools_write_artifacts.py`, `test_tools_migrate_artifacts.py` →
-   `write_artifacts.py`, `migrate_artifacts.py`. Descriptor round trip, and the removed keys fail
-   only their own entry.
+   `write_artifacts.py`, `migrate_artifacts.py`. Descriptor round trip, bare sources expanded and
+   content links rewritten per descriptor (`create_artifacts`, `update_artifacts`, and
+   `migrate_artifacts` through its delegated create), and the removed keys fail only their own
+   entry. One parametrised test over the five content-storing paths asserts that each stores a full
+   key with no fragment or query in the object, so no path skips R38. A second parametrised test
+   over the same five paths gives each an unsupported `sources:` shape: the single tools fail the
+   call and the bulk and migration tools fail only that entry, each with `validation_error`
+   naming `sources`, and the other entries are written.
 7. `tests/unit/test_tools_link_metadata.py` → `link_metadata.py`.
    - **AC-59**: Bedrock spy not called, ulid, `revised` and history unchanged, `commit_refs` in
      vectors, links absent from vectors, reconcile restores the vector copy, re-run idempotent.
    - A links-only call makes no `put_vectors_batch` (spy).
    - Fill on added entries only.
+   - A bare source is expanded before the merge, so it and its full-key spelling are one entry.
+     The call makes no `put_object`, so it rewrites no content. A
+     relationship with the same `to` and `type` in another namespace is a second entry.
    - Corrupt `links` gives `corrupt_metadata` and no put.
    - Foreign ids are skipped.
 8. `tests/unit/test_tools__reference_filter.py`, `test_tools_read.py`, `test_tools_list.py` →
@@ -820,7 +1135,9 @@ Make these before the tests, on top of the T76–T81 and T87 amendments:
      filter parameter.
    - `list_artifacts` without `include_links`: no entry carries `commit_refs`, `sources` or
      `relationships`, and no link annotation is read (spy); with it, every entry carries all three.
-   - A foreign reader loses an unreadable bare-id relationship.
+   - A foreign reader loses a relationship whose resolved target it cannot read: one whose
+     `namespace` names an unreadable namespace, and one without `namespace` that resolves into the
+     carrier's namespace, never the reader's.
    - Corrupt → `corrupt_metadata` without the payload, or skip and count.
    - **AC-70** (T81 hand-off): B carries `relationships: [{to: A, type: supersedes}]`, and A is
      still listed by default.
@@ -859,8 +1176,8 @@ decode and filter code against the equivalence classes.
 
 **Integration tests this change breaks** (update in this task, per plan.md):
 - `test_tools_link_metadata.py`: call `add_artifact_links`. `references=` becomes
-  `relationships=[{"to": …, "type": "builds_on"}]`, and the assertions read the `links`
-  annotation.
+  `relationships=[{"to": …, "type": "builds_on"}]` (`to` is the id, and carries a `namespace` only
+  for a target in another namespace), and the assertions read the `links` annotation.
 - `test_tools_write.py`, `test_tools_propose_commit_links.py`: the `link_metadata` import and
   call are renamed.
 - `test_tools_reconcile.py`: the backfill uses `relationships`. Assert that no `source_artifacts`,
@@ -869,7 +1186,19 @@ decode and filter code against the equivalence classes.
   fixtures become `sources: [{"resource": f"arkeology://artifact/{source_id}"}]`. The empty-source
   malformed cases become "no sources". The delete test also asserts `referrer_check_scope`.
 - **Add** to `test_tools_write.py`: a real-AWS **AC-56** round trip with a non-ASCII title and an
-  unknown source key, plus the baseline fill against a real `revised.at`.
+  unknown source key, plus the baseline fill against a real `revised.at`, and a bare body link
+  stored as a full key (R38).
 - Not broken (docstrings only): `test_calibration_per_artifact_vector_lookup.py`,
   `test_calibration_vector_metadata_budget.py` (`source_artifacts` was never filterable), and
   `clients/test_s3_annotations.py`.
+
+## 14. Open Questions
+
+Item 1, on the residual race between source-only and relationship-only adds, is resolved and
+recorded under R24.
+
+Item 2, on what R38's rewrite does with a frontmatter `sources:` shape it cannot rewrite safely, was
+decided by the operator on 2026-12-15 and is resolved and recorded under R38: the call, or the bulk
+or migration entry, fails with `validation_error` naming `sources`, so a stored field and its
+content never disagree. The alternative of leaving such content as written was rejected for that
+reason.

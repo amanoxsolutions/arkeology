@@ -2,13 +2,13 @@
 type: ADR
 id: adr-2026-09-14-malformed-persisted-data-policy
 title: How Arkeology Treats Malformed and Ambiguous Persisted Data
-description: "Records one cross-cutting policy for data this server reads but did not necessarily write: the cross-scope gate is total and denies on an unparseable tier or visibility rather than raising; a tool iterating over candidates skips a malformed one and reports the skip in a `skipped_malformed_count` field present only when non-zero; a single-artifact read fails loudly with a typed `corrupt_metadata` error naming the field rather than inventing a default; and an ambiguous not-found from the durable link store raises rather than reporting the artifact as having no links. Rejects failing the whole tool, skipping silently, and defaulting a missing value."
+description: "Records one cross-cutting policy for data this server reads but did not necessarily write: the cross-namespace gate is total and denies on an unparseable tier or visibility rather than raising; a tool iterating over candidates skips a malformed one and reports the skip in a `skipped_malformed_count` field present only when non-zero; a single-artifact read fails loudly with a typed `corrupt_metadata` error naming the field rather than inventing a default; and an ambiguous not-found from the durable link store raises rather than reporting the artifact as having no links. Rejects failing the whole tool, skipping silently, and defaulting a missing value."
 tags: []
 status: stable
 okf_version: "0.2"
 sources:
   - resource: docs/architecture-decisions/adr-2026-05-29-tier-based-access-control.md
-    title: Tier-Based Cross-Scope Access Control Model
+    title: Tier-Based Cross-Namespace Access Control Model
     last_modified: 2026-09-25T00:00:00Z
   - resource: docs/architecture-decisions/adr-2026-07-03-annotation-backed-link-storage.md
     title: Annotation-Backed Durable Storage for Mutable Link Fields (commit_refs + references)
@@ -50,8 +50,8 @@ verified:
 
 ## Description
 
-Arkeology reads persisted records it did not necessarily write. Own-scope metadata comes from a
-validated `Artifact`; foreign-scope metadata comes from another team's deployment, possibly a
+Arkeology reads persisted records it did not necessarily write. Own-namespace metadata comes from a
+validated `Artifact`; foreign-namespace metadata comes from another team's deployment, possibly a
 different version, a partially-completed migration, or a hand-edited record. Until now the server
 had no stated policy for what to do when such a record is malformed, and each site invented its
 own answer: some raise and abort the whole call, one returns an empty list that is
@@ -75,7 +75,7 @@ Two observed defects converge on the same missing decision.
 `read_artifact` computes `int(meta["tier"])` when it assembles its response. Each is unguarded.
 A missing key raises `KeyError`, a non-numeric value raises `ValueError`, and a non-scalar value
 raises `TypeError`. Every one of those escapes to the tool's mandatory catch-all and returns
-`internal_error` with no results at all — so one bad record in a scope withholds every good record
+`internal_error` with no results at all — so one bad record in a namespace withholds every good record
 alongside it.
 
 The same coercion sits inside the access gate itself. `is_cross_scope_readable` in `_scope.py`
@@ -88,8 +88,8 @@ guarding inside the gate, or at each call site — and the choice was deferred u
 makes it.
 
 Confidentiality is not at stake — the exception is caught and nothing leaks. **Availability is.**
-A data-quality problem in another team's scope becomes an outage in yours, and the loops most
-exposed are exactly the ones that read across the scope boundary.
+A data-quality problem in another team's namespace becomes an outage in yours, and the loops most
+exposed are exactly the ones that read across the namespace boundary.
 
 **A deleted object reads as "no links".** `get_object_annotation` in `clients/s3.py` maps three
 distinct S3 error codes — `NoSuchKey` (the object is gone), `NoSuchAnnotation` (the object exists,
@@ -128,7 +128,7 @@ Six clauses, applied by the shape of the call rather than by the tool that happe
 D1 covers the access gate, D2 and D3 the iterating tools, D4 the single-artifact read, D5 the
 durable link store, and D6 the boundary between them.
 
-### D1 — The cross-scope gate is total: an unparseable `tier` or `visibility` denies
+### D1 — The cross-namespace gate is total: an unparseable `tier` or `visibility` denies
 
 `is_cross_scope_readable` never raises for any metadata value it is handed. A `tier` that is
 absent, non-numeric, or non-scalar, and a `visibility` that is absent or not a string, deny the
@@ -182,9 +182,9 @@ that drifts per tool.
 
 It is a **count, not a list of identifiers**, for two reasons. The identifier is frequently the very
 field that is missing, so an id list cannot describe the skips it most needs to. And an id list
-would be the one place a foreign-scope artifact could be named outside the gate's verdict; a count
+would be the one place a foreign-namespace artifact could be named outside the gate's verdict; a count
 cannot name anything. Reconcile's list-valued `skipped_non_artifacts` is not the precedent to copy
-here — it enumerates own-scope S3 keys, which are never gated.
+here — it enumerates own-namespace S3 keys, which are never gated.
 
 A skipped candidate does not count towards any total describing work done: not `total_checked` in
 `check_synthesis_freshness`, and not the returned artifact count anywhere. This mirrors the rule
@@ -218,14 +218,14 @@ read into the response — today, only `tier`, the one field it coerces — it r
 error with the code `corrupt_metadata`, whose message names the field and the offending value. It
 never returns `internal_error` for this, and it never invents a default.
 
-Inventing a default is rejected outright: `tier` is one of the two fields the cross-scope gate keys
+Inventing a default is rejected outright: `tier` is one of the two fields the cross-namespace gate keys
 on, and a read that reports a defaulted `tier` teaches its caller a value that the gate did not
 agree to.
 
-D1 runs first and its verdict stands. A **foreign-scope** artifact with an unparseable `tier` is
+D1 runs first and its verdict stands. A **foreign-namespace** artifact with an unparseable `tier` is
 denied by the gate and returns `access_denied` — never `corrupt_metadata`, which would report the
 stored state of an artifact the gate just withheld. `corrupt_metadata` is therefore reachable for an
-own-scope read, or for a foreign artifact the gate has already admitted whose other fields are
+own-namespace read, or for a foreign artifact the gate has already admitted whose other fields are
 corrupt.
 
 ### D5 — Ambiguity about the durable link store raises; only a genuinely absent annotation is empty
@@ -313,7 +313,7 @@ flowchart TD
 
 ### What this decision does not touch
 
-The gate's *rule* is unchanged: own scope unrestricted, foreign scope tier 3 and `shared` only. D1
+The gate's *rule* is unchanged: own namespace unrestricted, foreign namespace tier 3 and `shared` only. D1
 states what an unparseable value means under that rule; it does not widen or narrow what a
 well-formed value means. Nor does this ADR change any tool's behaviour on a well-formed record, or
 alter either metadata encoding: `tier` stays a stringified integer in S3 object metadata and an
@@ -375,7 +375,7 @@ alter either metadata encoding: `tier` stays a stringified integer in S3 object 
 
 - **No confidentiality change.** D1 only ever denies where the previous code raised, so nothing
   becomes readable that was not readable before; D3's count never names a gated-out candidate; and
-  D4 is pre-empted by the gate on every foreign-scope path. The `access_denied`-versus-`not_found`
+  D4 is pre-empted by the gate on every foreign-namespace path. The `access_denied`-versus-`not_found`
   distinction `read_artifact` already draws is untouched.
 
 - **The durable link store's guarantee gets sharper, not weaker.** D5 narrows the one catch that
@@ -428,7 +428,7 @@ shape of the call.
    and there is no second copy to recover it from.
 2. **The synthesis delete/archive warning never blocks and never under-warns silently.** A
    synthesis whose `sources` cannot be read is listed under "could not check" beside the warning,
-   rather than skipped as D2 would skip it in a listing. Only own-scope ids appear there, so
+   rather than skipped as D2 would skip it in a listing. Only own-namespace ids appear there, so
    nothing leaks.
 3. **A missing or non-boolean vector `archived` is detected and repaired, not silently
    filtered.** The in-force filter runs inside the vector index and drops such a vector before any
@@ -439,9 +439,9 @@ shape of the call.
 4. **An unreadable timestamp marks only its own source.** A `sources[].last_modified` or a
    source's `revised.at` that does not parse is reported as "unchecked: unreadable timestamp";
    the synthesis's other sources are still checked.
-5. **Redaction wins over error detail.** A `corrupt_metadata` error returned to a foreign-scope
+5. **Redaction wins over error detail.** A `corrupt_metadata` error returned to a foreign-namespace
    reader names the field but never echoes its raw value. D4's "names the offending value" holds
-   for own-scope reads only.
+   for own-namespace reads only.
 
 ## Revision — 2026-11-15
 

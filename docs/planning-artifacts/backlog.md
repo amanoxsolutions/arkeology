@@ -23,15 +23,22 @@ sources:
     title: Amazon S3 Vectors raises the filterable metadata limit to 40 KB per vector (What's New, 20 November 2026)
   - resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html
     title: Amazon S3 User Guide — S3 Vectors limitations and restrictions
+  - resource: https://github.com/open-knowledge-format/open-knowledge-format
+    title: Open Knowledge Format — the current repository of the specification (v0.3); the earlier GoogleCloudPlatform/open-knowledge-format is deprecated
+  - resource: .docs/reviews/architecture-review-2026-12-15-arkeology-namespace-changes.md
+    title: "Architecture review — Arkeology, design-record changes of 2026-12-15 (namespace decision and follow-ons, reduced scope)"
+    last_modified: 2026-12-15T13:36:15Z
 generated:
   by: "axians-pm/claude-sonnet-4.6"
   at: 2026-06-13T18:25:19Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-29T14:56:56Z
+  at: 2026-12-15T14:22:58Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
+  - by: "human:mlnrt"
+    at: 2026-12-15T14:56:37Z
 ---
 
 # Backlog
@@ -228,6 +235,54 @@ Items that were promoted to a phase are **not** listed here — see the phase hi
   decision before it can be specced.
   Source: brainstorming-2026-09-17-okf-v02-adoption D37; T77 R6 (Operator, 2026-11-15).
 
+- **B-24 — Adopt OKF v0.3.** The project stays on OKF v0.2 (the OKF v0.2 Adoption ADR,
+  `adr-2026-09-25-okf-v02-adoption.md`, `### 11`), and the specification's repository has moved:
+  `GoogleCloudPlatform/open-knowledge-format` is deprecated, and OKF is now at
+  `open-knowledge-format/open-knowledge-format`, which has a v0.3. Adopting it means making the
+  changes the ADR records as decided now and adapted later:
+  - *Timestamps.* A date alone is a valid timestamp in v0.3, the start of that day in UTC. Accept it
+    in T79's strict parser, in T84 R7's check of `sources[].last_modified`, and in the migration's
+    pre-write stop on a link target that declares one (T88 R3).
+  - *Paths.* A path with no leading `/` resolves from the directory of its file, with a bundle-root
+    fallback for older bundles. Change the migration's source resolution to match (T88 R12), which
+    today reads every path but `./` and `../` ones from the repository root.
+  - *Own keys.* v0.3 asks a producer to name its own keys `x-<producer>-<name>`, and `relationships`,
+    `revised`, `id` and a relationship's `namespace` are keys it does not define. Decide whether any
+    is renamed; only a field's name could move, never its storage.
+  - *Verification currency.* v0.3 counts a verification only when its time is equal to or later than
+    `generated.at`, which it defines as the last meaningful change, where Arkeology's `generated.at`
+    is first authorship. Decide which of Arkeology's two times plays that role, then make the
+    "unverified since revised" signal (T83) follow it.
+  - *Typed relationships* stay deferred upstream, so `relationships` stays a house key and nothing
+    changes.
+  - *Read v0.3 in full first.* The list above is what was decided to record. v0.3 also changes the
+    lifecycle keys (a `superseded_by` path, and an unknown `status` value read as not `stable`,
+    which T81 rejects at write), so it is not an inventory.
+
+  Needs a decision before it can be specced: when to adopt, and each choice above. The adoption gets
+  its own ADR, as the v0.2 ADR says a later version does.
+  Source: the OKF v0.2 Adoption ADR `### 11` (Operator, 2026-12-15); the architecture review of
+  2026-12-15, listed in this document's `sources`.
+
+## Artifact formats
+
+- **B-23 — Handle artifact formats other than markdown, in general and not only in migration
+  (design-first).** The design assumes an artifact is text that can be read, embedded and rendered as
+  markdown, and nothing says what happens to another format, an image for example. Today these places
+  assume the extension is `.md`: a bare `arkeology://artifact/<id>` link expands to
+  `{namespace}/{id}.md` at write (T84 R37); a relationship's `to` is a bare id whose target key is
+  taken as `{namespace}/{to}.md` (T84 R12); and T87 R5's note on extensions says a key with another
+  extension is named only by its full key, in a source, because no bare id or relationship reaches
+  it. The migration skill (T88) writes every file that declares an `id` as `.md`, whatever its own
+  markdown extension, and leaves other formats out. *To settle before it can be specced:*
+  **storage and retrieval**: how a non-text object is stored and what `read_artifact` and the
+  resource return for it (the bytes, a link, a derived text); **what is embedded**: nothing, or a
+  caption or extracted text, produced by what and at what cost; **how Studio shows it**: a viewer, a
+  placeholder or nothing; and **how a link names it**: whether a relationship's `to` or a bare id
+  can carry an extension, which would reopen T84 R12 and T87 R5. Needs a decision before it can be
+  specced.
+  Source: `docs/specs/p15-t88-migration-frontmatter.md` R5 (Operator, 2026-12-15).
+
 ## Operational tuning
 
 - **B-11 — Repair a `link_metadata` vector-write failure without re-embedding the artifact.** When
@@ -387,18 +442,20 @@ Items that were promoted to a phase are **not** listed here — see the phase hi
     tests and the integration test; `s3:ListObjectAnnotations` in the README and SERVER-REFERENCE.md
     IAM lists and in the setup skill's "four required IAM actions"; the two `AGENTS.md` lines that
     still say four.
-  - *Skills and scripts:* `migrating-to-arkeology` (no concurrency prompt, batches of 15, the status
-    mapping, no last completion step, no `unresolved_references`, the stamp check); `schema.yaml`
-    (`artifact_id`); delete `scripts/validate_manifest.py` and
-    `plugins/arkeology/skills/backfilling-references/` with its README row; the setup skill
+  - *Skills and scripts:* `migrating-to-arkeology` (no concurrency prompt, batches of 15, no last
+    completion step, no `unresolved_references`, the stamp check); the setup skill
     (restart and resume steps, absolute path, text model); `agents-snippet.md` (markers, stamp,
     rewritten post-commit protocol); the sync skill (Copilot pull before install, OpenCode check before
     clearing the cache, final snippet check); `install.sh` (print the exact `git -C … pull`
     pre-approval with `~` unexpanded — verify Claude Code matches it — remove the old wildcard
     rule, the `claude plugin list` check, name `claude plugin marketplace update arkeology`);
     `scripts/validate.py` (exit 1 on a missing skills folder).
-  - *Tests:* new `test_snippet_stamp_drift.py`; `test_skill_artifact_id_drift.py` drops the backfill
-    parameter; `test_tools_list`, `test_server`, `test_data_resources` for `include_links`.
+  - *Tests:* new `test_snippet_stamp_drift.py`; `test_tools_list`, `test_server`,
+    `test_data_resources` for `include_links`.
+  - *Moved to T88:* the migration skill's status mapping, `schema.yaml`'s `artifact_id`, deleting
+    `scripts/validate_manifest.py`, deleting `backfilling-references` with its README row, and the
+    drift test dropping the backfill parameter are the first implementation step of
+    `docs/specs/p15-t88-migration-frontmatter.md` (Baseline).
   - *Release process:* `agents-snippet.md` becomes a version file.
   **Resolve when Phase 15's tasks are planned** — as tasks of Phase 15, each alongside the task whose
   spec it implements (T30, T31a, T33c, T34, T39, T40, T49, T51), none left to the end.

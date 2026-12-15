@@ -2,7 +2,7 @@
 type: Spec
 id: p3-t13-purge-archived
 title: T13 — Purge Archived Tool
-description: Feature spec for the purge_archived MCP tool that bulk hard-deletes all inactive artifacts in own scope with synthesis cascade handling and a confirm gate.
+description: Feature spec for the purge_archived MCP tool that bulk hard-deletes all inactive artifacts in own namespace with synthesis cascade handling and a confirm gate.
 tags: []
 status: stable
 okf_version: "0.2"
@@ -22,7 +22,7 @@ verified:
 ## TL;DR
 
 `purge_archived` reclaims storage in a single call by hard-deleting every `status=inactive` artifact in
-the deployment's own scope, cascade-deleting any synthesis whose every source is in the purge set. It
+the deployment's own namespace, cascade-deleting any synthesis whose every source is in the purge set. It
 is gated by `confirm=True`, is best-effort across artifacts, and always reports what was actually
 deleted and what failed, so a caller has an accurate record of irreversible deletions.
 
@@ -32,7 +32,7 @@ Archive hides inactive artifacts from search and list, but archived content cont
 vector index space. Over time — months of session summaries, superseded reviews, old specs — this
 accumulates; for example, after a team archives a batch of stale session summaries over the quarter,
 they purge in one call to reclaim storage. `purge_archived` provides a single-call storage reclamation
-operation: it hard-deletes every `status=inactive` artifact in the deployment's own scope at once. To
+operation: it hard-deletes every `status=inactive` artifact in the deployment's own namespace at once. To
 handle synthesis integrity, any synthesis artifact whose every `source_artifact` is in the purge set is
 cascade-deleted and reported. The `confirm=True` gate prevents accidental bulk erasure. Per-artifact
 deletion ordering and recoverable-orphan semantics are inherited from T12 (vectors-first, S3-second;
@@ -49,29 +49,29 @@ returns a structured error, makes no AWS write calls, and nothing is deleted.
 
 Source: none
 
-### R2 — Only own-scope artifacts are ever purged
+### R2 — Only own-namespace artifacts are ever purged
 
 Only artifacts whose `artifact_id` starts with `settings.write_prefix + "/"` are eligible for purging.
 The system never touches artifacts outside `settings.write_prefix`, regardless of their status.
 
 **Example**
 
-- Given inactive artifacts in a foreign scope, when `purge_archived` is called, then the foreign-scope
+- Given inactive artifacts in a foreign namespace, when `purge_archived` is called, then the foreign-namespace
   artifacts are untouched regardless of their status.
 
 Source: none
 
 ## 3. Rules — Discovery
 
-### R3 — The purge set is every own-scope inactive artifact
+### R3 — The purge set is every own-namespace inactive artifact
 
-When `purge_archived` is called with `confirm=True`, the system lists all vectors in own scope with
+When `purge_archived` is called with `confirm=True`, the system lists all vectors in own namespace with
 `status="inactive"` using `list_vectors_by_metadata`, and deduplicates by `artifact_id` to obtain the
 purge set.
 
 **Example**
 
-- Given several inactive artifacts in own scope, when `purge_archived` is called with `confirm=True`,
+- Given several inactive artifacts in own namespace, when `purge_archived` is called with `confirm=True`,
   then all inactive artifacts are removed from S3 and the vector index.
 
 Source: none
@@ -83,7 +83,7 @@ When the purge set is empty, the system returns
 
 **Example**
 
-- Given no inactive artifacts in own scope, when `purge_archived` is called, then the response reports
+- Given no inactive artifacts in own namespace, when `purge_archived` is called, then the response reports
   zero purged — no error.
 
 Source: none
@@ -91,7 +91,7 @@ Source: none
 ### R5 — A synthesis is cascade-deleted only when all its sources are in the purge set
 
 When the purge set is non-empty, the system checks for cascade candidates: active synthesis artifacts
-in own scope whose entire `source_artifacts` list is contained in the purge set. It adds those
+in own namespace whose entire `source_artifacts` list is contained in the purge set. It adds those
 synthesis `artifact_id`s to the deletion set and reports them separately. Cascade logic applies only to
 synthesis artifacts whose ALL `source_artifacts` are in the purge set.
 
@@ -102,7 +102,7 @@ synthesis artifacts whose ALL `source_artifacts` are in the purge set.
   `artifact_id` appears in the `cascade_deleted` list in the response.
 - Given an active synthesis artifact that has at least one `source_artifact` NOT in the purge set, when
   `purge_archived` is called, then the synthesis is NOT cascade-deleted.
-- Given no synthesis artifacts in own scope, when `purge_archived` is called, then no cascade check is
+- Given no synthesis artifacts in own namespace, when `purge_archived` is called, then no cascade check is
   performed and the response returns an empty `cascade_deleted` list.
 
 Source: decisions doc Q3
@@ -205,7 +205,7 @@ Source: none
 - Nothing — all constraints are defined.
 
 **Never:**
-- Do not purge artifacts from foreign scopes.
+- Do not purge artifacts from foreign namespaces.
 - Do not cascade-delete a synthesis that still has at least one source artifact outside the purge set.
 - Do not skip the `confirm=True` gate.
 - Do not return an error for an empty purge set — an empty set is a valid no-op.
@@ -241,23 +241,23 @@ verify against live AWS → pass.
 
 **`test_tools_purge.py` — unit tests (FakeS3Client + FakeVectorsClient):**
 
-Seed: own-scope inactive artifacts (some tier 2, some tier 3), own-scope active artifacts, a synthesis
+Seed: own-namespace inactive artifacts (some tier 2, some tier 3), own-namespace active artifacts, a synthesis
 artifact whose all `source_artifacts` are in the inactive set, a synthesis artifact with at least one
-source outside the inactive set, a foreign-scope inactive artifact.
+source outside the inactive set, a foreign-namespace inactive artifact.
 
 Confirmation gate:
 - `confirm=False` → structured error, no AWS writes.
 - `confirm` absent → structured error, no AWS writes.
 
 Empty purge set:
-- No inactive artifacts in own scope →
+- No inactive artifacts in own namespace →
   `{"purged_count": 0, "purged_ids": [], "cascade_deleted": [], "failed": []}`.
 
 Happy path:
 - Multiple inactive artifacts → all absent from S3 and vectors after purge; `purged_ids` lists all
   deleted `artifact_id`s; `purged_count` matches list length.
-- Active artifacts in own scope → untouched.
-- Foreign-scope inactive artifact → untouched.
+- Active artifacts in own namespace → untouched.
+- Foreign-namespace inactive artifact → untouched.
 
 Cascade:
 - Synthesis whose all sources are in purge set → cascade-deleted; its `artifact_id` in

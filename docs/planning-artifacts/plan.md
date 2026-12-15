@@ -10,10 +10,12 @@ generated:
   at: 2026-05-29T10:46:28Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-29T14:56:56Z
+  at: 2026-12-15T14:22:58Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
+  - by: "human:mlnrt"
+    at: 2026-12-15T14:56:37Z
 ---
 
 # Plan: Arkeology
@@ -65,9 +67,9 @@ Goal: the minimum viable loop — an agent writes an artifact and immediately fi
 
 7. ✅ **Write artifact tool** — content stored in S3 and one embedding vector per `##` section (document-level fallback), with orphan-section cleanup on rewrite, tier 2 immutability, tier 3 in-place overwrite, and idempotent same-key writes (FR-01, FR-13, FR-15, NFR-06).
 
-8. ✅ **Search artifacts tool** — semantic search over own scope plus shared tier 3 foreign scopes through a bounded re-fetch loop, grouping section vectors per artifact and returning metadata and description only (FR-03, NFR-02).
+8. ✅ **Search artifacts tool** — semantic search over own namespace plus shared tier 3 foreign namespaces through a bounded re-fetch loop, grouping section vectors per artifact and returning metadata and description only (FR-03, NFR-02).
 
-9. ✅ **Read artifact tool** — S3 GetObject by identifier; cross-scope gate enforced (FR-02, FR-10).
+9. ✅ **Read artifact tool** — S3 GetObject by identifier; cross-namespace gate enforced (FR-02, FR-10).
 
 ---
 
@@ -75,13 +77,13 @@ Goal: the minimum viable loop — an agent writes an artifact and immediately fi
 
 Goal: an operationally complete server — agents list, archive, and delete artifacts, admins diagnose health, and partial write failures are never silent.
 
-10. ✅ **List artifacts tool** — metadata-only listing with filters (type, feature tags, team, project, tier, status); no semantic ranking; cross-scope gate enforced (FR-04).
+10. ✅ **List artifacts tool** — metadata-only listing with filters (type, feature tags, team, project, tier, status); no semantic ranking; cross-namespace gate enforced (FR-04).
 
 11. ✅ **Archive artifact tool** — update `status` in S3 Vectors metadata to inactive; scoped to `WRITE_PREFIX` only; no content modification (FR-05, FR-14).
 
-12. ✅ **Delete artifact tool** — confirmed own-scope hard delete, vectors first then the S3 object, warning but proceeding when the artifact is a synthesis source, with a partial delete recoverable via reconciliation (FR-21, FR-13, FR-14, AC-19).
+12. ✅ **Delete artifact tool** — confirmed own-namespace hard delete, vectors first then the S3 object, warning but proceeding when the artifact is a synthesis source, with a partial delete recoverable via reconciliation (FR-21, FR-13, FR-14, AC-19).
 
-13. ✅ **Purge archived tool** — confirmed bulk hard delete of all inactive own-scope artifacts, cascading to any synthesis whose every source is purged (FR-22, AC-20).
+13. ✅ **Purge archived tool** — confirmed bulk hard delete of all inactive own-namespace artifacts, cascading to any synthesis whose every source is purged (FR-22, AC-20).
 
 14. ✅ **Health check tool** — independent per-component status: S3, S3 Vectors, Bedrock, `WRITE_PREFIX`, each `READ_PREFIXES` entry (FR-06).
 
@@ -97,7 +99,7 @@ Goal: any agent discovers the schema at runtime, and a new team adopts the serve
 
 17. ✅ **Run full integration test suite** — the T7–T16 integration tests run against live AWS, resolving open question Q1 (upsert behaviour) and closing the Phase 3 retrospective (NFR-07).
 
-18. ✅ **MCP Resources** — expose artifact schema, tier model, visibility and cross-scope model, type catalogue, and query strategy guidance as MCP Resources; always in sync with running server version (FR-18).
+18. ✅ **MCP Resources** — expose artifact schema, tier model, visibility and cross-namespace model, type catalogue, and query strategy guidance as MCP Resources; always in sync with running server version (FR-18).
 
 19. ✅ **Setup documentation and AGENTS.md snippet** — README quick start, configuration reference, minimum IAM policy, AWS provisioning steps (including the index settings that are immutable after creation), an `mcp-servers.json` example, and a recommended AGENTS.md usage snippet (NFR-12).
 
@@ -169,9 +171,9 @@ Goal: link artifacts to git commits (T35–T40), rename `feature_tags` to `tags`
 
 36. ✅ **`commit_refs` and `last_edited_ulid` metadata fields** — both fields added to the artifact model, stored in S3 and vector metadata, and surfaced by `write_artifact`, `list_artifacts` (with a `commit_refs` filter) and `read_artifact`, with legacy artifacts returning `None` (FR-28, FR-29).
 
-37. ✅ **`propose_commit_links` tool** — read-only discovery of own-scope artifacts with no `commit_refs`, optionally bounded by a `since_ulid` cursor (FR-31).
+37. ✅ **`propose_commit_links` tool** — read-only discovery of own-namespace artifacts with no `commit_refs`, optionally bounded by a `since_ulid` cursor (FR-31).
 
-38. ✅ **`link_commit` tool + AGENTS.md post-commit protocol** — merged a commit SHA into confirmed own-scope artifacts' `commit_refs` without re-embedding, plus a post-commit protocol snippet in the setup skill; later superseded by `link_metadata` (T49) (FR-32).
+38. ✅ **`link_commit` tool + AGENTS.md post-commit protocol** — merged a commit SHA into confirmed own-namespace artifacts' `commit_refs` without re-embedding, plus a post-commit protocol snippet in the setup skill; later superseded by `link_metadata` (T49) (FR-32).
 
 39. ✅ **Caller-controlled `artifact_concurrency` on `write_artifacts` and `migrate_artifacts`** — the `ARTIFACT_CONCURRENCY` setting replaced by a per-call parameter that is clamped with a warning rather than rejected, with the migration skill batching by it (FR-23, FR-25, FR-26, NFR-14, NFR-15).
 
@@ -185,7 +187,7 @@ Goal: link artifacts to git commits (T35–T40), rename `feature_tags` to `tags`
 
 ## Phase 11 — Visual Reading Interface (MCP Apps)
 
-Goal: an interactive artifact browser, `arkeology_studio`, rendered inline in MCP App hosts with faceted filtering, semantic search, and markdown and mermaid rendering, needing no new AWS infrastructure and routing every call through the existing scope gate.
+Goal: an interactive artifact browser, `arkeology_studio`, rendered inline in MCP App hosts with faceted filtering, semantic search, and markdown and mermaid rendering, needing no new AWS infrastructure and routing every call through the existing cross-namespace gate.
 
 **Execution order:** T43 (server-side infrastructure) was the prerequisite for T44 (browser UI).
 
@@ -197,7 +199,7 @@ Goal: an interactive artifact browser, `arkeology_studio`, rendered inline in MC
 
 ## Phase 12 — Artifact Cross-Referencing + Annotation-Backed Link Storage
 
-Goal: a first-class `references` field, S3 object annotations as the durable store of `commit_refs`/`references` so they survive `reconcile_index`, `link_commit` generalised into `link_metadata`, and an own-scope `referenced_by` warning on delete and archive (FR-51–FR-57, revising FR-32, FR-17, FR-28, FR-09; FR-58 was retired on 2026-11-15; design decisions D1–D15 in `docs/brainstorming/brainstorming-2026-07-01-artifact-cross-referencing.md`).
+Goal: a first-class `references` field, S3 object annotations as the durable store of `commit_refs`/`references` so they survive `reconcile_index`, `link_commit` generalised into `link_metadata`, and an own-namespace `referenced_by` warning on delete and archive (FR-51–FR-57, revising FR-32, FR-17, FR-28, FR-09; FR-58 was retired on 2026-11-15; design decisions D1–D15 in `docs/brainstorming/brainstorming-2026-07-01-artifact-cross-referencing.md`).
 
 This phase superseded Phase 10's vector-only `commit_refs` storage with annotation-backed storage, revising specs `p10-t36`, `p10-t38`, `p10-t40`, `p2-t9`, and `p5-t21` (ADR-011).
 
@@ -209,9 +211,9 @@ This phase superseded Phase 10's vector-only `commit_refs` storage with annotati
 
 48. ✅ **`reconcile_index` rebuilds `commit_refs` + `references` from annotations** — re-indexing restores both link fields from the object's annotations (FR-17, FR-54; OQ2).
 
-49. ✅ **`link_metadata` tool — generalizes and supersedes `link_commit`** — an idempotent, own-scope merge of supplied `commit_refs`/`references` without re-embedding, retiring `link_commit` while keeping `propose_commit_links` (FR-53, FR-31; supersedes FR-32).
+49. ✅ **`link_metadata` tool — generalizes and supersedes `link_commit`** — an idempotent, own-namespace merge of supplied `commit_refs`/`references` without re-embedding, retiring `link_commit` while keeping `propose_commit_links` (FR-53, FR-31; supersedes FR-32).
 
-50. ✅ **Unified own-scope `referenced_by` warning on delete + archive** — delete and archive warn, without blocking, about other own-scope artifacts citing the target in `source_artifacts` or `references`; the `references` half was later dropped by T60 (FR-56, FR-21).
+50. ✅ **Unified own-namespace `referenced_by` warning on delete + archive** — delete and archive warn, without blocking, about other own-namespace artifacts citing the target in `source_artifacts` or `references`; the `references` half was later dropped by T60 (FR-56, FR-21).
 
 51. ✅ **Migration frontmatter reference rewriting + `arkeology://` content rewrite** — migration resolves frontmatter `references:` paths through a manifest-wide path→identifier map into `references`, rewriting resolved targets in stored content to `arkeology://artifact/{id}` (FR-52).
 
@@ -237,7 +239,7 @@ This phase superseded Phase 10's vector-only `commit_refs` storage with annotati
 
 62. ✅ **Bounded `reconcile_index` failure-log retry** — a failure-log entry stops auto-retrying after three failed replays and is reported once in a new `stuck_failures` field (ADR-2026-08-13 D4; OQ4; also closes H-2).
 
-63. ✅ **Codebase-hygiene pass: shared scope-check/cross-scope/fetch helpers + bounded concurrency** — the shared `is_own_scope`, `is_cross_scope_readable`, and `fetch_vectors_by_metadata` helpers, plus bounded concurrency for the remaining sequential per-artifact loops (I-3, F-1, F-3, H-1).
+63. ✅ **Codebase-hygiene pass: shared namespace-check/cross-namespace/fetch helpers + bounded concurrency** — the shared `is_own_scope`, `is_cross_scope_readable`, and `fetch_vectors_by_metadata` helpers, plus bounded concurrency for the remaining sequential per-artifact loops (I-3, F-1, F-3, H-1).
 
 64. ✅ **I-6 — Validate `file_extension` starts with `.` in `migrate_artifacts.py`'s skip-existing pre-check** — rejected with the same validation error `write.py` uses.
 
@@ -344,7 +346,7 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
 
 79. ⬜ **Provenance: `generated` / `revised`; drop `date`, `author_role`, `timestamp`** — `generated:
     {by, at}` required and written once, carried forward on every overwrite; `revised` absent
-    until the first overwriting content write; `at` values are ISO 8601 UTC with `Z` and compared
+    until the first overwriting content write, unless the create carries it (T88); `at` values are ISO 8601 UTC with `Z` and compared
     as parsed datetimes; a generated tier-2 id anchors on the UTC day of `generated.at` (ADR
     default; the spec confirms it); link
     backfills, archive, lifecycle changes, verifications and reconciliation never move `revised`.
@@ -380,51 +382,83 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
 84. ⬜ **`sources` + `relationships` structured annotation; `link_metadata` → `add_artifact_links`** —
     one structured annotation replaces the comma-joined `references` annotation and the
     `source_artifacts` field; the `source_artifacts` vector projection is deleted (declared slot
-    stays unused — no re-index); `commit_refs` unchanged; overwrite replaces both fields with
-    exactly what the call supplies; a source resolving into Arkeology without `last_modified`
+    stays unused — no re-index); `commit_refs` unchanged; every link names its target explicitly:
+    a source into Arkeology is a full-key URI (a bare `arkeology://artifact/<id>` is accepted on
+    input and expanded at write to the writer's own namespace, in the field and in the content the
+    server stores), and a relationship's `to` stays an id, with an optional `namespace` when the
+    target is in another team's namespace; a create or update sets both fields to exactly what the
+    call supplies; a source resolving into Arkeology without `last_modified`
     gets the source's current `revised.at` (or `generated.at`); `find_referrers` becomes a
-    `type` prefilter plus one annotation read per own-scope synthesis, and a failed read raises.
-    Done: AC-56–AC-61, AC-68 pass; `references`, `source_artifacts` and `link_metadata` are
-    rejected (AC-80). Blocked by 79. (FR-19, FR-21, FR-51, FR-53–FR-56, C-01, C-07, C-08; D17–D20, D29, D40, D46)
+    `type` prefilter plus one annotation read per own-namespace synthesis, and a failed read raises.
+    Done: AC-56, AC-57, AC-59–AC-61, AC-68 pass; `references`, `source_artifacts` and
+    `link_metadata` are rejected (AC-80). Blocked by 77, 80, 81, 87.
+    (FR-19, FR-21, FR-51–FR-56, C-01, C-07, C-08; D17–D20, D29, D40, D46)
 
-85. ⬜ **Cross-scope gate for `sources` and `relationships`, with the `{withheld: n}` marker** —
-    Arkeology-pointing sources pass the existing gate in `_scope.py`; unreadable entries are
-    removed and one in-list `{withheld: n}` marker is emitted on **every** capability returning
-    link fields or content to a foreign-scope reader — in the structured field and in the
-    returned content's frontmatter alike (D49), never modifying the stored object. Done: AC-78
-    passes on read, list, synthesis and the data resources; mutation run over the declared Scope shows no new non-equivalent
+85. ⬜ **Cross-namespace gate for `sources` and `relationships`, with the `{withheld: n}` marker** —
+    Arkeology-pointing sources and every relationship (gated on its `namespace`, or the carrier's,
+    plus `to`) pass the existing gate in `_scope.py`; unreadable entries are removed whole, a
+    relationship's `namespace` included, and one in-list `{withheld: n}` marker is emitted on
+    **every** capability returning link fields or content to a foreign-namespace reader — in the
+    structured field and in the returned content's frontmatter alike (D49), never modifying the
+    stored object. T85 also owns the read-side rule that reads take full keys only: `read_artifact`
+    and the `arkeology://artifact/` resource refuse an `artifact_id` with no `/` with
+    `validation_error` naming `artifact_id`. Done: AC-78 passes on read, list, synthesis and the
+    data resources; a bare id is refused by the tool and the resource while a full key still reads;
+    mutation run over the declared Scope shows no new non-equivalent
     survivor. Blocked by 84. (FR-10; D38, D47, D48, D49)
 
 86. ⬜ **Per-source freshness** *(parallel with 85)* — `check_synthesis_freshness` compares each
     Arkeology source's current `revised.at` (or `generated.at`) with its captured
     `last_modified` as parsed datetimes, and reports stale, archived and missing sources; a
-    revised synthesis no longer hides a source change; a source whose timestamp does not parse
-    is reported "unchecked: unreadable timestamp" and the rest are still checked (D50). Done:
+    revised synthesis no longer hides a source change; a source whose baseline is absent, or
+    whose timestamp does not parse, goes in a new `unchecked_sources` list with a reason, and the
+    rest are still checked (D50). Done:
     AC-18 passes; the integration freshness test — already failing, because it still makes a
     source stale by date — is rewritten for per-source freshness. Blocked by 84.
     (FR-20; D19, D20)
 
-87. ⬜ **Producer-supplied `id` becomes the artifact id** *(parallel with 84–86)* — used verbatim
-    and case-preserved, no hash suffix; validated (charset, alphanumeric ends, no `/`, no `..`,
-    ≤128 chars) and never repaired; generated ids unchanged when absent. Done: AC-76 passes;
+87. ⬜ **Producer-supplied `id` becomes the artifact id** *(parallel with 80–83)* —
+    `create_artifact`, and each `create_artifacts` and `migrate_artifacts` descriptor, accept an
+    optional `id`, used verbatim and case-preserved, no hash suffix; validated (charset,
+    alphanumeric ends, no `/`, no `..`, ≤128 chars) and never repaired; generated ids unchanged
+    when absent. Done: AC-76 passes;
     AGENTS.md's deterministic-keys rule and Working Conventions carry the ADR amendment.
     Blocked by 79. (FR-08, FR-15, FR-73; D28, D32, D33)
 
-88. ⬜ **Migration skill + `references.py` for the new frontmatter** — honour
-    `id:`; check id uniqueness across the manifest before any write; prefer `generated.at` as the
-    first-authorship time; resolve `sources[].resource` paths by reading the target file's own
-    `id:`, reporting each source that does not resolve once, to be added by hand with
-    `link_metadata`; carry `relationships` over unchanged; keep `sources[].id` as a label only;
-    update `test_skill_artifact_id_drift.py`; route Studio's link click and the `arkeology://artifact/{id}`
-    resource through T84's resolver so bare-id links open. Done: AC-58 and AC-81 pass.
-    Blocked by 84, 87. (FR-23, FR-48, FR-52; D28, D40, D43)
+88. ⬜ **Migration skill for the new frontmatter** — first implementation step: backlog item
+    B-20's migration-skill group lands, that is the Phase 9 status mapping of each
+    `migrate_artifacts` result (`p9-t30-write-artifacts`, R16 to R19 and R21), the deletion of
+    `validate_manifest.py` and the deletion of the `backfilling-references` skill. Then import a
+    document written by an OKF producer with the identity, provenance, lifecycle, type, `verified`
+    list and links its own frontmatter declares: honour `id:`; before any write, stop on a
+    duplicate or invalid `id` or an invalid time on a link target, and show the operator, for
+    confirmation, what the import will leave unread, unresolved or guess; prefer `generated.at` as
+    the first-authorship time; one inline snippet in the skill reads the frontmatter, runs those
+    checks, resolves `sources[].resource` paths by reading the target file's own `id:` and prints
+    the finished fields, and the skill sends that id, which the server expands to the full-key link
+    `arkeology://artifact/<WRITE_PREFIX>/<id>.md` in the structured field, while
+    `migrate_artifacts` rewrites the path to the same full key in the stored content, block and
+    flow style alike; validate a producer's `verified` list like `revised` and seed it at create;
+    `create_artifact` and `create_artifacts` accept a document's own `revised` as
+    `migrate_artifacts` does; report each source that does not resolve once, to be added by hand
+    with `add_artifact_links`; carry `relationships` over unchanged; keep `sources[].id` as a label
+    only; test the snippet itself by extracting and running it, and keep
+    `test_skill_artifact_id_drift.py` for its comparison with the server's id and timestamp rules.
+    `references.py` keeps only what the server calls. Reads take full keys only, so this task
+    changes neither `read_artifact`, the resource nor Studio. Done: AC-58, AC-81 and AC-90 pass (a
+    create that carries `revised` reports it and starts its history with two entries).
+    Blocked by 77, 80, 81, 83, 84, 87. (FR-23, FR-52, FR-69, FR-70, FR-72; D28, D40, D43)
 
-89. ⬜ **Schema resource rewrite** — the schema MCP resource explains every field in OKF terms so an
-    agent interprets it correctly: `archived`, `status`, the in-force view, `generated`,
-    `revised`, `verified` and the advisory signal, `sources` (incl. `last_modified`, the
-    footnote-label `id`, the `withheld` marker), `relationships`, supplied ids, the open type
-    list. Done: the resource content is reviewed against the ADR field by field, and its tests
-    pin each field's presence. Blocked by 76–88. (FR-18)
+89. ⬜ **Schema resource rewrite** — `arkeology://schema/artifact` becomes a field reference: one
+    entry per artifact field giving its meaning, type, where it appears and its OKF mapping, plus
+    a section on the in-force view, so an agent interprets each field correctly: `archived`,
+    `status`, `generated`, `revised`, `verified` and the advisory signal, `sources` (incl.
+    `last_modified`, the footnote-label `id`, the `withheld` marker), `relationships` (incl.
+    `namespace`), supplied ids, the full-key `artifact_id` (reads take full keys only), the open
+    type list. The names that mean one thing in OKF and another in Arkeology (`status`, `tier`,
+    `sources[].id`, `generated.at`, an absent `status`) are disambiguated. Done: tests check that
+    every field has an entry and that the entries fit the live tool responses, and do not depend
+    on the wording. Blocked by 76–88. (FR-18)
 
 92. ⬜ **Numbered vector keys; per-artifact vector access by key** — every vector is keyed
     `{artifact_id}#{n}`, numbered in the document order of the embedded sections, with a document
@@ -433,27 +467,49 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
     All of one artifact's vectors are one `GetVectors` over `#0..#99`: delete, purge and the
     freshness clean-up delete only the keys it returned; an update and a reconcile re-index put
     `#0..#k-1`, then delete what a read of `#k..#99` finds; archive, the lifecycle change and
-    `add_artifact_links` re-put what it returned. Freshness's sources, the cross-scope link gate and
+    `add_artifact_links` re-put what it returned. Freshness's sources, the cross-namespace link gate and
     the `migrate_artifacts` candidate check read each id's `#0` by key, up to 100 ids per call. No
     per-artifact path scans the index or enumerates by filtered query — measured on real AWS on
-    2026-11-12, a filtered query returns only part of an artifact's vectors above 10. Done: unit
-    spies show no `ListVectors` or `QueryVectors` call on any per-artifact path; the integration
-    tests pass that `GetVectors` omits missing keys and that an update from 30 to 10 sections
-    leaves exactly `#0..#9`. Blocked by 76–87. (FR-01, FR-07, FR-17, FR-20–FR-22, FR-26, FR-53,
-    FR-68, NFR-13, NFR-17; adr-2026-05-29-aws-backend-selection)
+    2026-11-12, a filtered query returns only part of an artifact's vectors above 10. The one
+    request every by-key read rests on, a `GetVectors` over `#0..#99` for an artifact of fewer
+    vectors, has not been observed: its calibration test,
+    `tests/integration/test_calibration_getvectors_mixed_keys.py`, exists and is pending, and it
+    runs before task 90 or this task is built. If the mixed request does not return exactly the
+    stored keys, stop and return to the operator. Done: unit
+    spies show no `ListVectors` or `QueryVectors` call on any per-artifact path, and no
+    `list_vectors_by_metadata` call with an `artifact_id` filter remains in
+    `src/arkeology/tools/`; the integration tests pass that `GetVectors` omits missing keys and that
+    an update from 30 to 10 sections leaves exactly `#0..#9`. Blocked by 76–87. (FR-01, FR-07,
+    FR-17, FR-20–FR-22, FR-26, FR-53, FR-68, NFR-13, NFR-17; adr-2026-05-29-aws-backend-selection)
 
-90. ⬜ **Store-migration skill + scripts** — brings an existing deployment to the new shape in S3
+90. ⬜ **Store-migration skill + scripts** — an operator-run command, `arkeology-migrate-store`,
+    guided by a new `migrating-arkeology-store` skill, brings an existing deployment's own
+    namespace to the new shape in S3
     object metadata, vector metadata and annotations: `status` → `archived`, legacy types → OKF
-    display names, `date`/`author_role`/`timestamp` → provenance, comma-joined link annotations →
-    the structured annotation, `source_artifacts` removed from vectors; dry-run report first,
-    changes only on operator confirmation, no re-embedding, idempotent. The `generated.at` it
+    display names, `date`/`author_role`/`timestamp` → provenance, `source_artifacts` and the
+    comma-joined `references` annotation → the structured `links` annotation (a legacy
+    `references` entry becomes a relationship `to: <id>`, with `namespace` when it names another
+    team's namespace; an entry that is not `.md` is reported, not converted),
+    `source_artifacts` removed from vectors; dry-run report first, which also prints a
+    bucket-policy write fence refusing any object write without this release's store-schema tag,
+    so an install still on an earlier release can neither overwrite a migrated artifact nor start
+    (every object write of this release carries that tag, so each deployment's principal also
+    needs the new IAM action `s3:PutObjectTagging` on the write prefix);
+    changes only on operator confirmation, once the Admin has applied the fence and `--apply` has
+    proved it, and the skill does not go on to the fence while the dry run lists an artifact it
+    cannot migrate; no re-embedding, idempotent, and survives a crash: the re-PUT carries every
+    annotation but `references`, and the object's revision history, written last, tells the store
+    whether a restore finished. A ninth startup check refuses to
+    start while the own namespace is unmigrated, and startup check 2 proves the fence again at
+    every server start with an untagged probe write that must be refused. The report also lists
+    each source left without a baseline because its team has not yet migrated. The `generated.at` it
     writes for an existing artifact must fall on the UTC day of the old `date`, so a tier-2 key's
     date component still matches `generated.at` and a later create of the same type and title on
     that day is still rejected against it (AC-04). At the end of a run it
     verifies that every vector carries a boolean `archived` and reports any it missed (D50). It
-    also re-keys every own-scope vector to its numbered key (92) by copy, with no embedding call.
+    also re-keys every own-namespace vector to its numbered key (92) by copy, with no embedding call.
     `reconcile_index` gains no migration code. Done: AC-79 passes against a moto store seeded in the pre-Phase-15 shape;
-    a second run reports nothing to change. Blocked by 76–87, 92. (FR-74; D42)
+    a second run reports nothing to change. Blocked by 76–87, 92. (FR-07, FR-74, NFR-16; D42)
 
 91. ⬜ **Documentation, CHANGELOG, release notes** *(Tech Writer)* — README, SERVER-REFERENCE, the
     setting-up and migration skills' agent snippets, AGENTS.md (Repository Structure, Working

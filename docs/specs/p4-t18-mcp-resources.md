@@ -10,14 +10,16 @@ generated:
   by: "axians-architect/unknown"
   at: 2026-05-31T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-09T12:05:23Z
+  by: "axians-architect/claude-sonnet-5-5"
+  at: 2026-12-15T14:33:23Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
 ---
 
 # T18 — MCP Resources
+
+> T89 — Schema Resource Rewrite (`p15-t89-schema-resource.md`) replaces R5 of this spec and amends its R6, R7 and R9. R1 to R4 and R10 stand.
 
 ## TL;DR
 
@@ -29,7 +31,7 @@ and read at runtime, without a README or a loaded skill. The type lists derive f
 ## 1. Problem Statement
 
 Connected agents currently have no runtime mechanism to discover the Arkeology schema. Valid
-artifact types, required vs optional fields, tier semantics, cross-scope visibility rules, and
+artifact types, required vs optional fields, tier semantics, cross-namespace visibility rules, and
 effective query strategy all live in the README — external documentation an agent cannot access
 during a session. Agents are forced to infer schema from tool call failures or consult a loaded
 skill. MCP Resources provide a first-class runtime discovery mechanism: any MCP-compatible agent
@@ -37,7 +39,7 @@ calls `resources/list` to enumerate what is available and `resources/read` to fe
 schema documents. The resources must stay permanently in sync with the running server by deriving
 their content directly from the same code constants the server uses — not from hardcoded strings
 that silently drift when the schema evolves. The six stories — runtime discovery of valid types and
-field constraints, tier semantics, cross-scope visibility rules, the type catalogue with usage
+field constraints, tier semantics, cross-namespace visibility rules, the type catalogue with usage
 guidance, query strategy guidance, and all five resources appearing in `resources/list` — are all
 P1.
 
@@ -104,11 +106,11 @@ When a connected agent reads `arkeology://schema/tiers`, the response describes:
 
 Source: none
 
-### R7 — `arkeology://schema/visibility` states the visibility values and the cross-scope rule
+### R7 — `arkeology://schema/visibility` states the visibility values and the cross-namespace rule
 
 When a connected agent reads `arkeology://schema/visibility`, the response describes the two
-visibility values (shared, hidden), when each applies, and the cross-scope access rule: only tier 3
-shared artifacts are accessible outside the deployment's own scope.
+visibility values (shared, hidden), when each applies, and the cross-namespace access rule: only tier 3
+shared artifacts are accessible outside the deployment's own namespace.
 
 Source: none
 
@@ -211,7 +213,7 @@ Content correctness — `arkeology://schema/tiers`:
 
 Content correctness — `arkeology://schema/visibility`:
 - Contains `"shared"` and `"hidden"`.
-- Contains `"tier 3"` (the cross-scope gate).
+- Contains `"tier 3"` (the cross-namespace gate).
 
 Content correctness — `arkeology://schema/types`:
 - Contains every value currently in `ARTIFACT_TYPES`.

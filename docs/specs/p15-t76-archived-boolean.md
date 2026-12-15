@@ -212,7 +212,7 @@ different field and is unchanged.
 
 Source: None
 
-### R23 — No server runs on an own scope still in the earlier shape; another team's not-yet-migrated artifacts are malformed foreign data
+### R23 — No server runs on an own namespace still in the earlier shape; another team's not-yet-migrated artifacts are malformed foreign data
 
 This release reads `archived` and never falls back to a legacy `status` (R4). WHEN the server's own
 write prefix still holds an artifact written before T76 THE SYSTEM SHALL refuse to start, naming the
@@ -226,10 +226,10 @@ counted under `skipped_malformed_count` (R8); and `read_artifact` returns `corru
 
 **Example**
 
-- Given an own scope holding an artifact that still carries `status: active` and no `archived`,
+- Given an own namespace holding an artifact that still carries `status: active` and no `archived`,
   when the server starts, then it exits before serving any request, with a message naming
   `arkeology-migrate-store` (T90 R35).
-- Given a migrated own scope and a foreign read prefix still in the earlier shape, when an agent
+- Given a migrated own namespace and a foreign read prefix still in the earlier shape, when an agent
   lists with `archived="all"`, then the foreign artifacts are absent and counted under
   `skipped_malformed_count`.
 
@@ -247,7 +247,7 @@ Source: FR-07; brainstorming-2026-09-17-okf-v02-adoption D42, D50; refusing to s
 ### R5 — `list_artifacts` and `search_artifacts` filter on a three-state `archived`, default `false`
 
 `list_artifacts` and `search_artifacts` accept `archived: bool | Literal["all"] = False` with
-three states, and AND the result with the scope filter exactly as the `status` clause is ANDed
+three states, and AND the result with the namespace filter exactly as the `status` clause is ANDed
 today:
 
 | `archived` | Clause added |
@@ -311,7 +311,7 @@ Source: FR-04, FR-05, FR-14, brainstorming-2026-09-17-okf-v02-adoption D21, adr-
 
 When `read_artifact` succeeds, it returns `archived` parsed from S3 object metadata. When that
 value is uninterpretable, it returns `corrupt_metadata` naming `archived`. The raw value appears
-in the message only for an own-scope reader. The gate still runs first, so a denied foreign
+in the message only for an own-namespace reader. The gate still runs first, so a denied foreign
 artifact returns `access_denied`.
 
 Source: FR-04, FR-05, FR-14, brainstorming-2026-09-17-okf-v02-adoption D21, adr-2026-08-12-status-all-sentinel-convention `## Revision — 2026-09-25`, brainstorming-2026-09-17-okf-v02-adoption D50 (case 5)
@@ -343,8 +343,8 @@ Source: FR-05, FR-14, FR-22
 
 ### R12 — `purge_archived` selects on `archived`
 
-`purge_archived` selects its purge set as own-scope vectors with `archived $eq true`, and its
-cascade candidates as own-scope syntheses with `archived $eq false`.
+`purge_archived` selects its purge set as own-namespace vectors with `archived $eq true`, and its
+cascade candidates as own-namespace syntheses with `archived $eq false`.
 
 **Example**
 
@@ -354,16 +354,16 @@ cascade candidates as own-scope syntheses with `archived $eq false`.
 
 Source: FR-05, FR-14, FR-22, AC-20
 
-### R13 — The referrer lookup considers only non-archived own-scope referrers
+### R13 — The referrer lookup considers only non-archived own-namespace referrers
 
 The referrer lookup used by `delete_artifact` and `archive_artifact` (`find_referrers`) considers
-only own-scope referrers with `archived $eq false`.
+only own-namespace referrers with `archived $eq false`.
 
 Source: FR-05, FR-14, FR-22
 
 ### R14 — `check_synthesis_freshness` audits non-archived syntheses and reports archived sources by the boolean
 
-`check_synthesis_freshness` audits own-scope syntheses with `archived $eq false`, and reports a
+`check_synthesis_freshness` audits own-namespace syntheses with `archived $eq false`, and reports a
 source as archived when its vector `archived` is the boolean `true`.
 
 **Example**
@@ -381,7 +381,7 @@ Source: FR-05, FR-14, FR-22
 
 **Example**
 
-- Given archived and non-archived own-scope artifacts, when a host reads `arkeology://artifacts`,
+- Given archived and non-archived own-namespace artifacts, when a host reads `arkeology://artifacts`,
   then only the non-archived ones are listed (AC-52).
 
 Source: FR-46, FR-48, AC-52
@@ -426,7 +426,7 @@ Source: FR-17, brainstorming-2026-09-17-okf-v02-adoption D42, D50
 
 ### R19 — `reconcile_index` repairs vectors whose `archived` is absent or not a boolean when the S3 value is interpretable
 
-When `reconcile_index` runs, after its existing three phases it examines every own-scope vector
+When `reconcile_index` runs, after its existing three phases it examines every own-namespace vector
 whose `archived` is absent or not a boolean, using a strict type test (`0` and `1` are not
 booleans). For each affected artifact still in S3 and not reported as dangling:
 
@@ -438,7 +438,7 @@ booleans). For each affected artifact still in S3 and not reported as dangling:
 
 The report reuses the existing fields: a repair is a `reconciled` entry with a fifth `source`
 value, `archived_repair`, and an unrepairable artifact goes in `failed`; no new top-level key is
-added. To detect bad values, the own-scope vector listing that reconcile already takes is
+added. To detect bad values, the own-namespace vector listing that reconcile already takes is
 fetched together with its metadata (`fetch_vectors_by_metadata`), which adds one `get_vectors`
 pass. A filter of `archived $nin [true, false]` is not used.
 
@@ -448,7 +448,7 @@ pass. A filter of `archived $nin [true, false]` is not used.
   metadata says `archived: "true"`, when `reconcile_index` runs, then the vector is rewritten
   with `archived: true` and keeps its embedding, the artifact is reported, and no embedding call
   is made (brainstorming-2026-09-17-okf-v02-adoption D50).
-- Given an own-scope vector at a heading-slug key with no `archived`, written by a server of the
+- Given an own-namespace vector at a heading-slug key with no `archived`, written by a server of the
   earlier release after the store migration, when `reconcile_index` runs, then that vector is
   unchanged, the artifact is reported under `failed` naming `arkeology-migrate-store`, and the next
   server start still refuses at the store-shape check.
@@ -504,8 +504,8 @@ Source: AC-80, brainstorming-2026-09-17-okf-v02-adoption D42
 ## 8. Boundaries
 
 **Always:**
-- The archived clause is ANDed beside the scope filter. It never replaces or loosens the
-  cross-scope gate, and `"all"` removes only the archived constraint.
+- The archived clause is ANDed beside the namespace filter. It never replaces or loosens the
+  cross-namespace gate, and `"all"` removes only the archived constraint.
 - `list_artifacts` and `search_artifacts` map `archived` to a clause through one helper in
   `_search_helper.py`, next to `build_user_filters`, so the two tools cannot drift apart. That
   drift is the failure the sentinel ADR records.
@@ -549,10 +549,10 @@ Source: AC-80, brainstorming-2026-09-17-okf-v02-adoption D42
 | `src/arkeology/tools/_search_helper.py` | Modify | Add the `archived` clause helper next to `build_user_filters`. `build_artifact_summary` returns `archived` (a bool) instead of `status`, and returns `None` when it is not a bool. `find_referrers` uses `archived $eq false`. `run_search_loop` changes in wording only (its `status_filter` becomes the archived clause) |
 | `src/arkeology/tools/list.py`, `search.py` | Modify | `archived: bool \| Literal["all"] = False` replaces `status`, through the helper |
 | `src/arkeology/tools/synthesise.py` | Modify | `archived $eq false` |
-| `src/arkeology/tools/read.py` | Modify | Return `archived` from the S3 parser. `corrupt_metadata` when it is uninterpretable, echoing the raw value only for an own-scope reader |
+| `src/arkeology/tools/read.py` | Modify | Return `archived` from the S3 parser. `corrupt_metadata` when it is uninterpretable, echoing the raw value only for an own-namespace reader |
 | `src/arkeology/tools/archive.py` | Modify | Set S3 `"true"` and vector `True`. Idempotency test and response use `archived`. Step constant value `archive_status_reput` becomes `archive_reput` (the step set is open, nothing branches on it, and T82 reuses this path). Docstrings and comments: "status flip" becomes "archive flip" |
 | `src/arkeology/tools/purge.py`, `freshness.py` | Modify | Clauses and the archived-source test as in R12 and R14 |
-| `src/arkeology/tools/reconcile.py` | Modify | The rebuild takes `archived` strictly from S3 and fails the artifact when it is unreadable. Fetch the Phase 2 own-scope listing with metadata. Add the post-Phase-3 archived-repair pass |
+| `src/arkeology/tools/reconcile.py` | Modify | The rebuild takes `archived` strictly from S3 and fails the artifact when it is unreadable. Fetch the Phase 2 own-namespace listing with metadata. Add the post-Phase-3 archived-repair pass |
 | `src/arkeology/resources.py` | Modify | Schema row and enum line. `_artifacts_listing_content` relies on the default (drop `status=`) |
 | `src/arkeology/server.py` | Modify | `list_artifacts` and `search_artifacts` signatures and docstrings. The write tool loses `status`. Add the removed-name rows (create the table and middleware per T78 if T78 has not landed) |
 | `src/arkeology/static/arkeology-studio.html` | Modify | `sel-status` becomes `sel-archived` (All / Not archived / Archived), `filterStatus` becomes `filterArchived`, `filterArgs` sends `archived` as `"all"` or a boolean, detail pill on `meta.archived === true`. Update the sentinel comments |
@@ -578,7 +578,7 @@ Amend these before writing tests (plan.md `## Phase 15`, TDD rule):
   causes. In list's preconditions, `status` becomes `archived`.
 - **`arkeology.tools.synthesise.md`** — Fixed `archived $eq false`. Entries carry `archived`.
 - **`arkeology.tools.read.md`** — The response carries `archived` (from S3). `corrupt_metadata`
-  now also covers an uninterpretable `archived`, and the raw value is echoed only to own-scope
+  now also covers an uninterpretable `archived`, and the raw value is echoed only to own-namespace
   readers.
 - **`arkeology.tools.archive.md`** — Rewrite the description and invariants in terms of
   `archived`. Response `{"artifact_id", "archived": true}`. Step name `archive_reput`.
@@ -631,7 +631,7 @@ not the string `"false"` or a missing key.
   - A vector with `archived: "false"` under `"all"` is skipped and counted.
 - Synthesise excludes an archived artifact (AC-08), and its entries carry `archived`.
 - Read: an S3 `archived` of `"yes"` or absent returns `corrupt_metadata` naming `archived`. The
-  own-scope message contains `"yes"`; the message for an admitted foreign-scope artifact does not.
+  own-namespace message contains `"yes"`; the message for an admitted foreign-namespace artifact does not.
 - Archive: `{"archived": true}`; S3 and all vectors flipped (AC-08 together with list). An
   idempotent second call returns `already_archived`. A vector left as `"true"` (a string) is
   re-flipped and does not short-circuit.

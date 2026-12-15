@@ -24,7 +24,7 @@ verified:
 `synthesise_artifacts` collapses a semantic search and a batch read into a single call, returning full
 content for the top-k results so an agent can synthesise knowledge across prior artifacts without one
 `read_artifact` call per result. The server only retrieves and assembles source material under the same
-cross-scope gate as search and read, bounded by a `top_k` count ceiling and a response-size budget; the
+cross-namespace gate as search and read, bounded by a `top_k` count ceiling and a response-size budget; the
 synthesis itself is always the agent's job.
 
 ## 1. Problem Statement
@@ -46,9 +46,9 @@ All four stories this spec covers are priority P1.
 ### R1 — One call searches, then fetches full content for each result
 
 When `synthesise_artifacts` is called, the system performs a semantic search using the same logic as
-`search_artifacts`, applying the cross-scope gate and any supplied metadata filters. When the search
+`search_artifacts`, applying the cross-namespace gate and any supplied metadata filters. When the search
 returns results, the system fetches full content for each result via the same logic as `read_artifact`
-— applying the cross-scope gate before fetching the S3 object.
+— applying the cross-namespace gate before fetching the S3 object.
 
 **Example**
 
@@ -57,17 +57,17 @@ returns results, the system fetches full content for each result via the same lo
 
 Source: none
 
-### R2 — The cross-scope gate is the same as search and read
+### R2 — The cross-namespace gate is the same as search and read
 
-The cross-scope gate is the same as `search_artifacts` and `read_artifact`; the synthesis tool adds no
+The cross-namespace gate is the same as `search_artifacts` and `read_artifact`; the synthesis tool adds no
 new access rules.
 
 **Example**
 
-- Given a tier 2 artifact in a foreign scope, when `synthesise_artifacts` is called with a query that
-  would match it, then the foreign-scope tier 2 artifact is absent from results.
-- Given a tier 3 shared artifact in a foreign scope, when `synthesise_artifacts` is called, then the
-  foreign-scope tier 3 shared artifact appears in results with full content.
+- Given a tier 2 artifact in a foreign namespace, when `synthesise_artifacts` is called with a query that
+  would match it, then the foreign-namespace tier 2 artifact is absent from results.
+- Given a tier 3 shared artifact in a foreign namespace, when `synthesise_artifacts` is called, then the
+  foreign-namespace tier 3 shared artifact appears in results with full content.
 
 Source: none
 
@@ -193,8 +193,8 @@ None.
 
 **`test_tools_synthesise.py` — unit tests (all three fakes: FakeS3, FakeVectors, FakeBedrock):**
 
-Seed the fake vector index with several artifacts of different types and scopes (own-scope tier 2,
-own-scope tier 3 shared, foreign-scope tier 2, foreign-scope tier 3 shared). Seed fake S3 with their
+Seed the fake vector index with several artifacts of different types and namespaces (own-namespace tier 2,
+own-namespace tier 3 shared, foreign-namespace tier 2, foreign-namespace tier 3 shared). Seed fake S3 with their
 content. Seed fake Bedrock with fixed embedding vectors.
 
 Happy path:
@@ -209,10 +209,10 @@ top_k:
 - `top_k` absent → at most 10 results.
 - `top_k=150` → clamped to 100; no error.
 
-Cross-scope gate:
-- Foreign-scope tier 2 artifact → excluded from results.
-- Foreign-scope tier 3 shared → included with full content.
-- Foreign-scope tier 3 hidden → excluded.
+Cross-namespace gate:
+- Foreign-namespace tier 2 artifact → excluded from results.
+- Foreign-namespace tier 3 shared → included with full content.
+- Foreign-namespace tier 3 hidden → excluded.
 
 Resilience:
 - One artifact's S3 read fails (fake raises `KeyError`) → that artifact skipped; other results still

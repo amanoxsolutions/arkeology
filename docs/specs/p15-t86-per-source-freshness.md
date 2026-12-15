@@ -4,61 +4,61 @@ id: p15-t86-per-source-freshness
 title: "T86 — Per-Source Freshness"
 description: check_synthesis_freshness judges each Arkeology source of a synthesis on its own baseline. A source is stale when its current revision time, revised.at or else generated.at, is strictly later than the last_modified captured on its sources entry, compared as parsed offset-aware datetimes. The synthesis's own provenance and last_edited_ulid are never compared, so revising a synthesis no longer hides a source change. A source whose baseline is absent or whose timestamp cannot be read is reported in a new unchecked_sources list with a reason, and the synthesis's other sources are still checked. External sources are neither looked up nor reported.
 tags: []
-status: draft
+status: stable
 okf_version: "0.2"
 sources:
   - id: adr
     resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: brainstorming
     resource: docs/brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md
     title: OKF v0.2 Adoption for Arkeology
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-10-07T13:29:34Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: adr-malformed
     resource: docs/architecture-decisions/adr-2026-09-14-malformed-persisted-data-policy.md
     title: How Arkeology Treats Malformed and Ambiguous Persisted Data
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-11-15T19:56:23Z
   - id: spec-t22
     resource: docs/specs/p5-t22-synthesis-freshness-check.md
     title: T22 — Synthesis Freshness Check Tool
-    last_modified: 2026-10-07T13:12:40Z
+    last_modified: 2026-11-09T12:05:23Z
   - id: spec-t76
     resource: docs/specs/p15-t76-archived-boolean.md
     title: T76 — Archive Marker status → archived (bool)
-    last_modified: 2026-10-13T15:57:36Z
+    last_modified: 2026-11-16T10:34:57Z
   - id: spec-t77
     resource: docs/specs/p15-t77-open-type-list.md
     title: T77 — Open Type List
-    last_modified: 2026-10-13T13:04:34Z
+    last_modified: 2026-11-15T19:58:25Z
   - id: spec-t79
     resource: docs/specs/p15-t79-provenance.md
     title: "T79 — Provenance: generated / revised; Drop date, author_role, timestamp"
-    last_modified: 2026-10-13T16:20:20Z
+    last_modified: 2026-12-15T13:33:21Z
   - id: spec-t81
     resource: docs/specs/p15-t81-lifecycle-status-in-force.md
     title: T81 — OKF Lifecycle status and the In-Force Default View
-    last_modified: 2026-10-13T16:19:13Z
+    last_modified: 2026-11-29T14:56:56Z
   - id: spec-t84
     resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-10-13T17:23:06Z
+    last_modified: 2026-12-15T14:26:00Z
   - id: spec-t85
     resource: docs/specs/p15-t85-link-gate-withheld.md
-    title: "T85 — Cross-Scope Gate on sources and relationships, with the {withheld: n} Marker"
-    last_modified: 2026-10-13T18:07:52Z
+    title: "T85 — Cross-Namespace Gate on sources and relationships, with the {withheld: n} Marker"
+    last_modified: 2026-12-15T14:24:35Z
   - id: contract-freshness
     resource: docs/contracts/modules/arkeology.tools.freshness.md
     title: arkeology.tools.freshness
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-11-12T13:11:40Z
 relationships:
   - to: adr-2026-09-25-okf-v02-adoption
     type: implements
@@ -75,7 +75,12 @@ generated:
   at: 2026-10-13T18:19:14Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-16T10:12:15Z
+  at: 2026-12-15T10:01:27Z
+verified:
+  - by: "human:mlnrt"
+    at: 2026-12-14T16:24:52Z
+  - by: "human:mlnrt"
+    at: 2026-12-15T14:56:37Z
 ---
 
 # T86 — Per-Source Freshness
@@ -135,12 +140,14 @@ The seven user stories, kept below as labelled examples (Story 1 to Story 7), ar
 
 ## 2. Rules — Which sources are checked
 
-### R1 — Every `sources` entry is resolved through T84's resolver against the synthesis; an entry that resolves to no key is not looked up, reported, or counted against `all_fresh`
+### R1 — Every `sources` entry is resolved through T84's resolver to the key its URI names; an entry that resolves to no key is not looked up, reported, or counted against `all_fresh`
 
 The system must resolve every `sources` entry of an audited synthesis through T84's resolver in
-`_scope.py`, with the synthesis's key as the carrier. An entry that resolves to no key (a URL, an
-unresolved path, or any other non-Arkeology `resource`) must not be looked up, reported, or counted
-against `all_fresh`.
+`_scope.py`. A full-key `arkeology://artifact/` URI gives the key it names, taken as written, with
+no carrier: a source is never resolved against the synthesis that cites it. An entry that resolves
+to no key (a URL, an unresolved path, any other non-Arkeology `resource`, or an
+`arkeology://artifact/` remainder with no `/`, which no write path stores) must not be looked up,
+reported, or counted against `all_fresh`.
 
 **Example (Story 6 — External sources are not checked)**
 
@@ -176,12 +183,12 @@ look exactly like an absent one (`arkeology.tools.freshness` contract, gate inva
 
 Source: FR-20, AC-18, brainstorming-2026-09-17-okf-v02-adoption D20, D38
 
-### R4 — A foreign source the gate admits is judged like an own-scope source
+### R4 — A foreign source the gate admits is judged like an own-namespace source
 
-A foreign source the gate admits (tier 3 and `shared`) is judged like an own-scope source.
+A foreign source the gate admits (tier 3 and `shared`) is judged like an own-namespace source.
 
 **Why:** its provenance is already visible to this reader through `read_artifact`, so reporting it
-as stale or unchecked reveals nothing. T85 does not touch this tool. It reads only own-scope
+as stale or unchecked reveals nothing. T85 does not touch this tool. It reads only own-namespace
 carriers and acts on the stored entries, so no `{withheld: n}` marker ever reaches it
 (T85 `### Surfaces`).
 
@@ -310,8 +317,8 @@ Source: FR-20, AC-18, brainstorming-2026-09-17-okf-v02-adoption D19, D50 case 4
 ### R10 — The synthesis's own `generated`, `revised` or `last_edited_ulid` is read for no verdict, and the source's lifecycle `status` and any `relationships` are never read
 
 The system must not read the synthesis's own `generated`, `revised` or `last_edited_ulid` for any
-verdict. It must not read the source's lifecycle `status` or any `relationships`
-(brainstorming-2026-09-17-okf-v02-adoption D25). `supersedes` edges are lineage only and are never
+verdict. It must not read the source's lifecycle `status` or any `relationships`, so a relationship's
+`namespace` plays no part in a verdict (brainstorming-2026-09-17-okf-v02-adoption D25). `supersedes` edges are lineage only and are never
 read here (brainstorming-2026-09-17-okf-v02-adoption D25).
 
 **Example (Story 2 — Revising the synthesis never hides it)**
@@ -375,10 +382,10 @@ three string lists, and a (key, reason) pair in `unchecked_sources`.
 "separately", and the contract promises lists a caller can act on independently. Only the new
 category needs a reason, so only its items are objects. Restructuring every list into a
 per-synthesis record of per-source verdicts would break every caller, and it would add nothing
-AC-18 needs. Sources are reported by resolved key, which is what `read_artifact` takes. A bare id
-in `arkeology://artifact/{id}` cannot be passed there. The bare-id and
-full-key forms of one target collapse to one key, which is why the lists deduplicate. Timestamps
-are not echoed: a caller who wants them reads the source or the synthesis.
+AC-18 needs. Sources are reported by resolved key, which is what `read_artifact` takes. The key is
+the one the source's URI names, so a caller can pass it there as it is. Two entries that name one
+key, such as one source cited twice, are listed once. Timestamps are not echoed: a caller who wants
+them reads the source or the synthesis.
 
 Source: FR-20, adr-2026-09-14-malformed-persisted-data-policy D3
 
@@ -403,7 +410,7 @@ Source: FR-20, T22 Story 5
 
 ### R16 — Synthesis selection, T84's annotation read and its skip counts, the `_inner` wrapper, the error codes and the off-event-loop calls are unchanged
 
-**Unchanged.** Synthesis selection (own scope, `type` exactly `Synthesis`, `archived $eq false`; T76,
+**Unchanged.** Synthesis selection (own namespace, `type` exactly `Synthesis`, `archived $eq false`; T76,
 T77), T84's annotation read and its skip counts, the `_inner` wrapper, the error codes, and the
 off-event-loop calls.
 
@@ -415,8 +422,8 @@ Source: T76, T77
 - Parse both timestamps with T79's strict parser, and compare them as offset-aware datetimes. Never
   compare them as strings, and never assume UTC for a naive value
   (brainstorming-2026-09-17-okf-v02-adoption D19, ADR-017 `### 10`).
-- Resolve every entry through T84's resolver. Never resolve an `arkeology://artifact/` value
-  inline.
+- Resolve every entry through T84's resolver, which takes a source's key from its URI as written.
+  Never resolve an `arkeology://artifact/` value inline, and never against the synthesis.
 - Gate every source vector with `is_cross_scope_readable` before reading its `archived` or its
   provenance.
 - Keep one batched lookup for all sources, and `public_fn` → `_inner` inside `try/except Exception`.
@@ -525,8 +532,9 @@ several vectors is audited once".
 - **External.** URL, unresolved-path and `arkeology://other/x` entries are absent from the batched
   lookup's id set (spy) and from every list. A synthesis with only such sources is counted in
   `total_checked`, is not malformed, and leaves `all_fresh` `true`.
-- **Resolution.** A bare-id entry resolves against the synthesis's scope and is reported by its
-  full key. A bare-id entry and a full-key entry for one target appear once.
+- **Resolution.** An entry is looked up under the full key its URI names and reported by that key,
+  whichever namespace the synthesis is in. Two entries naming one key appear once. An
+  `arkeology://artifact/` remainder with no `/` is not looked up and not reported.
 - **Deprecated.** A source with `status: deprecated` is in no list and leaves `all_fresh` `true`.
 - **Response.** All nine keys are present, the empty-store early return included. A non-empty
   `unchecked_sources` alone makes `all_fresh` `false`.

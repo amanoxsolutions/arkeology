@@ -2,7 +2,7 @@
 type: Spec
 id: p12-t49-link-metadata
 title: T49 — link_metadata Tool (generalizes and supersedes link_commit)
-description: A link_metadata MCP tool that backfills commit_refs and/or references on existing own-scope artifacts via fetch → merge+dedup → dual-write (durable annotations first, vectors second) with the same embeddings — no Bedrock call, no content mutation, no last_edited_ulid change. Idempotent; foreign-scope IDs skipped and counted. Supersedes link_commit; keeps propose_commit_links.
+description: A link_metadata MCP tool that backfills commit_refs and/or references on existing own-namespace artifacts via fetch → merge+dedup → dual-write (durable annotations first, vectors second) with the same embeddings — no Bedrock call, no content mutation, no last_edited_ulid change. Idempotent; foreign-namespace IDs skipped and counted. Supersedes link_commit; keeps propose_commit_links.
 tags: []
 status: stable
 okf_version: "0.2"
@@ -52,11 +52,11 @@ verified:
 ## TL;DR
 
 Add a `link_metadata` MCP tool that backfills the structured link fields (`commit_refs` and/or
-`references`) onto existing own-scope artifacts without re-embedding: fetch current vectors +
+`references`) onto existing own-namespace artifacts without re-embedding: fetch current vectors +
 embeddings → read the existing state from the S3 object annotation alone → merge and deduplicate
 the supplied values into it → **dual-write** (durable S3 annotations first, vector metadata
 second) with the same embeddings. No Bedrock call, no content mutation, no change to
-`last_edited_ulid`. Idempotent on re-run; foreign-scope identifiers are skipped and counted. This
+`last_edited_ulid`. Idempotent on re-run; foreign-namespace identifiers are skipped and counted. This
 **supersedes `link_commit`** (p10-t38); `propose_commit_links` is retained unchanged.
 (FR-53, AC-59; supersedes FR-32.)
 
@@ -70,7 +70,7 @@ that primitive: same fetch-merge-reput shape, now dual-writing to annotations fi
 second so a failed vector write self-heals on the next reconcile.
 
 All five stories this spec states are P1: backfill either field to both stores; no re-embed, no
-timestamp shift; idempotent merge + dedup; durable-first ordering + scope gate; response shape +
+timestamp shift; idempotent merge + dedup; durable-first ordering + namespace gate; response shape +
 cursor + errors.
 
 ## 2. Rules — Inputs and scope
@@ -80,30 +80,30 @@ cursor + errors.
 When `link_metadata` is called, it accepts `artifact_ids: list[str]`, optional
 `commit_refs: list[str] | None`, and optional `references: list[str] | None`; at least one of the
 two lists must be non-empty or a `validation_error` is returned. Each supplied element is validated
-as `p12-t57-guard-coverage` R7 states, so a `references` element must be a full key, scope
+as `p12-t57-guard-coverage` R7 states, so a `references` element must be a full key, namespace
 included.
 
 **Example**
 
 - Given neither `commit_refs` nor `references` supplied (or both empty), then a `validation_error`
   is returned.
-- Given `references=["adr-use-postgres-abc12345"]`, which has no scope, then a `validation_error`
+- Given `references=["adr-use-postgres-abc12345"]`, which has no namespace, then a `validation_error`
   is returned and nothing is written.
 
-### R2 — Foreign-scope artifacts are skipped and counted
+### R2 — Foreign-namespace artifacts are skipped and counted
 
 When an `artifact_id` does not start with `settings.write_prefix + "/"`, the tool skips it and
-increments `skipped` — foreign-scope artifacts cannot be linked. The scope gate uses
+increments `skipped` — foreign-namespace artifacts cannot be linked. The namespace gate uses
 `startswith(settings.write_prefix + "/")` — never bare `startswith`.
 
 **Example**
 
-- Given a mixed `artifact_ids` list (one own-scope, one foreign-scope), when `link_metadata`
-  returns, then `linked=1`, `skipped=1`, and the foreign-scope artifact is untouched.
+- Given a mixed `artifact_ids` list (one own-namespace, one foreign-namespace), when `link_metadata`
+  returns, then `linked=1`, `skipped=1`, and the foreign-namespace artifact is untouched.
 
 ### R3 — An artifact with no vectors is skipped and counted
 
-When processing an own-scope `artifact_id`, the tool calls
+When processing an own-namespace `artifact_id`, the tool calls
 `list_vectors_by_metadata({"artifact_id": {"$eq": artifact_id}})`; when no keys are found it skips
 and counts, not error.
 
@@ -141,7 +141,7 @@ for a `references`-only call carries no `references` key at all.
 
 **Example**
 
-- Given an own-scope artifact, when `link_metadata(artifact_ids=[id], commit_refs=["abc1234"])` is
+- Given an own-namespace artifact, when `link_metadata(artifact_ids=[id], commit_refs=["abc1234"])` is
   called, then the `commit_refs` annotation on its S3 object AND its vector metadata both become
   `["abc1234"]`, and `linked=1` (this holds for lists at or below 20 entries).
 - Given the same, when
@@ -217,7 +217,7 @@ that still has vectors is invisible to the orphan scan.
 
 **Example**
 
-- Given twelve own-scope artifacts where the vector write of one fails, when `link_metadata` runs,
+- Given twelve own-namespace artifacts where the vector write of one fails, when `link_metadata` runs,
   then the response reports `linked: 11` and `vector_write_failed: [<that id>]` with
   `failure_logged: true`, and that artifact's annotation already carries the new values.
 
@@ -251,7 +251,7 @@ to send again; its shape is `arkeology.tools.link_metadata` § link_metadata's.
 **Example**
 
 - Given a successful call, the response is `{"linked": int, "skipped": int, "next_since_ulid": str}`.
-- Given twelve own-scope artifacts where the fifth's merge breaches a metadata budget, when
+- Given twelve own-namespace artifacts where the fifth's merge breaches a metadata budget, when
   `link_metadata` runs, then it returns `validation_error` naming the fifth artifact's identifier
   and listing the identifiers it linked, the first four among them.
 
@@ -283,7 +283,7 @@ When the tool is registered, the `link_commit` registration is replaced with `li
 **Always:**
 - Public function delegates to `_link_metadata_inner` wrapped in `try/except Exception`
   (AGENTS.md non-negotiable).
-- Scope gate uses `startswith(settings.write_prefix + "/")` — never bare `startswith`.
+- Namespace gate uses `startswith(settings.write_prefix + "/")` — never bare `startswith`.
 - Dual-write ordering: annotations first (durable), vectors second (recoverable-state, ADR-011).
 - Reuse the shared `annotations.py` helpers (T47) — `read_link_annotations` for the existing-state
   read (annotation only) and `apply_link_annotations` for the write; do not re-implement either.
@@ -295,7 +295,7 @@ When the tool is registered, the `link_commit` registration is replaced with `li
 **Never:**
 - Do not call Bedrock `embed`.
 - Do not mutate content or `last_edited_ulid`.
-- Do not include foreign-scope artifacts in `linked`.
+- Do not include foreign-namespace artifacts in `linked`.
 - Do not abort the whole batch when one artifact has no vectors — skip and continue.
 - Do not read the existing `commit_refs` / `references` state from vector metadata, and do not
   degrade a failed annotation read to `[]` — either would let a field the caller did not supply in
@@ -307,7 +307,7 @@ When the tool is registered, the `link_commit` registration is replaced with `li
 
 | File | Action | Notes |
 |------|--------|-------|
-| `tests/unit/test_tools_link_metadata.py` | Create | Dual-write, no-re-embed (Bedrock spy), merge/dedup, scope-gate, cursor, error tests — Red first |
+| `tests/unit/test_tools_link_metadata.py` | Create | Dual-write, no-re-embed (Bedrock spy), merge/dedup, namespace-gate, cursor, error tests — Red first |
 | `src/arkeology/tools/link_metadata.py` | Create | Tool implementation — Green |
 | `src/arkeology/server.py` | Modify | Register `link_metadata`; remove the `link_commit` registration (import + `@_app.tool()` wrapper) |
 | `src/arkeology/tools/link_commit.py` | Delete | Retired — superseded by `link_metadata` |
@@ -332,7 +332,7 @@ with `FakeBedrockClient` (or deterministic) embeddings. The T45 moto annotation 
 required for the annotation assertions.
 
 Seed data mirrors p10-t38: `artifact-own-A` (own, two section vectors, no link fields),
-`artifact-own-B` (own, `commit_refs=["prev123"]`), `artifact-foreign` (foreign scope).
+`artifact-own-B` (own, `commit_refs=["prev123"]`), `artifact-foreign` (foreign namespace).
 
 Cases:
 - `commit_refs` backfill → annotation + vector metadata both `["abc1234"]`; `linked=1`.
@@ -344,7 +344,7 @@ Cases:
 - Bedrock `embed` call_count == 0 (`mocker.spy(bedrock, "embed")`).
 - Float32 vectors unchanged before/after.
 - Annotation written before `put_vectors_batch` (recorded call-order assertion).
-- Scope gate: foreign-scope skipped+counted; mixed list `linked=1, skipped=1`; missing artifact skipped.
+- Namespace gate: foreign-namespace skipped+counted; mixed list `linked=1, skipped=1`; missing artifact skipped.
 - Validation: neither field supplied → `validation_error`.
 - `CredentialError` from `list_vectors_by_metadata` / `get_vectors` / `put_object_annotation` /
   `put_vectors_batch` → structured error.

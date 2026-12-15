@@ -2,7 +2,7 @@
 type: Spec
 id: p3-t12-delete-artifact
 title: T12 — Delete Artifact Tool
-description: Feature spec for the delete_artifact MCP tool that hard-deletes an artifact (S3 object and all section vectors) from own scope with explicit confirmation and synthesis-reference warnings.
+description: Feature spec for the delete_artifact MCP tool that hard-deletes an artifact (S3 object and all section vectors) from own namespace with explicit confirmation and synthesis-reference warnings.
 tags: []
 status: stable
 okf_version: "0.2"
@@ -22,7 +22,7 @@ verified:
 ## TL;DR
 
 `delete_artifact` permanently removes a single artifact — its S3 object and all its section vectors —
-from the deployment's own scope, for stale or sensitive artifacts where archiving is not enough. It
+from the deployment's own namespace, for stale or sensitive artifacts where archiving is not enough. It
 requires explicit confirmation, warns but proceeds when a synthesis references the artifact, and
 deletes vectors before S3 so the worst-case partial failure is recoverable by reconciliation.
 
@@ -32,7 +32,7 @@ Archive hides an artifact from search and list but the content remains in S3 and
 identifier. For stale or sensitive artifacts — a three-year-old bug report, a superseded spec, a hidden
 artifact — permanent removal is the correct remedy; for example, a developer agent removes a
 three-year-old bug report that is creating confusion. The delete tool hard-deletes a single artifact
-(S3 object + all section vectors) from the deployment's own scope. It requires explicit confirmation to
+(S3 object + all section vectors) from the deployment's own namespace. It requires explicit confirmation to
 prevent accidental one-liner deletion.
 
 This task also updates all existing T7–T9 integration tests to use `delete_artifact` in teardown so
@@ -52,11 +52,11 @@ without `confirm=True`.
 
 Source: none
 
-### R2 — Only own-scope artifacts can be deleted
+### R2 — Only own-namespace artifacts can be deleted
 
-When `delete_artifact` is called, the system determines scope using
+When `delete_artifact` is called, the system determines namespace using
 `artifact_id.startswith(scope + "/")` against `settings.write_prefix`; if the artifact is not in own
-scope, the system returns a structured access-denied error and nothing is deleted. The own-scope gate
+namespace, the system returns a structured access-denied error and nothing is deleted. The own-namespace gate
 mirrors archive — `startswith(settings.write_prefix + "/")`.
 
 **Example**
@@ -77,7 +77,7 @@ Source: decisions doc Q1
 
 ### R4 — Synthesis references warn and do not block deletion
 
-When the artifact is in own scope, the system checks for synthesis references by querying the vector
+When the artifact is in own namespace, the system checks for synthesis references by querying the vector
 index for active synthesis artifacts whose `source_artifacts` metadata contains the `artifact_id`.
 When synthesis references are found, the system includes their identifiers in a `warnings` list in
 the response but proceeds with deletion — the check is warn-and-proceed, never blocking.
@@ -141,7 +141,7 @@ When deletion fully succeeds, the system returns `{"artifact_id": str, "deleted"
 
 **Example**
 
-- Given an active artifact in own scope, when `delete_artifact` is called with its `artifact_id` and
+- Given an active artifact in own namespace, when `delete_artifact` is called with its `artifact_id` and
   `confirm=True`, then the artifact is not retrievable by ID, not returned by search, and not returned
   by list.
 
@@ -205,8 +205,8 @@ tests pass.
 
 **`test_tools_delete.py` — unit tests (FakeS3Client + FakeVectorsClient):**
 
-Seed fake S3 with own-scope artifacts (tier 2 and tier 3), foreign-scope artifacts, and active
-synthesis artifacts with `source_artifacts` referencing some of the own-scope artifacts. Seed fake
+Seed fake S3 with own-namespace artifacts (tier 2 and tier 3), foreign-namespace artifacts, and active
+synthesis artifacts with `source_artifacts` referencing some of the own-namespace artifacts. Seed fake
 vectors with section vectors for each S3 artifact.
 
 Confirmation gate:
@@ -214,7 +214,7 @@ Confirmation gate:
 - `confirm` absent → structured error, no AWS writes.
 
 Happy path:
-- `confirm=True`, own-scope active artifact → deleted; `{"artifact_id": ..., "deleted": True}`.
+- `confirm=True`, own-namespace active artifact → deleted; `{"artifact_id": ..., "deleted": True}`.
 - Artifact absent from fake S3 and fake vectors after deletion.
 - Tier 2 artifact → deletable (same as tier 3).
 - Artifact not referenced by any synthesis → no `warnings` field (or empty list).
@@ -224,12 +224,12 @@ Synthesis warning:
   `artifact_id`; artifact is still deleted.
 - Artifact referenced by two syntheses → both identifiers in `warnings`.
 
-Cross-scope gate:
-- Foreign-scope artifact → access-denied error; no AWS writes.
-- Artifact_id matching no scope → access-denied error.
+Cross-namespace gate:
+- Foreign-namespace artifact → access-denied error; no AWS writes.
+- Artifact_id matching no namespace → access-denied error.
 
 Not found:
-- Own-scope `artifact_id` absent from fake S3 → not-found error; no vector deletes.
+- Own-namespace `artifact_id` absent from fake S3 → not-found error; no vector deletes.
 
 Ordering and partial failure:
 - Simulate `delete_vectors` raising a non-credential exception → structured error; S3 object still
@@ -249,7 +249,7 @@ Credential failures:
 - Write an artifact; delete it with `confirm=True` → no longer retrievable by ID; absent from list
   results.
 - Delete without `confirm=True` → error; artifact still retrievable.
-- Delete foreign-scope artifact → access-denied error.
+- Delete foreign-namespace artifact → access-denied error.
 - Delete non-existent artifact → not-found error.
 - Write a synthesis with `source_artifacts`; delete the source → response includes `warnings`.
 

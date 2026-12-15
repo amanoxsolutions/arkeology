@@ -34,7 +34,7 @@ verified:
 
 ## TL;DR
 
-Add two MCP data resources to arkeology: `arkeology://artifact/{id*}` (URI template, returns full markdown content of a named artifact) and `arkeology://artifacts` (static, returns a markdown index of every active artifact `list_artifacts` returns by default — own-scope artifacts and other teams' tier 3 shared ones). Both carry `audience: ["user"]` annotations and delegate to the existing `read_artifact` and `list_artifacts` tool logic.
+Add two MCP data resources to arkeology: `arkeology://artifact/{id*}` (URI template, returns full markdown content of a named artifact) and `arkeology://artifacts` (static, returns a markdown index of every active artifact `list_artifacts` returns by default — own-namespace artifacts and other teams' tier 3 shared ones). Both carry `audience: ["user"]` annotations and delegate to the existing `read_artifact` and `list_artifacts` tool logic.
 
 ## 1. Problem Statement
 
@@ -54,16 +54,16 @@ contains `/`. A developer using an MCP client uses it to read the full content o
 
 **Example**
 
-- Given a valid own-scope artifact ID, when the user reads `arkeology://artifact/{id*}`, then the
+- Given a valid own-namespace artifact ID, when the user reads `arkeology://artifact/{id*}`, then the
   resource returns the full markdown content with `mimeType: "text/markdown"`.
 
-### R2 — A foreign-scope tier 2 artifact returns `access_denied`, not its content
+### R2 — A foreign-namespace tier 2 artifact returns `access_denied`, not its content
 
-When `arkeology://artifact/{id*}` is read for a foreign-scope tier 2 artifact, the system returns
-the error `read_artifact` returns for it under the cross-scope gate, `access_denied`
+When `arkeology://artifact/{id*}` is read for a foreign-namespace tier 2 artifact, the system returns
+the error `read_artifact` returns for it under the cross-namespace gate, `access_denied`
 (`arkeology.tools.read` § read_artifact, Errors), not the content. `arkeology://artifact/{id*}`
 delegates to `_read_artifact_inner` (or calls `read_artifact`) — it does not duplicate the
-scope/tier/visibility gate logic.
+namespace/tier/visibility gate logic.
 
 ### R3 — An unknown artifact ID returns `not_found`
 
@@ -95,9 +95,9 @@ once, in `derive_last_edited_at()`, which the search results use.
 
 When a client reads `arkeology://artifacts`, the system returns a markdown-formatted index, with
 identifier, title, type, and description, of every active artifact `list_artifacts` returns with
-its default scope: own-scope artifacts and foreign-scope artifacts that pass the cross-scope gate
+its default namespace: own-namespace artifacts and foreign-namespace artifacts that pass the cross-namespace gate
 (tier 3 and `shared`). `arkeology://artifacts` delegates to `_list_artifacts_inner` (or calls
-`list_artifacts`) with `status="active"` and no other filters, and is never narrowed to own scope
+`list_artifacts`) with `status="active"` and no other filters, and is never narrowed to own namespace
 on its own (`arkeology.resources` § register_data_resources). It never asks `list_artifacts` for
 link fields (`include_links`): the index shows none, so reading it costs one vector-index query and
 no S3 object annotation read, however many artifacts it lists. A developer uses it to see what
@@ -105,7 +105,7 @@ artifacts they can read without running a tool call.
 
 **Example**
 
-- Given active own-scope artifacts exist, when the user reads `arkeology://artifacts`, then the
+- Given active own-namespace artifacts exist, when the user reads `arkeology://artifacts`, then the
   resource returns a markdown table listing identifier, title, type, and description for each
   artifact.
 - Given another team's active tier 3 `shared` artifact, when the user reads
@@ -138,7 +138,7 @@ When the server starts, `arkeology://artifact/{id*}` appears in `resources/templ
 ## 5. Boundaries
 
 **Always:**
-- `arkeology://artifact/{id*}` delegates to `_read_artifact_inner` (or calls `read_artifact`) — do not duplicate the scope/tier/visibility gate logic.
+- `arkeology://artifact/{id*}` delegates to `_read_artifact_inner` (or calls `read_artifact`) — do not duplicate the namespace/tier/visibility gate logic.
 - `arkeology://artifacts` delegates to `_list_artifacts_inner` (or calls `list_artifacts`) with `status="active"`, no other filters, and never `include_links=True`.
 - Both resources carry `audience: ["user"]` annotation; use FastMCP's annotation support — do not hand-craft JSON-RPC responses.
 - Register data resources via a new `register_data_resources(app, settings, s3, vectors, bedrock)` function in `resources.py`, called from the end of `register_tools()` in `server.py` after all clients are in scope.
@@ -148,7 +148,7 @@ When the server starts, `arkeology://artifact/{id*}` appears in `resources/templ
 
 **Never:**
 - Do not register data resources at module load time (`register_resources` call site) — data resources need live client references.
-- Do not re-implement the cross-scope gate inline in the resource handler — always delegate to the existing tool logic.
+- Do not re-implement the cross-namespace gate inline in the resource handler — always delegate to the existing tool logic.
 - Do not store artifact content in the resource URI or annotations — content belongs in the `text` field of the resource content object.
 - Do not derive or emit a per-read `lastModified` (R5) — revisit when the pinned MCP SDK lets a template resource carry per-read annotations; `derive_last_edited_at()` then supplies the value.
 
@@ -178,11 +178,11 @@ Write and pass all tests in this file before touching `resources.py` or `server.
 
 - `test_register_data_resources_artifact_template_uri_present` — after calling `register_data_resources(app, ...)`, the URI template `arkeology://artifact/{id*}` appears in the app's template list.
 - `test_register_data_resources_artifacts_static_uri_present` — after calling `register_data_resources(app, ...)`, the static URI `arkeology://artifacts` appears in the app's resource list.
-- `test_artifact_resource_returns_markdown_content` — reading `arkeology://artifact/{id*}` for a known own-scope artifact returns `mimeType: "text/markdown"` and the artifact's content string.
-- `test_artifact_resource_foreign_scope_tier2_returns_error` — reading `arkeology://artifact/{id*}` for a foreign-scope tier 2 artifact returns a markdown error string headed `# Error: access_denied` (not content).
+- `test_artifact_resource_returns_markdown_content` — reading `arkeology://artifact/{id*}` for a known own-namespace artifact returns `mimeType: "text/markdown"` and the artifact's content string.
+- `test_artifact_resource_foreign_scope_tier2_returns_error` — reading `arkeology://artifact/{id*}` for a foreign-namespace tier 2 artifact returns a markdown error string headed `# Error: access_denied` (not content).
 - `test_artifact_resource_not_found_returns_error` — reading `arkeology://artifact/{id*}` for a non-existent ID returns a markdown error string headed `# Error: not_found`.
-- `test_artifacts_resource_returns_markdown_listing` — reading `arkeology://artifacts` with active own-scope artifacts returns a markdown string containing each artifact's identifier, title, type, and description.
-- `test_artifacts_resource_includes_foreign_shared` — reading `arkeology://artifacts` lists another scope's active tier 3 `shared` artifact and omits another scope's tier 2 one, exactly as `list_artifacts` does.
+- `test_artifacts_resource_returns_markdown_listing` — reading `arkeology://artifacts` with active own-namespace artifacts returns a markdown string containing each artifact's identifier, title, type, and description.
+- `test_artifacts_resource_includes_foreign_shared` — reading `arkeology://artifacts` lists another namespace's active tier 3 `shared` artifact and omits another namespace's tier 2 one, exactly as `list_artifacts` does.
 - `test_artifacts_resource_empty_scope_returns_markdown` — reading `arkeology://artifacts` with no active artifacts returns a non-error markdown string.
 - `test_artifacts_resource_reads_no_annotation` — reading `arkeology://artifacts` over artifacts that carry `commit_refs` and `references` records zero annotation reads on a spied S3 client, and the call into `list_artifacts` carries no `include_links=True` (R6).
 

@@ -9,11 +9,13 @@ generated:
   by: "axians-architect/unknown"
   at: 2026-06-08T09:46:16Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-12T14:38:17Z
+  by: "axians-architect/claude-sonnet-5-5"
+  at: 2026-12-15T14:22:58Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
+  - by: "human:mlnrt"
+    at: 2026-12-15T14:56:37Z
 ---
 
 # Arkeology — Architecture Overview
@@ -138,14 +140,14 @@ graph TD
 
 ---
 
-## Scope and Access Control Model
+## Namespace and Access Control Model
 
 Artifacts are organised by an S3 key prefix (`WRITE_PREFIX`). The server may be configured to
 read from additional prefixes (`READ_PREFIXES`) belonging to other teams or projects.
 
-Access across scope boundaries is governed by artifact tier and visibility:
+Access across namespace boundaries is governed by artifact tier and visibility:
 
-| Tier | Visibility | Own scope | Foreign scope |
+| Tier | Visibility | Own namespace | Foreign namespace |
 |---|---|---|---|
 | 2 (project-local) | any | Readable and writable | **Never accessible** |
 | 3 (permanent) | `hidden` | Readable and writable | **Never accessible** |
@@ -155,7 +157,7 @@ Enforcement is server-side (soft control). IAM can hard-bound S3 *content* per p
 cannot discriminate within a shared vector index — S3 Vectors authorization is all-or-nothing
 per index, so sharing an index implies mutual trust between participating teams at the
 metadata, description, and embedding level (see ADR-007, revision 2026-07-02).
-Cross-scope semantic search requires all participating deployments to share the same S3 Vectors
+Cross-namespace semantic search requires all participating deployments to share the same S3 Vectors
 index and embedding model.
 
 ---
@@ -194,14 +196,14 @@ Key architectural choices are recorded as ADRs in this directory:
 | [ADR-004](adr-2026-05-29-stdio-transport.md) | stdio as the primary MCP transport |
 | [ADR-005](adr-2026-05-29-deterministic-artifact-ids.md) | Deterministic slug-based artifact identifiers *(amendment by ADR-017, accepted)* *(amendment by ADR-002, accepted)* |
 | [ADR-006](adr-2026-05-29-section-level-embedding.md) | Section-level embedding at H2 boundaries *(amendment by ADR-002, accepted)* |
-| [ADR-007](adr-2026-05-29-tier-based-access-control.md) | Tier-based cross-scope access control model *(amendment by ADR-017, accepted)* |
+| [ADR-007](adr-2026-05-29-tier-based-access-control.md) | Tier-based cross-namespace access control model *(amendment by ADR-017, accepted)* |
 | [ADR-008](adr-2026-06-02-async-concurrent-embedding.md) | Async semaphore-bounded concurrent embedding |
 | [ADR-009](adr-2026-06-16-artifact-commit-traceability.md) | Artifact commit traceability — ULID timestamps, vector-only commit links, agent-driven protocol *(vector-only commit-link storage superseded by ADR-011; ULID + AGENTS.md protocol still in force)* |
 | [ADR-010](adr-2026-06-24-mcp-apps-visual-reading-interface.md) | MCP Apps as the visual reading interface — `arkeology_studio` tool via `fastmcp[apps]`, Direction 4 AWS-hosted SPA retired |
 | [ADR-011](adr-2026-07-03-annotation-backed-link-storage.md) | Annotation-backed durable storage for the mutable link fields (`commit_refs` + `references`) — annotations are the sole source of truth and vector `commit_refs` is a derived filter index only, `link_metadata` generalizes `link_commit`, reconcile rebuilds from annotations, overwrite preservation, availability enforced as a hard startup gate *(amendment by ADR-017, accepted)* |
-| [ADR-012](adr-2026-07-03-artifact-cross-referencing.md) | Artifact cross-referencing design — `references` promoted to a first-class `Artifact` field (resolved bare ids, `$eq`-queryable); frontmatter-only migration rewrite with bounded normalization; `arkeology://artifact/{id}` content-rewrite format; forward-reference resolution via a manifest-wide path→id map; mutability split by representation; deferred backfill skill; unified own-scope `referenced_by` delete/archive warning *(storage mechanism recorded in ADR-011)* *(amendment by ADR-017, accepted)* |
+| [ADR-012](adr-2026-07-03-artifact-cross-referencing.md) | Artifact cross-referencing design — `references` promoted to a first-class `Artifact` field (resolved full keys, `$eq`-queryable); frontmatter-only migration rewrite with bounded normalization; `arkeology://artifact/{id}` content-rewrite format; forward-reference resolution via a manifest-wide path→id map; mutability split by representation; deferred backfill skill; unified own-namespace `referenced_by` delete/archive warning *(storage mechanism recorded in ADR-011)* *(amendment by ADR-017, accepted)* |
 | [ADR-013](adr-2026-08-12-studio-link-resolution.md) | Studio-side resolution of `arkeology://artifact/{id}` links on the human read surface — a click loads the target in the studio's own detail view via the existing `read_artifact` call; a read-surface convenience, not a second addressing mechanism; non-artifact, malformed, and raw-path links render as inert text; no client-side access control (the ADR-007 gate stays sole authority) *(does not re-open ADR-012's rewrite format or its mixed-addressing steady state)* *(amendment by ADR-017, accepted)* |
 | [ADR-014](adr-2026-08-12-status-all-sentinel-convention.md) | `status="all"` as a cross-tool convention — a pre-validation sentinel meaning "omit the status clause entirely" (never a literal match against a non-existent stored status), binding on every query-shaped tool exposing a `status` parameter; extended from `list_artifacts` to `search_artifacts` as a strict widening, with unrecognised values still failing validation and the active-only default unchanged *(amendment by ADR-017, accepted)* |
 | [ADR-015](adr-2026-08-13-vector-metadata-budget-hardening-and-self-heal.md) | Vector metadata budget hardening — the budget guard runs at every vector-write chokepoint; `references` leaves vector metadata and `commit_refs`'s vector copy is capped at the most recent 20 (real-AWS calibrated); `migrate_artifacts` detects and retries unindexed partial writes; failure-log replay gives up loudly after a bounded number of attempts *(amendment by ADR-017, accepted)* |
-| [ADR-016](adr-2026-09-14-malformed-persisted-data-policy.md) | How malformed and ambiguous persisted data is treated, as one cross-cutting policy keyed on the shape of the call — the cross-scope gate is total and denies on an unparseable `tier`/`visibility`; an iterating tool skips a malformed candidate and reports `skipped_malformed_count` (present only when non-zero); `read_artifact` fails loudly with a typed `corrupt_metadata` naming the field rather than defaulting it; an ambiguous not-found from the durable link store raises rather than reporting "no links" *(amendment by ADR-017, accepted)* |
-| [ADR-017](adr-2026-09-25-okf-v02-adoption.md) | **Accepted (2026-10-13).** Full OKF v0.2 adoption as one breaking release — archive marker renamed `archived: bool` and OKF lifecycle `status` ingested, with an in-force default view keyed on each artifact's own lifecycle, never on `supersedes`; first-class `generated`/`revised` provenance, `verified` and revision history in their own annotations; `sources` + `relationships` in one structured annotation, gated across scopes with a counted `{withheld: n}` marker; supplied ids used verbatim as keys; open type list; store migration by a dedicated skill, each migrated write prefix fenced against earlier releases *(revised 2026-11-12, accepted)* |
+| [ADR-016](adr-2026-09-14-malformed-persisted-data-policy.md) | How malformed and ambiguous persisted data is treated, as one cross-cutting policy keyed on the shape of the call — the cross-namespace gate is total and denies on an unparseable `tier`/`visibility`; an iterating tool skips a malformed candidate and reports `skipped_malformed_count` (present only when non-zero); `read_artifact` fails loudly with a typed `corrupt_metadata` naming the field rather than defaulting it; an ambiguous not-found from the durable link store raises rather than reporting "no links" *(amendment by ADR-017, accepted)* |
+| [ADR-017](adr-2026-09-25-okf-v02-adoption.md) | **Accepted (2026-10-13).** Full OKF v0.2 adoption as one breaking release — archive marker renamed `archived: bool` and OKF lifecycle `status` ingested, with an in-force default view keyed on each artifact's own lifecycle, never on `supersedes`; first-class `generated`/`revised` provenance, `verified` and revision history in their own annotations; `sources` + `relationships` in one structured annotation, every link naming its target explicitly (a full-key URI for a source, an optional namespace on a relationship) and gated across namespaces with a counted `{withheld: n}` marker; supplied ids used verbatim as keys, and reads taking the full key only; open type list; store migration by a dedicated skill, each migrated write prefix fenced against earlier releases; stays on v0.2, with the v0.3 drift recorded *(revised 2026-12-15)* |

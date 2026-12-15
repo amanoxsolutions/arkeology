@@ -48,7 +48,7 @@ verified:
 ## TL;DR
 
 Add a write MCP tool `link_commit` that appends a commit SHA to the `commit_refs` vector
-metadata of confirmed own-scope artifacts without re-embedding them. It returns a fresh ULID
+metadata of confirmed own-namespace artifacts without re-embedding them. It returns a fresh ULID
 cursor (`next_since_ulid`) so the agent advances its session-start pointer after each
 commit. The spec also covers the AGENTS.md post-commit protocol snippet that the Arkeology
 installation skill must include in every project it configures.
@@ -96,7 +96,7 @@ After the operator confirms the proposed list, the agent calls `link_commit`.
 ### Story 4 — Out-of-scope or missing artifacts are skipped, not fatal (P1)
 
 **Acceptance criteria:**
-- Given an `artifact_ids` list containing one valid own-scope artifact and one foreign-scope
+- Given an `artifact_ids` list containing one valid own-namespace artifact and one foreign-namespace
   artifact ID, when `link_commit` returns, then `linked: 1`, `skipped: 1`, and the valid
   artifact is updated.
 - Given an `artifact_id` for which no vectors exist in the index, when `link_commit`
@@ -114,7 +114,7 @@ After the operator confirms the proposed list, the agent calls `link_commit`.
   failure to find vectors for one artifact SHALL increment `skipped` without aborting
   processing of remaining artifacts.
 - WHEN an `artifact_id` does not start with `settings.write_prefix + "/"` THE SYSTEM SHALL
-  skip it and increment `skipped` — foreign-scope artifacts cannot be linked by the caller.
+  skip it and increment `skipped` — foreign-namespace artifacts cannot be linked by the caller.
 - WHEN processing an `artifact_id` THE SYSTEM SHALL call
   `list_vectors_by_metadata({"artifact_id": {"$eq": artifact_id}})` to retrieve all
   section vector keys for that artifact.
@@ -133,7 +133,7 @@ After the operator confirms the proposed list, the agent calls `link_commit`.
 ## Boundaries
 
 **Always:**
-- Scope gate uses `artifact_id.startswith(settings.write_prefix + "/")` — never bare
+- Namespace gate uses `artifact_id.startswith(settings.write_prefix + "/")` — never bare
   `startswith(write_prefix)`.
 - No Bedrock call. Float32 embedding data is taken from `get_vectors` result (`item["data"]["float32"]`).
 - Vector metadata only — no S3 object metadata update in V1. The known limitation
@@ -152,7 +152,7 @@ After the operator confirms the proposed list, the agent calls `link_commit`.
 - Do not write to S3 (V1 limitation — `copy_object` deferred to a future milestone).
 - Do not abort the entire operation if one artifact's vector lookup fails — skip and
   continue.
-- Do not include foreign-scope artifacts in `linked` — they must be rejected at the scope
+- Do not include foreign-namespace artifacts in `linked` — they must be rejected at the namespace
   gate.
 
 <!-- IMPLEMENTATION BLOCK — agent-owned -->
@@ -180,9 +180,9 @@ Use the `aws_mock`, `s3_client`, and `vectors_client_with_index` fixtures from
 vectors.
 
 Seed data:
-- `artifact-own-A`: own-scope, two section vectors, no `commit_refs` in metadata.
-- `artifact-own-B`: own-scope, one document vector, `commit_refs=["prev123"]` in metadata.
-- `artifact-foreign`: foreign-scope, one vector, no `commit_refs`.
+- `artifact-own-A`: own-namespace, two section vectors, no `commit_refs` in metadata.
+- `artifact-own-B`: own-namespace, one document vector, `commit_refs=["prev123"]` in metadata.
+- `artifact-foreign`: foreign-namespace, one vector, no `commit_refs`.
 
 Test cases:
 
@@ -203,7 +203,7 @@ Append and deduplicate:
 - Call `link_commit(artifact_ids=["artifact-own-B"], commit_sha="prev123")` (same SHA
   already stored) → `commit_refs` remains `["prev123"]` (no duplicate).
 
-Scope gate:
+Namespace gate:
 - Call with `artifact_ids=["artifact-foreign"]` → `linked=0`, `skipped=1`.
 - Mixed list `["artifact-own-A", "artifact-foreign"]` → `linked=1`, `skipped=1`.
 

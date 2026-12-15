@@ -22,7 +22,7 @@ verified:
 ## TL;DR
 
 `reconcile_index` is an operator-triggered MCP tool that repairs inconsistencies between S3 and the
-vector index in a single pass: it replays the failure log, then scans own-scope S3 objects for
+vector index in a single pass: it replays the failure log, then scans own-namespace S3 objects for
 orphans with no vector entries, re-indexing them vectors-only. It returns a structured summary of
 reconciled and failed artifacts, so partial writes and partial deletes no longer leave orphaned
 artifacts accumulating silently or the failure log growing indefinitely.
@@ -61,7 +61,7 @@ Source: none
 ### R2 — All operations are scoped to `WRITE_PREFIX`
 
 When `reconcile_index` is called, the system scopes all operations to `WRITE_PREFIX` — it never
-touches foreign-scope objects. Artifacts from foreign scopes are not re-indexed even if the failure
+touches foreign-namespace objects. Artifacts from foreign namespaces are not re-indexed even if the failure
 log contains entries from a prior misconfigured run.
 
 Source: none
@@ -179,7 +179,7 @@ Source: none
 ## 7. Boundaries
 
 **Always:**
-- Scoped to own scope (`WRITE_PREFIX`) only — never scan or modify foreign-scope
+- Scoped to own namespace (`WRITE_PREFIX`) only — never scan or modify foreign-namespace
   prefixes.
 - Follow the `public_fn / _inner` delegation pattern from `AGENTS.md` (Phase 3
   retrospective learning): `reconcile_index` delegates to `_reconcile_index_inner`
@@ -198,7 +198,7 @@ Source: none
 - Nothing — all outcomes are defined.
 
 **Never:**
-- Do not re-index artifacts from foreign scopes even if the failure log contains entries
+- Do not re-index artifacts from foreign namespaces even if the failure log contains entries
   from a prior misconfigured run.
 - Do not skip the orphan scan when the failure log is absent — the two phases are
   independent.
@@ -250,7 +250,7 @@ Orphan scan:
 - One S3 object with matching vector entries → not re-indexed, `orphans_found` is 0.
 - One S3 object with no vector entries → re-indexed, `orphans_found` is 1, `reconciled`
   has one entry with `source: "orphan_scan"`.
-- S3 object from a foreign scope prefix (key not starting with `write_prefix + "/"`) →
+- S3 object from a foreign namespace prefix (key not starting with `write_prefix + "/"`) →
   not touched.
 
 Re-indexing mechanics (via fake):
@@ -265,9 +265,9 @@ Response structure:
   `total_reconciled`.
 - `total_reconciled` equals `len(reconciled)`.
 
-Scope gate:
-- S3 fake contains one own-scope object and one foreign-scope object → only own-scope
-  object is scanned; foreign-scope object is never touched.
+Namespace gate:
+- S3 fake contains one own-namespace object and one foreign-namespace object → only own-namespace
+  object is scanned; foreign-namespace object is never touched.
 
 Error handling:
 - Unexpected exception from `vectors.list_vectors_by_metadata` → returns

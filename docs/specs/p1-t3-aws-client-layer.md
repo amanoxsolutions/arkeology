@@ -248,7 +248,7 @@ the current full interface is `src/arkeology/clients/interfaces.py`.
 | `query_vectors` | `vector: list[float], top_k: int, filter_expr: dict[str, Any] \| None` | `list[dict[str, Any]]` | Semantic search; each result has `key`, `score`, and `metadata` |
 | `delete_vectors` | `keys: list[str]` | `None` | Delete vectors by key list |
 | `describe_index` | None | `dict[str, Any]` | Return index metadata including the `dimension` and `indexMode` fields |
-| `list_vectors_by_metadata` | `filter_expr: dict[str, Any]` | `list[str]` | Return all keys matching a metadata filter, by a whole-index scan — for whole-scope enumerations only; a path working on named artifacts reads their vectors by key (`p15-t92-numbered-vector-keys.md`) |
+| `list_vectors_by_metadata` | `filter_expr: dict[str, Any]` | `list[str]` | Return all keys matching a metadata filter, by a whole-index scan — for whole-namespace enumerations only; a path working on named artifacts reads their vectors by key (`p15-t92-numbered-vector-keys.md`) |
 
 The parameter is `filter_expr`, never the bare name `filter` — `filter` is a Python builtin and
 shadowing it was corrected in the same pass that migrated `ABC` to `Protocol`.
@@ -274,7 +274,7 @@ output dimension, which will not match the configured `BEDROCK_EMBEDDING_DIMENSI
 index dimension.
 
 `invoke_text_model(model_id: str, prompt: str) -> str`, used for Nova Lite description enrichment in
-the migration tooling, belongs to `p9-t30-write-artifacts.md` — it is not part of T3's own scope.
+the migration tooling, belongs to `p9-t30-write-artifacts.md` — it is not part of T3's own namespace.
 
 #### Concrete Implementations
 

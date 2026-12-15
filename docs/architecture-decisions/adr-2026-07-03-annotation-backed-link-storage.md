@@ -16,7 +16,7 @@ sources:
   - resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
   - resource: docs/architecture-decisions/adr-2026-05-29-tier-based-access-control.md
-    title: Tier-Based Cross-Scope Access Control Model
+    title: Tier-Based Cross-Namespace Access Control Model
     last_modified: 2026-09-25T00:00:00Z
   - resource: docs/specs/p12-t45-s3-annotation-client.md
     title: T45 — S3 Object Annotation Client Support + moto Self-Mock Extension
@@ -116,7 +116,7 @@ The `references` reverse-lookup for the delete/archive warning (D13 / FR-56) que
 metadata**, where `references` is stored as `list[str]`; it is therefore independent of the S3
 storage-type decision and is recorded here only for completeness. This ADR is about durable link
 storage; it does not re-open the tier-based access-control model (ADR-007) — every gate remains
-own-scope only.
+own-namespace only.
 
 ## Decision
 
@@ -148,7 +148,7 @@ no content mutation, and no change to `last_edited_ulid`** — but the write is 
 the durable annotation copy is written **first**, vector metadata **second**. This ordering mirrors
 `delete_artifact`'s recoverable-state reasoning: if the vector write fails, the durable side is
 already correct and a later `reconcile_index` rebuilds vectors from it and self-heals. Merge-and-
-deduplicate makes re-runs idempotent. The operation is own-scope only; foreign-scope identifiers are
+deduplicate makes re-runs idempotent. The operation is own-namespace only; foreign-namespace identifiers are
 skipped and counted, exactly as `link_commit` did. `propose_commit_links` (FR-31) is retained
 unchanged.
 

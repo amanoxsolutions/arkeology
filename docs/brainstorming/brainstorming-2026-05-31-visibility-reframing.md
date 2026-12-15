@@ -2,7 +2,7 @@
 type: Brainstorming
 id: brainstorming-2026-05-31-visibility-reframing
 title: "Visibility Reframing: `confidential` → `hidden`"
-description: Catalogues all occurrences of the misleading `confidential` visibility value across code, tests, specs, requirements.md, and brainstorming files, and makes the case for replacing it with `hidden` to accurately describe the cross-scope visibility gate rather than implying a security boundary.
+description: Catalogues all occurrences of the misleading `confidential` visibility value across code, tests, specs, requirements.md, and brainstorming files, and makes the case for replacing it with `hidden` to accurately describe the cross-namespace visibility gate rather than implying a security boundary.
 tags: []
 status: stable
 okf_version: "0.2"
@@ -19,8 +19,8 @@ verified:
 ## Description
 
 The `visibility` field uses the value `"confidential"` to mark artifacts that should not be
-accessible across scope boundaries. This is a misleading name: the MCP server enforces
-**visibility** (whether an artifact appears to other scopes), not **confidentiality** (whether
+accessible across namespace boundaries. This is a misleading name: the MCP server enforces
+**visibility** (whether an artifact appears to other namespaces), not **confidentiality** (whether
 content is truly secure from unauthorized access). True confidentiality can only be enforced at
 the AWS IAM layer. Using the word "confidential" creates a false sense of security and should be
 replaced throughout with `"hidden"` — which accurately describes what the feature does.
@@ -39,15 +39,15 @@ The current vocabulary creates a dangerous misunderstanding:
 
 | What the word implies | What the feature actually does |
 |---|---|
-| `"confidential"` → the content is secure | Artifacts with `visibility="confidential"` are not returned by cross-scope queries — but any AWS principal with S3 read access can still access them directly |
+| `"confidential"` → the content is secure | Artifacts with `visibility="confidential"` are not returned by cross-namespace queries — but any AWS principal with S3 read access can still access them directly |
 | "confidentiality gate" → security boundary | It is a **visibility gate** — a soft filter in application code, not an IAM permission boundary |
-| "confidential tier 2 documents" → protected | These artifacts are hidden from cross-scope discovery; they are NOT protected from an operator who has S3 bucket access |
+| "confidential tier 2 documents" → protected | These artifacts are hidden from cross-namespace discovery; they are NOT protected from an operator who has S3 bucket access |
 
 The correct vocabulary:
 
 | Old term | New term | Rationale |
 |---|---|---|
-| `"confidential"` (visibility value) | `"hidden"` | Describes the behaviour: the artifact is hidden from cross-scope visibility |
+| `"confidential"` (visibility value) | `"hidden"` | Describes the behaviour: the artifact is hidden from cross-namespace visibility |
 | "confidentiality gate" | "visibility gate" | The gate controls visibility, not access security |
 | "confidential artifact" | "hidden artifact" | Consistent with the value name |
 | "confidentiality" (as a concept for this feature) | "visibility control" | The feature is about controlling visibility, not security |
@@ -69,7 +69,7 @@ reintroducing the dangerous word.
 "confidentiality" (noun, docs)    →  "visibility control" or rephrase
 ```
 
-The cross-scope gate logic in code (`meta.get("visibility") != "shared"`, `visibility == "shared"`)
+The cross-namespace gate logic in code (`meta.get("visibility") != "shared"`, `visibility == "shared"`)
 is **already correct and does not need to change** — it never checked for `"confidential"` by name.
 The only functional code change is the validator in `artifact.py`.
 
@@ -88,7 +88,7 @@ These are the only changes with runtime behaviour impact:
 | `src/arkeology/artifact.py` | 193 | Error message: `"must be 'shared' or 'confidential'"` → `"must be 'shared' or 'hidden'"` |
 | `src/arkeology/tools/write.py` | 139 | Docstring: `"shared"`` or ``"confidential"` → `"shared"`` or ``"hidden"`` |
 
-No other source files have functional occurrences of `"confidential"`. All cross-scope gate
+No other source files have functional occurrences of `"confidential"`. All cross-namespace gate
 checks use `== "shared"` (not `!= "confidential"`), so they require no change.
 
 ---
@@ -119,10 +119,10 @@ If `artifact.py` accepts only `"shared"` or `"hidden"` but the tests still pass 
 |---|---|
 | Comment `# own-scope tier 2 confidential` | → `# own-scope tier 2 hidden` |
 | Fixture key `"artifacts/t2-confidential"` | → `"artifacts/t2-hidden"` |
-| Metadata value `"confidential"` (tier 2 own-scope) | → `"hidden"` |
+| Metadata value `"confidential"` (tier 2 own-namespace) | → `"hidden"` |
 | Comment `# own-scope tier 3 confidential` | → `# own-scope tier 3 hidden` |
 | Fixture key `"artifacts/t3-confidential"` | → `"artifacts/t3-hidden"` |
-| Metadata value `"confidential"` (tier 3 own-scope) | → `"hidden"` |
+| Metadata value `"confidential"` (tier 3 own-namespace) | → `"hidden"` |
 | Comment `# foreign-scope tier 3 confidential` | → `# foreign-scope tier 3 hidden` |
 | Fixture key `"other-team/t3-foreign-confidential"` | → `"other-team/t3-foreign-hidden"` |
 | Metadata value `"confidential"` (tier 3 foreign) | → `"hidden"` |
@@ -152,7 +152,7 @@ If `artifact.py` accepts only `"shared"` or `"hidden"` but the tests still pass 
 | Comment `# own-scope tier 2 confidential` | → `# own-scope tier 2 hidden` |
 | Fixture key `f"{write_prefix}/t2-confidential-review#summary"` | → `f"{write_prefix}/t2-hidden-review#summary"` |
 | Vector metadata `artifact_id` `f"{write_prefix}/t2-confidential-review"` | → `f"{write_prefix}/t2-hidden-review"` |
-| Vector metadata `visibility` `"confidential"` (own-scope) | → `"hidden"` |
+| Vector metadata `visibility` `"confidential"` (own-namespace) | → `"hidden"` |
 | Comment `# foreign-scope tier 3 confidential — SHOULD NOT appear` | → `# foreign-scope tier 3 hidden — SHOULD NOT appear` |
 | Fixture key `"other-team/t3-foreign-confidential-adr"` | → `"other-team/t3-foreign-hidden-adr"` |
 | Vector metadata `artifact_id` (foreign) | → `"other-team/t3-foreign-hidden-adr"` |
@@ -200,8 +200,8 @@ boundary rules — no executable code. These are editorial changes.
 |---|---|
 | Story 2 AC, line 50 | `"tier 3 confidential artifact in a subscribed foreign scope"` → `"tier 3 hidden artifact..."` |
 | Test seeding line 164 | `"shared + confidential visibility"` → `"shared + hidden visibility"` |
-| Cross-scope gate test line 183 | `"Tier 3 confidential foreign-scope artifact: absent from results"` → `"Tier 3 hidden..."` |
-| Own-scope gate test line 184 | `"Own-scope tier 2 confidential artifact: present in results"` → `"Own-scope tier 2 hidden..."` |
+| Cross-namespace gate test line 183 | `"Tier 3 confidential foreign-scope artifact: absent from results"` → `"Tier 3 hidden..."` |
+| Own-namespace gate test line 184 | `"Own-scope tier 2 confidential artifact: present in results"` → `"Own-scope tier 2 hidden..."` |
 
 **`docs/specs/p2-t9-read-artifact.md`**
 
@@ -221,7 +221,7 @@ boundary rules — no executable code. These are editorial changes.
 |---|---|
 | Story 3 AC line 60 | `"tier 3 confidential artifact in a foreign scope"` → `"tier 3 hidden artifact..."` |
 | Test seeding line 135 | `"foreign-scope active tier 3 confidential"` → `"hidden"` |
-| Cross-scope gate line 161 | `"Foreign-scope tier 3 confidential → excluded"` → `"Foreign-scope tier 3 hidden → excluded"` |
+| Cross-namespace gate line 161 | `"Foreign-scope tier 3 confidential → excluded"` → `"Foreign-scope tier 3 hidden → excluded"` |
 
 **`docs/specs/p3-t12-delete-artifact.md`**
 
@@ -233,7 +233,7 @@ boundary rules — no executable code. These are editorial changes.
 
 | Location | Change |
 |---|---|
-| Cross-scope gate line 152 | `"Foreign-scope tier 3 confidential → excluded"` → `"Foreign-scope tier 3 hidden → excluded"` |
+| Cross-namespace gate line 152 | `"Foreign-scope tier 3 confidential → excluded"` → `"Foreign-scope tier 3 hidden → excluded"` |
 
 ---
 
@@ -243,7 +243,7 @@ boundary rules — no executable code. These are editorial changes.
 |---|---|---|
 | `docs/planning-artifacts/requirements.md` | FR-01 | `"visibility (shared or confidential)"` → `"visibility (shared or hidden)"` |
 
-All other occurrences of `"shared"` (in cross-scope gate descriptions, AC-06, AC-07, etc.)
+All other occurrences of `"shared"` (in cross-namespace gate descriptions, AC-06, AC-07, etc.)
 are already correct and do not mention `"confidential"`.
 
 ---
@@ -276,11 +276,11 @@ Category C README fix. One commit, all tests green after.
 
 #### 2 — No existing stored data needs migration
 
-All cross-scope gate checks in the server (`read.py`, `search.py`, `list.py`, `synthesise.py`)
+All cross-namespace gate checks in the server (`read.py`, `search.py`, `list.py`, `synthesise.py`)
 check `visibility == "shared"`. They never check for `"confidential"` by name. This means:
 
 - Existing stored artifacts with `visibility="confidential"` will continue to behave correctly
-  (they will not appear in cross-scope results, exactly as before).
+  (they will not appear in cross-namespace results, exactly as before).
 - No S3 data migration script is needed.
 - The only user-facing change: agents that pass `visibility="confidential"` to `write_artifact`
   will receive a validation error after the code change. They must switch to `"hidden"`.

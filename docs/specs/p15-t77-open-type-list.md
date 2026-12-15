@@ -20,7 +20,7 @@ sources:
     title: Plan Arkeology
     last_modified: 2026-10-07T13:29:34Z
   - resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
-    title: Open Knowledge Format — Specification
+    title: "Open Knowledge Format — Specification v0.2 (repository GoogleCloudPlatform/open-knowledge-format, deprecated; OKF is now at open-knowledge-format/open-knowledge-format)"
 generated:
   by: "axians-architect/claude-opus-5.5"
   at: 2026-10-13T13:04:34Z
@@ -188,7 +188,7 @@ stored `type` is matched exactly against `Synthesis` and nothing else.
 
 **Example**
 
-- Given an own-scope artifact typed `Synthesis`, then `check_synthesis_freshness` audits it,
+- Given an own-namespace artifact typed `Synthesis`, then `check_synthesis_freshness` audits it,
   `purge_archived` may cascade it, and `delete_artifact`/`archive_artifact` name it as a referrer.
 - Given an artifact still typed legacy `synthesis`, then none of the three treats it as a
   synthesis.
@@ -205,7 +205,7 @@ Source: brainstorming-2026-09-17-okf-v02-adoption D37
 
 ### R9 — The reconcile orphan scan treats any object with a non-empty `type` as an artifact
 
-When the reconcile orphan scan classifies an own-scope object, any object whose S3 object
+When the reconcile orphan scan classifies an own-namespace object, any object whose S3 object
 metadata carries a non-empty `type` is treated as an artifact, and one whose `type` is missing or
 empty is skipped and reported.
 

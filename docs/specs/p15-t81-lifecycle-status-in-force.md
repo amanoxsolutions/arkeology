@@ -318,7 +318,7 @@ the parameter descriptions and the schema resource.
 
 **Example**
 
-- Given own-scope artifacts A (`deprecated`), B (`draft`), C (archived) and D (no lifecycle status
+- Given own-namespace artifacts A (`deprecated`), B (`draft`), C (archived) and D (no lifecycle status
   key), when the caller searches or lists with default parameters, then B and D are returned, and A
   and C are excluded (AC-69). Synthesis preparation returns the same set.
 - Given the same store, when the caller passes `archived="all"` and `status="all"`, then A, B, C and
@@ -349,12 +349,12 @@ of 100 per query) and about 90 bytes of filter JSON. That fits inside the headro
 
 Source: FR-04, FR-67; brainstorming-2026-09-17-okf-v02-adoption D23–D25; status-all sentinel ADR `## Revision — 2026-09-25`
 
-### R12 — Each view clause is its own conjunct beside the unmodified scope filter, and no view input widens what the gate admits
+### R12 — Each view clause is its own conjunct beside the unmodified namespace filter, and no view input widens what the gate admits
 
 **Composition.** The final filter is
 `{"$and": [user filters…, commit_refs clauses (list only), archived clause?, lifecycle clause?, build_scope_filter(…), artifact_id $nin? (search loop only)]}`,
 and it is unwrapped when only one clause remains, as today. Each view clause is its own conjunct.
-The scope filter is passed through unmodified and is never wrapped, merged or replaced, and `"all"`
+The namespace filter is passed through unmodified and is never wrapped, merged or replaced, and `"all"`
 removes only its own clause. `is_cross_scope_readable` still runs on every candidate. No view input
 ever widens what the gate admits.
 
@@ -395,7 +395,7 @@ Source: FR-09; adr-2026-09-14-malformed-persisted-data-policy D2–D4 and `## Re
 When a candidate's vector `status` is present but is not exactly one of the three strings, the
 system must skip it and count it under `skipped_malformed_count`, under every view. When the
 `status` `read_artifact` reads from S3 object metadata is present but invalid, the system must
-return `corrupt_metadata` naming `status`. The raw value is echoed only to an own-scope reader. The
+return `corrupt_metadata` naming `status`. The raw value is echoed only to an own-namespace reader. The
 gate still runs first.
 
 **Why:** Malformed values follow the malformed-data policy by the shape of the call. A present but
@@ -426,7 +426,7 @@ view.
 
 **Example**
 
-- Given a deprecated own-scope artifact, when a host reads `arkeology://artifacts`, then it is not
+- Given a deprecated own-namespace artifact, when a host reads `arkeology://artifacts`, then it is not
   listed, and draft and status-less artifacts are listed (AC-52, FR-46).
 
 Source: FR-18, FR-46, FR-48
@@ -588,7 +588,7 @@ Source: none attached — stated in this spec
 | `src/arkeology/tools/write_artifacts.py` | Modify | Forward the descriptor's `status`. Remove T76's descriptor rejection |
 | `src/arkeology/tools/_search_helper.py` | Modify | Add the view-clause helper (raising `InvalidFilterValueError`, which every caller already maps to `validation_error`). `build_artifact_summary` adds `status` and returns `None` for a malformed one. `run_search_loop` takes a list of view clauses in place of its single status/archived clause argument |
 | `src/arkeology/tools/list.py`, `search.py`, `synthesise.py` | Modify | Add `status` and `exclude_drafts`; synthesise also gains `archived`. All go through the helper |
-| `src/arkeology/tools/read.py` | Modify | Return `status`. Return `corrupt_metadata` when it is invalid, echoing the raw value only to an own-scope reader |
+| `src/arkeology/tools/read.py` | Modify | Return `status`. Return `corrupt_metadata` when it is invalid, echoing the raw value only to an own-namespace reader |
 | `src/arkeology/tools/reconcile.py` | Modify | `_reindex_artifact` carries `status` strictly from S3 |
 | `src/arkeology/resources.py` | Modify | Schema row, enum-summary line and the in-force line |
 | `src/arkeology/server.py` | Modify | Signatures and docstrings for the five tools. Delete T76's `status` rows |
@@ -614,7 +614,7 @@ Amend these before writing tests (plan.md `## Phase 15`, the TDD rule):
   the index's documented limits stays accurate.
 - **`modules/arkeology.tools.list.md`, `arkeology.tools.search.md`** — Add `status: str | None = None`
   and `exclude_drafts: bool = False`. Invariants: the in-force default, the exact lifecycle clauses,
-  `"all"` checked first, the missing key admitted through `$exists`, composition beside the scope
+  `"all"` checked first, the missing key admitted through `$exists`, composition beside the namespace
   filter, and no consultation of `supersedes`. Errors: `validation_error` for an unrecognised value
   (naming `archived`) and for `draft` combined with `exclude_drafts`. Entries carry `status`, and an
   invalid `status` joins the malformed-skip causes.
@@ -698,7 +698,7 @@ them once step 1 lands.
   - Entries carry `status` (a string or `null`).
   - `"active"` returns `validation_error` naming `archived`, and no vector or embed call is made.
 - Read: `status` is returned, and is `null` when absent. `"Deprecated"` returns `corrupt_metadata`
-  naming `status`, and the raw value appears only in the own-scope message.
+  naming `status`, and the raw value appears only in the own-namespace message.
 - Reconcile: a valid S3 `status` is rebuilt into the vectors. An absent one leaves no key. An
   invalid one lands in `failed` naming `status`, and no vectors are written.
 - Resources: `arkeology://artifacts` omits a deprecated artifact and lists draft and status-less ones

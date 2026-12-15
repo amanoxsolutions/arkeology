@@ -2,7 +2,7 @@
 type: Spec
 id: p15-t82-lifecycle-change
 title: T82 — Change Lifecycle status Without Re-Embedding
-description: Adds set_artifact_status, a small own-scope tool that sets, changes or clears an artifact's OKF lifecycle status by reusing archive_artifact's in-place re-PUT cycle, now moved into one shared module. The tool carries content, every other metadata key, every stored annotation and every embedding forward unchanged, so it makes no embedding call and never moves revised, last_edited_ulid or the revision history. The shared cycle carries the whole annotation set annotations.py defines, so T83's verified annotation survives archive and lifecycle changes without either tool changing.
+description: Adds set_artifact_status, a small own-namespace tool that sets, changes or clears an artifact's OKF lifecycle status by reusing archive_artifact's in-place re-PUT cycle, now moved into one shared module. The tool carries content, every other metadata key, every stored annotation and every embedding forward unchanged, so it makes no embedding call and never moves revised, last_edited_ulid or the revision history. The shared cycle carries the whole annotation set annotations.py defines, so T83's verified annotation survives archive and lifecycle changes without either tool changing.
 tags: []
 status: stable
 okf_version: "0.2"
@@ -116,7 +116,7 @@ verified:
 
 ## TL;DR
 
-A new own-scope tool, `set_artifact_status`, sets, changes or clears an artifact's OKF lifecycle
+A new own-namespace tool, `set_artifact_status`, sets, changes or clears an artifact's OKF lifecycle
 `status` without a content write. It reuses `archive_artifact`'s in-place re-PUT cycle, which this
 task moves into one shared module, so it makes no embedding call and leaves content, `revised`,
 `last_edited_ulid`, the link fields and the revision history untouched (FR-68, AC-71). The cycle
@@ -136,7 +136,7 @@ annotations forward, then a vector-metadata update, as `archive_artifact` alread
 annotations only.
 
 All five of this spec's user stories are P1: deprecate without re-embedding (R7, R8), provenance is
-not moved (R8), change back or clear (R1, R6, R7), foreign scope and bad input are refused (R2, R3),
+not moved (R8), change back or clear (R1, R6, R7), foreign namespace and bad input are refused (R2, R3),
 and every annotation survives, including ones added later (R10).
 
 ## 2. Rules — The tool and its input
@@ -144,7 +144,7 @@ and every annotation survives, including ones added later (R10).
 ### R1 — `set_artifact_status` is its own tool, and sets, changes or clears the lifecycle status
 
 THE SYSTEM SHALL provide `set_artifact_status`, its own tool, not a generalised `archive_artifact`.
-It takes `artifact_id`, the full own-scope key, and `status`. Both are required. `status` is
+It takes `artifact_id`, the full own-namespace key, and `status`. Both are required. `status` is
 `draft`, `stable`, `deprecated`, or null, where null removes the lifecycle status. Clearing is
 allowed, as an explicit null on the required parameter.
 
@@ -170,14 +170,14 @@ Source: FR-14, FR-68; ADR-017 `### 2. Lifecycle`, `### 8. Tool surface`; brainst
 advertised as required. Omitting the argument is rejected before dispatch, and an explicit `null`
 reaches the tool as `None`.
 
-### R2 — A foreign-scope `artifact_id` is refused with `access_denied` before any storage call
+### R2 — A foreign-namespace `artifact_id` is refused with `access_denied` before any storage call
 
-WHEN `artifact_id` is not in the own scope THE SYSTEM SHALL return `access_denied` before any
+WHEN `artifact_id` is not in the own namespace THE SYSTEM SHALL return `access_denied` before any
 storage call. The check is `is_own_scope`, that is `startswith(write_prefix + "/")`.
 
 **Example**
 
-- Given a foreign-scope artifact, when the caller sets its status, then `access_denied` is returned
+- Given a foreign-namespace artifact, when the caller sets its status, then `access_denied` is returned
   before any read (FR-68).
 
 Source: FR-14, FR-68; ADR-017 `### 2. Lifecycle`, `### 8. Tool surface`
@@ -246,7 +246,7 @@ stored embedding and stored metadata, with `status` set or removed the same way.
 
 **Example**
 
-- Given an own-scope artifact with link fields and a two-entry revision history, when a caller sets
+- Given an own-namespace artifact with link fields and a two-entry revision history, when a caller sets
   its `status` to `deprecated`, then no embedding call is made. Its content bytes, `generated`,
   `revised`, `last_edited_ulid`, `archived`, link fields, revision history and every vector's
   embedding are unchanged, and S3 and every vector report `status: deprecated` (AC-71).
@@ -394,7 +394,7 @@ Source: none
 
 **Always:**
 - Keep one re-PUT cycle, shared by `archive_artifact` and `set_artifact_status`, and fix it there.
-- Check scope with `is_own_scope` before any storage call.
+- Check namespace with `is_own_scope` before any storage call.
 - Log only through `logging`.
 
 **Ask First:**
@@ -418,7 +418,7 @@ Source: none
 | File | Action | Notes |
 |------|--------|-------|
 | `src/arkeology/tools/_reput.py` | Create | The cycle moved out of `archive.py`: the compare-and-swap loop of `_archive_artifact_inner` (read-forward, content fetch, conditional re-PUT, restore, vector re-put) and `_record_partial_archive_failure`, generalised. It takes the object-metadata edit, the vector-metadata edit and the step-name prefix (`archive` / `lifecycle`) |
-| `src/arkeology/tools/archive.py` | Modify | Keeps the scope check, idempotency check, referrer check and response, and calls the cycle. Docstrings point to `_reput.py` |
+| `src/arkeology/tools/archive.py` | Modify | Keeps the namespace check, idempotency check, referrer check and response, and calls the cycle. Docstrings point to `_reput.py` |
 | `src/arkeology/tools/lifecycle.py` | Create | `set_artifact_status` and `_set_artifact_status_inner` |
 | `src/arkeology/annotations.py` | Modify | The carried set and three operations over it: read all, merge across attempts by each annotation's rule, restore all. *Uncertain:* T80 and T84 may already have gathered these. If so, only make the cycle use them |
 | `src/arkeology/failure_log.py` | Modify | *Uncertain:* if `build_failure_entry` still takes one keyword per annotation, let it take the carried set keyed by annotation name |
@@ -480,8 +480,8 @@ Amend these before writing tests (plan.md `## Phase 15`, the TDD rule):
      vector say `deprecated`.
    - Every transition between the three values, and a clear to null that removes the key from both
      stores (R7's examples).
-   - Foreign scope gives `access_denied` with a `head_object` spy not called, including the prefix
-     collision of scope `team-a` against `team-abc/…` (FR-68).
+   - Foreign namespace gives `access_denied` with a `head_object` spy not called, including the prefix
+     collision of namespace `team-a` against `team-abc/…` (FR-68).
    - These values give `validation_error` naming `archive_artifact`, with nothing read: `active`,
      `inactive`, `""`, `Stable`, `all`.
    - `not_found`.

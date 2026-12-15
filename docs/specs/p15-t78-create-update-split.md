@@ -138,7 +138,7 @@ Source: FR-01, FR-08, FR-13, FR-15, FR-25, C-05, brainstorming-2026-09-17-okf-v0
 
 ## 3. Rules — Update: addressing and existence
 
-### R4 — An update of a foreign-scope id returns `access_denied` before any read
+### R4 — An update of a foreign-namespace id returns `access_denied` before any read
 
 When `update_artifact` receives an `artifact_id` that does not start with `write_prefix + "/"`,
 it returns `access_denied` before any read, as `archive_artifact` and `delete_artifact` do.
@@ -401,7 +401,7 @@ Source: None
 ## 9. Boundaries
 
 **Always:**
-- Use `is_own_scope` (`startswith(scope + "/")`) for the update scope check.
+- Use `is_own_scope` (`startswith(scope + "/")`) for the update namespace check.
 - Follow the `public / _inner` pattern wrapped in `try/except Exception`, and log to stderr only.
 - Keep update's object write and annotation write inside one bounded CAS cycle, with the same
   durability-keyed choice between `conflict` and `partial_write`, and the same failure-log entries
@@ -515,7 +515,7 @@ which runs after the conditional check, so it composes unchanged.
   - An update by id replaces content and cleans orphans, leaving one object (AC-04, AC-05).
   - Updating a missing id returns `not_found`, no object, no vectors (AC-82).
   - A case-variant id returns `not_found`.
-  - A foreign-scope id returns `access_denied`, and the `head_object` spy is not called.
+  - A foreign-namespace id returns `access_denied`, and the `head_object` spy is not called.
   - A retitle keeps the id, a read returns the new title, and one object exists (AC-83).
   - A delete between `head_object` and `put_object` (inject via `side_effect` that deletes first)
     returns `not_found` and no object exists afterwards.

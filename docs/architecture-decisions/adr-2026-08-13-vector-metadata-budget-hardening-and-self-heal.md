@@ -94,7 +94,7 @@ split-representation decision reached in a follow-up brainstorming session
 ([brainstorming-2026-08-13-artifact-metadata-budget-overflow.md](../brainstorming/brainstorming-2026-08-13-artifact-metadata-budget-overflow.md));
 see "D2 — Final Decision" below. This document still does not modify any code, test, or existing
 spec/ADR file itself — the real-AWS calibration test that closed OQ2 was a separate, deliberately
-sequenced-ahead task, not part of this document's own scope. D1-D4 are authorized for the Developer to
+sequenced-ahead task, not part of this document's own namespace. D1-D4 are authorized for the Developer to
 implement.
 
 ## Context
@@ -291,7 +291,7 @@ permanent-un-retryable state the incident left behind.
 | Option | Pros | Cons |
 |--------|------|------|
 | **Chosen** — per-skip-candidate existence check (`vectors.list_vectors_by_metadata`), remediate via existing `reconcile_index` | Small diff; reuses `reconcile_index`'s existing re-embed logic instead of duplicating it; resolves the T56 rewrite-parity gap by construction | One extra query per already-existing skip candidate |
-| Bulk pre-scan (list all vectors under scope once, diff against S3 keys once) | Fewer total AWS calls for large, mostly-already-migrated batches | More complex; only worth it if the per-candidate query becomes a measured bottleneck — noted for the Developer to revisit if needed |
+| Bulk pre-scan (list all vectors under namespace once, diff against S3 keys once) | Fewer total AWS calls for large, mostly-already-migrated batches | More complex; only worth it if the per-candidate query becomes a measured bottleneck — noted for the Developer to revisit if needed |
 | Teach `migrate_artifacts` to re-index inline | No dependency on a separate tool call | Duplicates `reconcile_index`'s `_reindex_artifact` logic — two re-index code paths to keep in sync |
 
 ### D4 — Reconcile give-up threshold

@@ -2,7 +2,7 @@
 type: Spec
 id: p3-t10-list-artifacts
 title: T10 — List Artifacts Tool
-description: Feature spec for the list_artifacts MCP tool that provides metadata-only browsing of the artifact store with filter-driven retrieval and cross-scope gate enforcement.
+description: Feature spec for the list_artifacts MCP tool that provides metadata-only browsing of the artifact store with filter-driven retrieval and cross-namespace gate enforcement.
 tags: []
 status: stable
 okf_version: "0.2"
@@ -33,7 +33,7 @@ verified:
 `list_artifacts` gives agents a metadata-only, filter-driven view across the artifact store, with no
 semantic ranking, for browsing what exists when they do not yet know what to ask for. It returns one
 record per artifact from vector metadata alone, defaults to active artifacts, and applies the same
-cross-scope gate as search and read: own-scope artifacts unrestricted, foreign-scope artifacts limited
+cross-namespace gate as search and read: own-namespace artifacts unrestricted, foreign-namespace artifacts limited
 to tier 3 shared. An artifact's link fields, `commit_refs` and `references`, come only when the caller
 asks for them, because they are the one part of an entry that costs a read per artifact.
 
@@ -44,10 +44,10 @@ task or doing housekeeping, the agent may need to browse what exists — all art
 everything tagged with a feature, all archived docs from last month. An agent starting a session wants
 to see everything stored for the current project before deciding where to focus; an agent reviewing
 the authentication module wants only code reviews tagged with `auth`; a microservices team that
-subscribes to the platform scope should see platform ADRs in their listing. The list tool provides a
+subscribes to the platform namespace should see platform ADRs in their listing. The list tool provides a
 metadata-only view across the artifact store with filter-driven retrieval and no semantic ranking. It
-applies the same cross-scope gate as search and read: own-scope artifacts are unrestricted;
-foreign-scope artifacts are limited to tier 3 shared.
+applies the same cross-namespace gate as search and read: own-namespace artifacts are unrestricted;
+foreign-namespace artifacts are limited to tier 3 shared.
 
 All four stories this spec covers are priority P1.
 
@@ -98,8 +98,8 @@ Source: none
 ### R4 — `status="all"` is the one all-inclusive sentinel
 
 When `list_artifacts` is called with `status="all"`, the value is recognised as an explicit
-all-inclusive sentinel: the status clause is omitted entirely, so both active and inactive own-scope
-(and eligible foreign-scope) artifacts are returned. Any other literal value (including the default
+all-inclusive sentinel: the status clause is omitted entirely, so both active and inactive own-namespace
+(and eligible foreign-namespace) artifacts are returned. Any other literal value (including the default
 `"active"`) still filters normally; `"all"` is the only recognised sentinel.
 
 Rationale: it closes a bug in `arkeology_studio`'s browser UI, where the "All" status filter option
@@ -118,32 +118,32 @@ convention, and its obligation on any future tool exposing `status`, is recorded
 
 Source: docs/architecture-decisions/adr-2026-08-12-status-all-sentinel-convention.md
 
-## 3. Rules — Cross-scope gate
+## 3. Rules — Cross-namespace gate
 
-### R6 — Foreign-scope artifacts are listed only when tier 3 and shared
+### R6 — Foreign-namespace artifacts are listed only when tier 3 and shared
 
-When cross-scope results are assembled, the system includes foreign-scope artifacts only if `tier=3`
-AND `visibility="shared"`; own-scope artifacts are never gated. The cross-scope gate uses the same
+When cross-namespace results are assembled, the system includes foreign-namespace artifacts only if `tier=3`
+AND `visibility="shared"`; own-namespace artifacts are never gated. The cross-namespace gate uses the same
 `startswith(scope + "/")` logic as read and search.
 
 **Example**
 
-- Given a tier 3 shared artifact in a foreign scope, when `list_artifacts` is called without scope
+- Given a tier 3 shared artifact in a foreign namespace, when `list_artifacts` is called without namespace
   filters, then the artifact appears in the response.
-- Given a tier 2 artifact in a foreign scope, when `list_artifacts` is called, then the artifact is
+- Given a tier 2 artifact in a foreign namespace, when `list_artifacts` is called, then the artifact is
   excluded from results.
-- Given a tier 3 hidden artifact in a foreign scope, when `list_artifacts` is called, then the artifact
+- Given a tier 3 hidden artifact in a foreign namespace, when `list_artifacts` is called, then the artifact
   is excluded from results.
 
 Source: none
 
-### R7 — A foreign-scope entry's `references` drop what the reader could not read
+### R7 — A foreign-namespace entry's `references` drop what the reader could not read
 
 When link fields are requested (R11), each `list_artifacts` entry carries the `references` field, and
-a foreign-scope entry's `references` list drops any entry the requesting reader could not independently read (i.e. not itself tier 3 shared) —
+a foreign-namespace entry's `references` list drops any entry the requesting reader could not independently read (i.e. not itself tier 3 shared) —
 batched into a single additional query across the whole result page rather than one lookup per
-artifact per reference, to avoid an N×M cost. Own-scope entries are never filtered. Full semantics:
-`docs/specs/p12-t46-references-field.md`'s forward-pointer note; rationale: ADR-012's "Cross-scope
+artifact per reference, to avoid an N×M cost. Own-namespace entries are never filtered. Full semantics:
+`docs/specs/p12-t46-references-field.md`'s forward-pointer note; rationale: ADR-012's "Cross-namespace
 reference visibility" section.
 
 Source: p12-t46, ADR-012
@@ -188,7 +188,7 @@ the meaning of an absent key — "not fetched", never "none" — is what a calle
 
 **Example**
 
-- Given an own-scope artifact written with `commit_refs=["abc1234"]` and
+- Given an own-namespace artifact written with `commit_refs=["abc1234"]` and
   `references=["team-a/payments/adr-use-postgres-abc12345.md"]`, when `list_artifacts` is called
   with no arguments, then its entry has neither a `commit_refs` nor a `references` key, and no
   annotation is read for any artifact on the page. When it is called with `include_links=True`,
@@ -267,13 +267,13 @@ tests pass.
 
 **`test_tools_list.py` — unit tests (FakeVectorsClient, no S3 or Bedrock calls):**
 
-Seed the fake vector index with vectors covering: own-scope active tier 2, own-scope active tier 3
-shared, own-scope inactive tier 2, own-scope active tier 2 with type `code_review` and feature tag
-`auth`, foreign-scope active tier 3 shared, foreign-scope active tier 2, foreign-scope active tier 3
+Seed the fake vector index with vectors covering: own-namespace active tier 2, own-namespace active tier 3
+shared, own-namespace inactive tier 2, own-namespace active tier 2 with type `code_review` and feature tag
+`auth`, foreign-namespace active tier 3 shared, foreign-namespace active tier 2, foreign-namespace active tier 3
 hidden. Each artifact has multiple section vectors to verify deduplication.
 
 Default behaviour:
-- No filters → only own-scope and foreign-scope tier 3 shared active artifacts returned.
+- No filters → only own-namespace and foreign-namespace tier 3 shared active artifacts returned.
 - `status` defaults to `"active"` → inactive artifacts absent from results.
 - `status="inactive"` override → only inactive artifacts returned.
 
@@ -292,10 +292,10 @@ Deduplication:
   tags, author_role, description. No `content` field.
 - `tags` in response is a list, not a comma-separated string.
 
-Cross-scope gate:
-- Foreign-scope tier 3 shared → included.
-- Foreign-scope tier 2 → excluded.
-- Foreign-scope tier 3 hidden → excluded.
+Cross-namespace gate:
+- Foreign-namespace tier 3 shared → included.
+- Foreign-namespace tier 2 → excluded.
+- Foreign-namespace tier 3 hidden → excluded.
 
 Credential failure:
 - `list_vectors_by_metadata` raises `CredentialError` → structured error response.
@@ -306,7 +306,7 @@ Credential failure:
 1. `tests/unit/test_tools_list.py` → `src/arkeology/tools/list.py`:
    - No `include_links` → no entry has `commit_refs` or `references`; a spy on the S3 client's
      annotation read records zero calls; no reference-readability query is issued.
-   - `include_links=True` → every entry carries both, `[]` for an artifact with none; foreign-scope
+   - `include_links=True` → every entry carries both, `[]` for an artifact with none; foreign-namespace
      `references` filtered as R7.
    - `include_links=True` and one annotation read raising `AnnotationUnavailableError` →
      `annotation_unavailable`; the same page without `include_links` lists every artifact.

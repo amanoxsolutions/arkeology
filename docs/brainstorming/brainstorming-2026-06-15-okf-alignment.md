@@ -17,7 +17,7 @@ sources:
     title: Section-Level Embedding at H2 Boundaries
     last_modified: 2026-07-05T00:00:00Z
   - resource: docs/architecture-decisions/adr-2026-05-29-tier-based-access-control.md
-    title: Tier-Based Cross-Scope Access Control Model
+    title: Tier-Based Cross-Namespace Access Control Model
     last_modified: 2026-09-25T00:00:00Z
   - resource: src/arkeology/artifact.py
 generated:
@@ -94,7 +94,7 @@ threat, an opportunity, or both — and how far, if at all, should Arkeology lea
 | Arkeology artifacts are markdown `content` + structured metadata (`type`, `team`, `project`, `tier`, `date`, `status`, `title`, `description`, `visibility`, `feature_tags`, `author_role`, `source_artifacts`, `commit_refs`) | `artifact.py` |
 | 14 fixed artifact types; `ARTIFACT_TYPES` is the single source of truth | `artifact.py` / AGENTS.md |
 | Content lives in S3; embeddings + metadata in S3 Vectors; embeddings via Bedrock Titan v2 | AGENTS.md |
-| Tier + visibility cross-scope gate is a **soft** server-side control; IAM is the hard boundary | tier-based-access-control ADR |
+| Tier + visibility cross-namespace gate is a **soft** server-side control; IAM is the hard boundary | tier-based-access-control ADR |
 | Deterministic, non-random artifact IDs (tier-2 date-anchored, tier-3 date-independent) | AGENTS.md |
 | S3-object metadata (comma-joined strings) and vector metadata (`list[str]`) encode tags differently **on purpose**; schema migrations are costly | AGENTS.md |
 | Project "owns no infra" — deployment-agnostic stance | AGENTS.md |
@@ -138,7 +138,7 @@ thesis. Treat Google's free bundle (Knowledge Catalog + enrichment agent + visua
 signal and name Arkeology's differentiated lane.
 
 **E. Governance / risk.** Export flattens access control — a bundle is ungoverned once it leaves;
-`hidden`/cross-scope artifacts must be excluded or partitioned at export; v0.1 churn risk argues for
+`hidden`/cross-namespace artifacts must be excluded or partitioned at export; v0.1 churn risk argues for
 adapters over native rewrite; ID↔path mapping must be stable and reversible.
 
 ### Clusters
@@ -255,8 +255,8 @@ reframes D2 (see below).
   write-at-session-time). Assert the moat now on first-principles grounds; the supporting benchmark is
   backlog, not a blocker (OQ1).
 
-- **D4 — Governance-preserving export.** Any export must reuse the scope/tier/visibility gate at export
-  time, exclude or partition `hidden`/cross-scope artifacts, and stamp the bundle as ungoverned
+- **D4 — Governance-preserving export.** Any export must reuse the namespace/tier/visibility gate at export
+  time, exclude or partition `hidden`/cross-namespace artifacts, and stamp the bundle as ungoverned
   downstream. *Status: committed as part of D1/D6; actionable once export is built. Backlog B-2.*
 
 ### Open Questions

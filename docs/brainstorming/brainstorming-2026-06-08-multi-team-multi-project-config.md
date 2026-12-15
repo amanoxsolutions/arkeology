@@ -30,11 +30,11 @@ verified:
 
 ## Description
 
-The current design binds an Arkeology server instance to a single write scope
+The current design binds an Arkeology server instance to a single write namespace
 (`WRITE_PREFIX = "team/project"`) and a single backend (`ARTIFACT_BUCKET`,
 `VECTORS_BUCKET`, `VECTORS_INDEX`) at startup. An operator who works across
 multiple teams and projects must either restart the server, juggle multiple
-server instances, or accept that all writes go to the same scope. This session
+server instances, or accept that all writes go to the same namespace. This session
 explores solutions from lightweight (better docs) to structural (named profiles,
 proxy layer).
 
@@ -106,7 +106,7 @@ and `VECTORS_INDEX` (true multi-backend isolation) makes the problem even harder
 mandatory explicit parameters* on every `write_artifact` call. The `WRITE_PREFIX`
 serves as a server-side enforcement gate, not as the source of the team/project
 values themselves. This creates a structural redundancy that is the root of the
-flaw: the agent already knows and passes the correct scope; the server just
+flaw: the agent already knows and passes the correct namespace; the server just
 refuses to write anywhere that is not the hard-coded prefix.
 
 **On the AWS MCP Server approach**: AWS solved a related problem (per-call AWS
@@ -152,7 +152,7 @@ one Arkeology sub-process per profile (each with its own env). Agent passes
 `mcp-proxy-for-aws`, but for Arkeology.
 
 **G. No server constraint — agent prompt is the only gate**
-Treat Arkeology as a dumb S3 gateway. Remove all prefix enforcement. Scope
+Treat Arkeology as a dumb S3 gateway. Remove all prefix enforcement. Namespace
 correctness is entirely the agent's responsibility (enforced by AGENTS.md).
 
 **H. Allowed-teams / allowed-projects fields as the enforcement unit**
@@ -184,15 +184,15 @@ on agent compliance. Option J requires zero code changes.
 **Cluster 3 — "Server knows multiple contexts" (B, D, H, I)**
 The server is configured with a set of valid contexts / profiles / allowed
 teams+projects. Agent selects one per call. Server enforces the allowlist.
-One server instance, multiple logical scopes. Most powerful, most complex.
+One server instance, multiple logical namespaces. Most powerful, most complex.
 
 **Cluster 4 — "Multiple server instances" (E, F)**
-One server per scope. Routing by the MCP client (E) or a proxy (F). Server
+One server per namespace. Routing by the MCP client (E) or a proxy (F). Server
 code unchanged. Clean separation; multiplies processes.
 
 ### Selected Directions
 
-#### Direction 1 — Per-call scope derived from team/project + WRITE_PREFIXES allowlist
+#### Direction 1 — Per-call namespace derived from team/project + WRITE_PREFIXES allowlist
 *Best of Clusters 1 and 3.*
 
 Drop `WRITE_PREFIX` as a single value. Introduce `WRITE_PREFIXES` (comma-separated
@@ -211,10 +211,10 @@ as-is.
 
 **Risks / challenges:**
 - Agent hallucination: a valid but wrong `team`/`project` combination passes
-  the allowlist check and lands in the wrong scope. Allowlists only block
+  the allowlist check and lands in the wrong namespace. Allowlists only block
   out-of-scope writes, not wrong-but-permitted writes.
 - `WRITE_PREFIXES` with many entries can become its own maintenance burden.
-- Does not address multi-backend isolation (same bucket/index for all scopes).
+- Does not address multi-backend isolation (same bucket/index for all namespaces).
 - Backward compatibility: operators currently set `WRITE_PREFIX`; migration path
   needed.
 

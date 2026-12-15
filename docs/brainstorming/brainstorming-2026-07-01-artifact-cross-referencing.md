@@ -23,7 +23,7 @@ sources:
   - resource: src/arkeology/tools/delete.py
   - resource: src/arkeology/resources.py
   - resource: docs/architecture-decisions/adr-2026-05-29-tier-based-access-control.md
-    title: Tier-Based Cross-Scope Access Control Model
+    title: Tier-Based Cross-Namespace Access Control Model
     last_modified: 2026-09-25T00:00:00Z
 generated:
   by: "axians-analyst/claude-sonnet-5"
@@ -64,7 +64,7 @@ without adding fragility to the existing migration skill.
 - "D10 — A deferred, optional cleanup skill/step (mirroring the existing commit-refs backfill pattern: separate, decoupled, skippable by default) is the vehicle for the post-hoc structured-field backfill described in D8."
 - "D11 (2026-07-02) — Direction α confirmed: generalize `link_commit` into a single `link_metadata` primitive (fetch → merge+dedup → re-put, no re-embed) that backfills the structured link fields (`commit_refs`, `references`), operator-invoked via a skill that content-scans against the path→id map and presents a dry-run batch report. It writes a *dual-write*: the durable S3-side copy AND vector metadata. This REVISES D8 (mechanism is dual-write, not vector-metadata-only) and folds OQ2's fix onto the write side — `reconcile_index` already rebuilds these fields from the S3 side, so making the durable copy authoritative is the fix, not changing reconcile. Write durable-side first, vectors second (recoverable-state ordering, mirroring `delete_artifact`)."
 - "D12 (2026-07-02) — Storage-type CONFIRMED: the durable S3-side copy of BOTH `commit_refs` and `references` is stored as **S3 object annotations** (`PutObjectAnnotation`, mutable in place, 1 MiB, ETag-stable), NOT user-defined metadata. One uniform mechanism for both similar fields (operator rejected the split). Vector metadata is unchanged (both fields remain `list[str]` there for `$eq` filtering). moto remains the default AWS-testing tool; annotations are self-mocked via a conftest extension, exactly as `query_vectors` already is (repo currently pins moto 5.2.2). Consequences now live: (a) object overwrite WIPES annotations, so any overwriting write must re-apply them (see D14); (b) write-time `references` (D7) becomes `put_object` + `put_object_annotation`; (c) `reconcile_index` must read both fields via `ListObjectAnnotations`/`GetObjectAnnotation`. Annotation availability (region/bucket-type) and IAM validation are handled per D15 (annotations unavailable in UAE/Bahrain, S3 Express/Outposts/directory buckets, and require new IAM actions)."
-- "D13 (2026-07-02) — OQ3 CONFIRMED: generalize `delete_artifact`'s synthesis-reference check into a single unified own-scope 'referenced_by' warning covering BOTH `source_artifacts` (synthesis, existing) and the new `references` field (any type). Warn-but-don't-block. Applied to `delete_artifact` (permanent → stronger warning) and `archive_artifact` (reversible → informational). Own-scope only per the existing non-negotiable rule (never reveal foreign-scope identifiers); use server-side `$eq` list-membership filtering rather than fetch-all-then-filter-in-process."
+- "D13 (2026-07-02) — OQ3 CONFIRMED: generalize `delete_artifact`'s synthesis-reference check into a single unified own-namespace 'referenced_by' warning covering BOTH `source_artifacts` (synthesis, existing) and the new `references` field (any type). Warn-but-don't-block. Applied to `delete_artifact` (permanent → stronger warning) and `archive_artifact` (reversible → informational). Own-namespace only per the existing non-negotiable rule (never reveal foreign-namespace identifiers); use server-side `$eq` list-membership filtering rather than fetch-all-then-filter-in-process."
 - "D14 (2026-07-02) — Overwrite preservation CONFIRMED (analyst default; Architect finalizes mechanics): on an overwriting `write_artifact` (tier-3 update-in-place, the only case that re-PUTs the same key), the write path must read-forward the artifact's existing `commit_refs` (and any backfilled `references`) and re-apply them, because `write_artifact` can restore `references` from its inputs but does NOT know `commit_refs` (added post-hoc by `link_commit`). Read-forward SOURCE is a free choice between two equally-valid stores, since these fields are dual-stored (D11): (a) the S3 annotations via `GetObjectAnnotation` before the `PutObject` wipes them, or (b) the existing VECTOR metadata via `get_vectors` — which is NOT touched by the S3 `PutObject` and still holds the old `commit_refs` until the write re-puts the vectors. Option (b) is likely simpler since the write path already touches vectors. Either way the merged value must be written back to BOTH stores. CopyObject's COPY-directive does not apply (it cannot carry a new body). Chosen 'Preserve' over 'Accept clearing' because silent loss of an append-only trail is exactly what Arkeology exists to prevent."
 - "D15 (2026-07-02) — Annotation availability/IAM validation placement CONFIRMED: NOT a hard server-startup gate. Rationale: annotations back only the feature-level `commit_refs`/`references`, not the core store (S3 content + vectors + embeddings all work without them), so refusing to boot the whole memory server over an annotation problem would be disproportionate. Instead: (1) add a one-time availability + IAM-permission check to the `setting-up-arkeology` skill, alongside its existing resource-reachability checks (Checks 4–7), for a friendly early failure with operator guidance; (2) handle the annotation-unavailable / AccessDenied error gracefully at runtime in `link_metadata`/write to cover post-setup DRIFT (IAM edit, bucket/region change) that a one-time setup check cannot catch. Concrete findings (verified 2026-07-02): (i) AWS CLI support for annotation operations is VERSION-GATED — absent in aws-cli 2.34.44 (`aws s3api put-object-annotation` → 'invalid choice') but present from 2.35.14 (all four ops). So the setup-skill probe CAN stay CLI-native like the other checks, provided it guards on a minimum aws-cli version (≥ 2.35.14); otherwise fall back to a boto3 snippet via `uv run` (the repo's botocore 1.43.36 supports the APIs regardless). (ii) The four IAM actions the deployment policy must grant are `s3:PutObjectAnnotation`, `s3:GetObjectAnnotation`, `s3:ListObjectAnnotations`, `s3:DeleteObjectAnnotation` (confirmed from the CLI operation help)."
 - "D16 (2026-07-06) — Extend the migration content rewrite (D1/D3) so an already-resolved frontmatter `references:` path is rewritten to `arkeology://artifact/{id}` everywhere it occurs in stored content — frontmatter AND body — executed as deterministic server-side code inside `migrate_artifacts` (reversing, for this bounded case only, the prior 'no server-side rewrite' ownership call in cluster F / ADR-012). Does NOT reopen D1's exclusion of in-body link *discovery*: only occurrences of paths already resolved from frontmatter are rewritten; no scanning for undeclared body-only links is added."
@@ -80,7 +80,7 @@ without adding fragility to the existing migration skill.
 ### Closed — Not Applicable
 
 - "Sweep — the proposed one-time re-link of `commit_refs` backfilled under the vector-only `link_commit`, so they land in annotations. Closed as not applicable: Arkeology has no live deployment carrying vector-only `commit_refs`, so there is nothing to sweep, and the union-of-both authority model means a value present in only one store self-heals rather than being dropped. Recorded in `docs/architecture-decisions/adr-2026-07-03-annotation-backed-link-storage.md` under its Consequences section. Would become relevant only if annotations were adopted on a deployment that had already accumulated vector-only `commit_refs`."
-- "Cross-team reference leakage via a human-readable artifact_id appearing in another team's shared artifact — raised, examined, and explicitly closed as not applicable. A `references` entry can only ever hold a resolved artifact_id, which means the target is already a real Arkeology artifact; no special validation or restriction is being added for the cross-scope case."
+- "Cross-team reference leakage via a human-readable artifact_id appearing in another team's shared artifact — raised, examined, and explicitly closed as not applicable. A `references` entry can only ever hold a resolved artifact_id, which means the target is already a real Arkeology artifact; no special validation or restriction is being added for the cross-namespace case."
 
 ## Techniques Used
 
@@ -99,7 +99,7 @@ without adding fragility to the existing migration skill.
 - "Cross-team reference leakage via a human-readable artifact_id needs new validation → challenged, then explicitly closed as not applicable, since a `references` entry can only exist as a resolved artifact_id if the target is already a real Arkeology artifact."
 - "(2026-07-02) D8's 'vector-metadata-only, no S3 touch' is the optimal mechanism → revised: writing the durable S3-side copy too makes `reconcile_index` lossless. `reconcile_index` already rebuilds `commit_refs` from S3 object metadata; it returns empty only because `link_commit` never writes it there. OQ2's fix belongs on the write side, not in reconcile."
 - "(2026-07-02) User-defined S3 metadata is the only place to store these fields → challenged via AWS docs: S3 annotations (mutable in place, 1 MiB, no re-PUT, ETag-stable) are a stronger fit for unbounded/high-churn link-data, but moto lacks support and object overwrite wipes annotations — a real trade-off, not a free win. Storage-type left as a pending operator decision."
-- "(2026-07-02) Generalizing the delete reference-check needs new cross-scope validation → closed: the reverse-lookup queries vector metadata (references as list[str]) and must stay own-scope-only per the existing non-negotiable rule, identical to the synthesis check; no new validation needed."
+- "(2026-07-02) Generalizing the delete reference-check needs new cross-namespace validation → closed: the reverse-lookup queries vector metadata (references as list[str]) and must stay own-namespace-only per the existing non-negotiable rule, identical to the synthesis check; no new validation needed."
 
 ## Session 2026-07-01
 
@@ -337,12 +337,12 @@ Decoupling: the reverse-lookup queries **vector metadata** (`references` stored 
 `list[str]` per D2), so OQ3 is **independent of the S3 storage-type decision**. Directions:
 unified `referenced_by` scan (both `source_artifacts` and `references`, delete + archive);
 delete-only; or a parallel non-unified check. Two hard constraints from grounding: the
-check **must stay own-scope only** (existing non-negotiable rule — else it re-opens the
-cross-scope leakage closed in the prior session), and a `references` reverse-lookup can
+check **must stay own-namespace only** (existing non-negotiable rule — else it re-opens the
+cross-namespace leakage closed in the prior session), and a `references` reverse-lookup can
 filter **server-side** (`{"references": {"$eq": target}}`) rather than fetch-all-then-filter.
 
 Analyst recommendation (PENDING operator confirmation): **unified `referenced_by` scan**,
-own-scope only, warn-only/non-blocking, applied to both `delete` (stronger warning —
+own-namespace only, warn-only/non-blocking, applied to both `delete` (stronger warning —
 permanent) and `archive` (informational — reversible).
 
 ### Open Questions (updated)
@@ -355,7 +355,7 @@ permanent) and `archive` (informational — reversible).
 - **OQ2 — RESOLVED (write-side + annotations):** `reconcile_index` rebuilds both fields from
   durable annotations via `ListObjectAnnotations`/`GetObjectAnnotation`; no more vector-only
   data loss.
-- **OQ3 — CONFIRMED (D13):** unified own-scope `referenced_by` warn-only check across delete
+- **OQ3 — CONFIRMED (D13):** unified own-namespace `referenced_by` warn-only check across delete
   (permanent, stronger) and archive (reversible, informational), server-side `$eq` filtered.
 
 ## Session 2026-07-06

@@ -170,7 +170,7 @@ decision.
 ## Consequences
 
 - **`propose_commit_links` is efficient.** Time-range discovery via `last_edited_ulid >= since_ulid`
-  is a single vector index filter call — no per-artifact S3 reads. Fetching all own-scope artifacts
+  is a single vector index filter call — no per-artifact S3 reads. Fetching all own-namespace artifacts
   and filtering client-side for empty `commit_refs` avoids needing a `$exists` operator.
 
 - **`link_commit` makes no Bedrock calls.** The metadata-only update path (`get_vectors` →

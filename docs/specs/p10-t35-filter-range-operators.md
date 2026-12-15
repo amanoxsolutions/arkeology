@@ -46,7 +46,7 @@ client interface changes are required — only `filter.py` and its tests.
 `filter.py` currently supports `$eq`, `$in`, `$nin`, `$and`, and `$or`. There is no way to
 express "field value is at least X" or "field value is at most Y", which is required to
 filter artifacts by write-time ULID range. Without `$gte`/`$lte`, the `propose_commit_links`
-tool cannot keep, from the own-scope vectors it lists, only the artifacts written at or after the
+tool cannot keep, from the own-namespace vectors it lists, only the artifacts written at or after the
 `last_edited_ulid` its caller passes as `since_ulid` — a value the server returned on an earlier
 write.
 

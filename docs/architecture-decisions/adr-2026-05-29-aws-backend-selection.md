@@ -151,7 +151,7 @@ about 240,000 at thirty teams of a thousand artifacts averaging eight vectors ea
 server needs not a similarity search but every vector of one named artifact, or the metadata of a
 short list of them: an overwriting write cleaning up the previous version's section vectors, a
 delete, an archive, a lifecycle change, a link backfill, a purge deleting each artifact in turn, a
-freshness check resolving sources, the cross-scope link gate, a migration checking each candidate,
+freshness check resolving sources, the cross-namespace link gate, a migration checking each candidate,
 and a reconcile re-indexing each artifact.
 
 S3 Vectors has three read operations that could serve such a lookup:
@@ -245,18 +245,18 @@ range; the default stays 20. Then:
   the keys that read returned. An overwriting write puts `#0..#k-1`, then reads `#k..#99` and
   deletes what it found; reconcile's re-index does the same with its token test. Archive, the
   lifecycle change and the link backfill read with data and metadata, then re-put each key;
-- **the metadata of several artifacts** — the freshness check's sources, the cross-scope link gate,
+- **the metadata of several artifacts** — the freshness check's sources, the cross-namespace link gate,
   the store migration's foreign sources and the `migrate_artifacts` candidate check — is one
   `GetVectors` of `{id}#0` per id, up to 100 ids per call. Every indexed artifact holds `#0`, and
   each of its vectors carries the same artifact-level metadata;
 - **filtered `QueryVectors`** stays for similarity search, synthesis preparation and check 9's
   existence probe, which needs one hit and got one from every `ENHANCED` lookup with matches in the
-  calibration. Reconcile keeps its one own-scope sweep per run as the orphan safety net; the other
-  whole-scope enumerations keep their scans (Consequences).
+  calibration. Reconcile keeps its one own-namespace sweep per run as the orphan safety net; the other
+  whole-namespace enumerations keep their scans (Consequences).
 
-The store migration of Phase 15 re-keys every own-scope vector by copy — read with data and
+The store migration of Phase 15 re-keys every own-namespace vector by copy — read with data and
 metadata, put under the numbered key, delete the old one — with no embedding call, from one
-own-scope sweep, idempotently and resumably under its existing dry-run and `--apply` flow. Each
+own-namespace sweep, idempotently and resumably under its existing dry-run and `--apply` flow. Each
 mutating operation's module contract states its by-key read, and `s3vectors.artifact` states the
 key shape, so a later spec cannot add a scan or a filtered enumeration unseen. This amends the
 section-key format of the deterministic artifact ids ADR, and the section key, the update clean-up
@@ -286,14 +286,14 @@ Source: C-03, C-04, NFR-13, NFR-17; vision § Operating Context; the calibration
 | A filtered `QueryVectors` on whatever mode the index has, treating fewer than top-K results as proof of completeness | No Admin step | Not taken — unsafe on both modes: the measured shortfalls all returned fewer than top-K while more matched |
 | Keep each artifact's vector key list in an annotation or another store | Any key shape; no ceiling | Not taken — extra state that can drift from the index: every write, delete, re-index and failed clean-up would have to keep it in step, and a stale list deletes too little or reads too little with no error |
 | Derive the keys from the artifact's current content and settings | No new key shape | Not taken — settings drift: a lowered section cap or minimum length, or edited content, derives fewer keys than the index holds, and the vectors written under the earlier settings are never found again |
-| A vector index per team | Each lookup and each enumeration is proportional to the team, not the organisation | Ends cross-scope semantic search (C-03); a separate decision, queued in the backlog under cross-scope security |
+| A vector index per team | Each lookup and each enumeration is proportional to the team, not the organisation | Ends cross-namespace semantic search (C-03); a separate decision, queued in the backlog under cross-namespace security |
 
 **Configuring the shared index's query mode:**
 
 | Option | Pros | Cons |
 |--------|------|------|
 | **Chosen** — require an `ENHANCED` index at startup | Scoped searches and check 9 find what their filters match; follows AWS's own recommendation and the default for new buckets | One Admin step for an index in a bucket created before 30 September 2026, and it changes every team's servers on the shared index at once |
-| Leave the index's mode alone (minimal option) | No Admin step | Not taken — on `CLASSIC`, scoped filtered queries lost vectors even for artifacts of 10 or fewer vectors, so a scoped search misses own-scope matches and check 9 can pass an unmigrated scope |
+| Leave the index's mode alone (minimal option) | No Admin step | Not taken — on `CLASSIC`, scoped filtered queries lost vectors even for artifacts of 10 or fewer vectors, so a scoped search misses own-namespace matches and check 9 can pass an unmigrated namespace |
 | Require nothing of the index, and set `queryMode` to `ENHANCED` on each filtered query — which AWS documents on a `CLASSIC` index as running one query with pre-filtering while the index stays as it is | No Admin step and no switch of the shared index; each query's behaviour travels with its own request | Correctness rests on a per-request parameter every query path must remember, and AWS presents it as the way to try pre-filtering before switching the index. Not taken (Operator, 2026-11-10): the switch ships with the breaking release whose upgrade every server already takes, no deployment shares its index between teams yet, and switching the index gives every filtered search pre-filtering |
 
 ## Consequences
@@ -331,15 +331,15 @@ Source: C-03, C-04, NFR-13, NFR-17; vision § Operating Context; the calibration
 - `EMBED_MAX_SECTIONS` above 100 refuses to start. An artifact therefore never holds more than 100
   vectors, against a default of 20. Raising the ceiling means changing the key scheme, not a
   setting.
-- The store migration re-keys every own-scope vector from its heading-slug or bare-id key to its
+- The store migration re-keys every own-namespace vector from its heading-slug or bare-id key to its
   numbered key, with no embedding call. Until another team sharing the index migrates, its
-  artifacts have no `#0`: a freshness check reports such a source missing, and the cross-scope link
+  artifacts have no `#0`: a freshness check reports such a source missing, and the cross-namespace link
   gate withholds an entry pointing at one, both until that team migrates. The store migration gives
   such a converted source no baseline, and that lasts: it never touches an artifact it has already
   migrated, so a synthesis migrated before its source's team keeps that source unchecked until the
   synthesis is updated. Teams whose syntheses cite each other's shared artifacts therefore migrate
-  in the same window, or the citing team after the cited one. Own-scope lookups are unaffected,
-  because an upgraded server does not start until its own scope is migrated (check 9).
+  in the same window, or the citing team after the cited one. Own-namespace lookups are unaffected,
+  because an upgraded server does not start until its own namespace is migrated (check 9).
 - Every by-key read rests on `GetVectors` returning the keys that exist and omitting the others
   without an error. On 2026-11-12 that was observed only for requests whose keys were all present
   or all missing, and AWS documents neither, so an integration test observes the mixed request
@@ -347,7 +347,7 @@ Source: C-03, C-04, NFR-13, NFR-17; vision § Operating Context; the calibration
   loudly rather than lose vectors silently.
 - Filtered semantic search runs with pre-filtering on an `ENHANCED` index, so a selective filter
   returns more of its matches. A search filter that matches a large share of the index — the own
-  scope plus every shared foreign artifact — does more work before the similarity search. Measured
+  namespace plus every shared foreign artifact — does more work before the similarity search. Measured
   on about 12,500 vectors, a scoped top-10 search took about 100–110 ms at the median in both modes;
   with three to five samples that figure is indicative only.
 - Every query on the index may carry at most 100 filter constraints, and a query over the limit is
@@ -358,14 +358,14 @@ Source: C-03, C-04, NFR-13, NFR-17; vision § Operating Context; the calibration
   accepted as a known limit, to be revisited when a deployment reads several dozen prefixes or
   searches with many tags (Operator, 2026-11-10). A filter is also limited to 10,240 bytes, as AWS's
   error message states; whether the JSON is counted as sent is not confirmed.
-- Startup check 9 of the store migration — one top-1 filtered query for an own-scope vector still
+- Startup check 9 of the store migration — one top-1 filtered query for an own-namespace vector still
   in the pre-upgrade shape — is reliable only because check 5 has refused a `CLASSIC` index: on
-  one, a filter matching a few vectors may return nothing, and an unmigrated scope would pass. On
+  one, a filter matching a few vectors may return nothing, and an unmigrated namespace would pass. On
   `ENHANCED` it needs one hit, and every lookup with matches in the calibration returned at least
   one.
-- The whole-scope enumerations still scan the whole index, and they are a separate decision:
+- The whole-namespace enumerations still scan the whole index, and they are a separate decision:
   listing, purge's two discovery steps, the freshness check's synthesis enumeration, the
-  commit-link proposal, the delete and archive referrer check, and reconcile's one own-scope sweep
+  commit-link proposal, the delete and archive referrer check, and reconcile's one own-namespace sweep
   per run. A filtered query cannot serve them completely, as the calibration showed, so that
   decision has to find another key-addressable structure or keep the scan.
 
@@ -376,7 +376,7 @@ Source: C-03, C-04, NFR-13, NFR-17; vision § Operating Context; the calibration
 | An artifact holds at most 100 vectors; `EMBED_MAX_SECTIONS` above 100 refuses to start | The default section cap is 20, and NFR-13's typical artifact has up to 20 sections |
 | Every by-key read relies on `GetVectors` omitting a missing key without an error — observed on 2026-11-12 only for requests whose keys were all present or all missing, and not documented by AWS | No workload figure applies; an integration test observes the mixed request first, and a change to an error fails reads loudly rather than silently |
 | A scoped search, and check 9's proof, are complete only while the index stays `ENHANCED`; switched back to `CLASSIC` while servers run, they may silently miss vectors until each server restarts and check 5 refuses it | No event at the documented workload switches it back: it is a manual Admin action, possible only for a bucket created before 30 September 2026, and both skills say not to |
-| Until another team migrates its store, a cross-scope key lookup finds no `#0` for its artifacts; a synthesis migrated before its source's team keeps that source without a baseline until the synthesis is updated | No multi-team deployment exists yet; the missing and withheld effects end when that team runs the store migration, and the lost baseline is avoided by migrating citing teams with or after the teams they cite |
+| Until another team migrates its store, a cross-namespace key lookup finds no `#0` for its artifacts; a synthesis migrated before its source's team keeps that source without a baseline until the synthesis is updated | No multi-team deployment exists yet; the missing and withheld effects end when that team runs the store migration, and the lost baseline is avoided by migrating citing teams with or after the teams they cite |
 | Every query on the index carries at most 100 filter constraints and at most 10,240 bytes of filter, as AWS's error message states; a search carries about eight fixed constraints, one per read prefix, one per tag, and an exclusion list capped at 1 KB of ids | A deployment reading a handful of prefixes stays well below 100. Accepted with no search cap (Operator, 2026-11-10); revisit when a deployment reads several dozen prefixes or searches with many tags |
 | An index holds at most 2 billion vectors | About 240,000 at the target |
 

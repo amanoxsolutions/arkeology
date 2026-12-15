@@ -29,7 +29,7 @@ New standalone project brainstorming. An AWS S3-based agent knowledge store deli
 
 ### Locked
 
-- D1–D18 — see `## Locked Design Decisions` below for full detail (metadata schema, deployment-agnostic clients, tier 3 sharing/visibility, key generation, embedding model, tools interface, section-level indexing, schema discovery, cross-scope index topology, synthesis tier 3 artifact/tool/granularity/freshness check).
+- D1–D18 — see `## Locked Design Decisions` below for full detail (metadata schema, deployment-agnostic clients, tier 3 sharing/visibility, key generation, embedding model, tools interface, section-level indexing, schema discovery, cross-namespace index topology, synthesis tier 3 artifact/tool/granularity/freshness check).
 
 ### Pending
 
@@ -131,7 +131,7 @@ read scope = WRITE_PREFIX (always, implicit)
            + READ_PREFIXES (additional foreign prefixes, opt-in)
 ```
 
-The server does not prescribe a prefix naming convention. Users adopt whatever structure makes sense for their deployment (e.g. `{org}/{team}/{project}/`, `{team}/`, or flat). Both config values are treated as opaque string prefixes. If every project has a dedicated bucket, both can be left empty — the whole bucket is the scope.
+The server does not prescribe a prefix naming convention. Users adopt whatever structure makes sense for their deployment (e.g. `{org}/{team}/{project}/`, `{team}/`, or flat). Both config values are treated as opaque string prefixes. If every project has a dedicated bucket, both can be left empty — the whole bucket is the namespace.
 
 **Startup prefix access verification (mandatory, hard failure):** At startup, after the credential check (D2), the server verifies access to every configured prefix:
 - `WRITE_PREFIX`: verify both **read and write** access (the server reads from and writes to this prefix)
@@ -416,7 +416,7 @@ Re-fetch loop (D12):
 1. `Bedrock InvokeModel(query)` → query embedding (once, before the loop)
 2. `seen_artifact_ids = []`; `results = []`; `iteration = 0`
 3. While `len(results) < top_k` AND `iteration < SEARCH_MAX_ITERATIONS`:
-   - Build filter: user filters AND (`artifact_id` NOT IN `seen_artifact_ids`) AND cross-scope gate (`tier=3 AND visibility=shared` for `READ_PREFIXES` keys)
+   - Build filter: user filters AND (`artifact_id` NOT IN `seen_artifact_ids`) AND cross-namespace gate (`tier=3 AND visibility=shared` for `READ_PREFIXES` keys)
    - `S3 Vectors QueryVectors(top_k=SEARCH_FETCH_TOP_K, filter=filter)` across `WRITE_PREFIX` and each `READ_PREFIXES` entry
    - If no results returned: break (index exhausted)
    - Group returned section vectors by `artifact_id`; add new artifacts to `results`; extend `seen_artifact_ids`
@@ -440,7 +440,7 @@ list_artifacts(
 
 Metadata-only — no content fetch, no embedding call. Intended for browsing, not semantic retrieval.
 
-1. `S3 ListObjects(prefix=WRITE_PREFIX)` → all keys in write scope
+1. `S3 ListObjects(prefix=WRITE_PREFIX)` → all keys in write namespace
 2. For each `READ_PREFIXES` entry: `S3 ListObjects(prefix=...)` → keys
 3. Batch `S3 Vectors GetVectors(keys)` → metadata
 4. Apply visibility control client-side: keys from `WRITE_PREFIX` — no restriction; keys from `READ_PREFIXES` — keep only `tier=3 AND visibility=shared`
@@ -452,7 +452,7 @@ Metadata-only — no content fetch, no embedding call. Intended for browsing, no
 archive_artifact(artifact_id: str) → ok: bool
 ```
 
-1. `S3 Vectors GetVectors(key)` → verify key is within `WRITE_PREFIX` (archival is write-scope only)
+1. `S3 Vectors GetVectors(key)` → verify key is within `WRITE_PREFIX` (archival is write-namespace only)
 2. `S3 Vectors PutVector(key, same_embedding, metadata: status=archived)`
 3. S3 object tagged `archive=true` for optional lifecycle rules
 
@@ -536,7 +536,7 @@ The server's write capability requires agents to populate multiple metadata fiel
 The server exposes MCP Resources providing precise, always-current schema information:
 - Artifact metadata schema: all required and optional fields, valid values, constraints
 - Tier model: tier 2 vs tier 3 semantics, immutability rules, key generation behaviour
-- Visibility and cross-scope access model
+- Visibility and cross-namespace access model
 - Artifact type catalogue with usage guidance
 
 Any MCP-compatible agent can query these resources at runtime. They are always in sync with the running server version.
@@ -563,17 +563,17 @@ A companion skill requires teams to load it explicitly, creates a version coupli
 
 ---
 
-### D14 — Cross-scope vector index topology ✅ Locked
+### D14 — Cross-namespace vector index topology ✅ Locked
 
-Cross-scope semantic search requires all participating teams to share **one S3 Vectors index, one embedding model, and one vector dimension**. Each team may have its own S3 prefix (and optionally its own S3 bucket) for content storage, but the vector index is shared. All writes from all participating deployments go into the same index — scoped by prefix in the metadata.
+Cross-namespace semantic search requires all participating teams to share **one S3 Vectors index, one embedding model, and one vector dimension**. Each team may have its own S3 prefix (and optionally its own S3 bucket) for content storage, but the vector index is shared. All writes from all participating deployments go into the same index — scoped by prefix in the metadata.
 
 **Why a shared index:**
 
-Reverse engineering the cross-team sharing use case: for a microservices team agent to retrieve a platform team ADR via semantic search, both the query and the indexed vectors must live in the same vector space. If teams use separate indexes with different dimensions or different embedding models, cross-scope search is broken at the index layer — not at the access control layer.
+Reverse engineering the cross-team sharing use case: for a microservices team agent to retrieve a platform team ADR via semantic search, both the query and the indexed vectors must live in the same vector space. If teams use separate indexes with different dimensions or different embedding models, cross-namespace search is broken at the index layer — not at the access control layer.
 
 **Implication:**
 
-Deployments using separate vector indexes per team cannot perform cross-scope semantic search. This is a hard deployment constraint documented in the prerequisites. Single-team deployments are unaffected.
+Deployments using separate vector indexes per team cannot perform cross-namespace semantic search. This is a hard deployment constraint documented in the prerequisites. Single-team deployments are unaffected.
 
 ---
 

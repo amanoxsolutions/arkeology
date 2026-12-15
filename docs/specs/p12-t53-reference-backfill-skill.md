@@ -41,7 +41,7 @@ verified:
 
 Ship an optional, skippable-by-default skill that backfills the structured `references` field onto
 already-written artifacts whose references could not be resolved inline at migration time (targets
-absent from the original batch, references discovered later). It content-scans own-scope artifacts
+absent from the original batch, references discovered later). It content-scans own-namespace artifacts
 against the migration path→identifier map, presents a **single dry-run batch report** of proposed
 `references` backfills for operator review, and applies confirmed backfills via `link_metadata`
 (T49). It never rewrites stored content and never mutates metadata without confirmation. (FR-58,
@@ -63,9 +63,9 @@ through link_metadata (P1); skippable by default, declining changes nothing (P1)
 
 ## 2. Rules — Discovery
 
-### R1 — Discovery scans own-scope active artifacts against the migration path→identifier map
+### R1 — Discovery scans own-namespace active artifacts against the migration path→identifier map
 
-When the skill runs, it discovers candidates by enumerating own-scope active artifacts
+When the skill runs, it discovers candidates by enumerating own-namespace active artifacts
 (`list_artifacts`), reading each artifact's content (`read_artifact`), and matching repo-relative
 path references — frontmatter `references:` first — against the migration path→identifier map (T51
 helpers). In-body links are advisory-only: surfaced for the operator, never auto-applied. The skill
@@ -139,7 +139,7 @@ Source: p12-t51-migration-reference-rewrite R10, R11, R12
 **Always:**
 - Dry-run first; operator confirmation before any write (AC-63).
 - Backfill is applied only via `link_metadata` — the embedding-free, dual-write primitive (T49).
-- Own-scope only — the skill operates on the deployment's own artifacts.
+- Own-namespace only — the skill operates on the deployment's own artifacts.
 - Consistent with existing skill style and length conventions (≤ ~500 lines, cross-IDE, no
   IDE-specific tool references in the body).
 

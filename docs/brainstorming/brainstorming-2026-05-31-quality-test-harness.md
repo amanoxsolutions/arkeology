@@ -2,7 +2,7 @@
 type: Brainstorming
 id: brainstorming-2026-05-31-quality-test-harness
 title: Quality Test Harness for Arkeology
-description: Designs a quality evaluation harness that asks whether Arkeology tools work well, simulating real multi-project usage to evaluate retrieval precision, cross-scope gating, synthesis coherence, and freshness detection across different embedding configurations.
+description: Designs a quality evaluation harness that asks whether Arkeology tools work well, simulating real multi-project usage to evaluate retrieval precision, cross-namespace gating, synthesis coherence, and freshness detection across different embedding configurations.
 tags: []
 status: stable
 okf_version: "0.2"
@@ -20,14 +20,14 @@ verified:
 
 Beyond functional integration tests (do the tools work?), Arkeology needs a quality evaluation
 harness that asks: *do the tools work well?* The harness simulates real multi-project usage —
-migration, writing, searching, cross-scope discovery, synthesis — and evaluates whether the right
+migration, writing, searching, cross-namespace discovery, synthesis — and evaluates whether the right
 artifacts surface for the right queries, whether access gates hold, and whether synthesis behaves
 coherently. A secondary goal is to enable empirical comparison of embedding models and vector
 dimensions, so teams can choose the configuration that performs best for their content domain.
 
 The user's vision: two simulated project repos, each with its own AGENTS.md and local context; a
 supervisor agent running a testing-quality skill; developer agents operating inside each project;
-and a structured evaluation pass covering retrieval precision, cross-scope gating, synthesis, and
+and a structured evaluation pass covering retrieval precision, cross-namespace gating, synthesis, and
 orphaned-reference detection. Parametric: same test run against different embedding configs.
 Potentially packaged as an Arkeology feature so adopting teams can benchmark their own corpus.
 
@@ -45,7 +45,7 @@ Quality in Arkeology is not a single metric. Five independent quality dimensions
 |---|---|
 | **Retrieval precision** | For a given query, do the *right* artifacts appear in the top-K results? |
 | **Retrieval recall** | Are *all* expected artifacts surfaced, not just a subset? |
-| **Cross-scope gating** | Are tier-2 artifacts and hidden artifacts reliably absent from foreign-scope results? |
+| **Cross-namespace gating** | Are tier-2 artifacts and hidden artifacts reliably absent from foreign-namespace results? |
 | **Synthesis coherence** | Does the synthesise_artifacts output assemble the right sources, and does the resulting artifact make sense? |
 | **Freshness/orphan detection** | Does the synthesis freshness check correctly identify stale or orphaned references after source mutations? |
 
@@ -89,7 +89,7 @@ that scores relevance. Agents are not involved in the write or search steps — 
 
 Scripts create fixture project directories and pre-load artifacts (migration scenario). Agents
 perform the test operations (search, synthesise) in their own project context as they naturally
-would. Scripted assertions validate the structural results (cross-scope gating, synthesis source
+would. Scripted assertions validate the structural results (cross-namespace gating, synthesis source
 lists, orphan detection). An LLM evaluator scores retrieval quality.
 
 | Pros | Cons |
@@ -141,8 +141,8 @@ The fixture corpus must be designed so that each quality dimension is testable w
 
 | Scenario | What it tests | Ground truth |
 |---|---|---|
-| ADR in project-alpha on VPC peering | Cross-scope discovery from project-beta | Must appear in project-beta search, must NOT appear if visibility=hidden |
-| Code review (tier 2) in project-alpha | Cross-scope isolation | Must NOT appear in project-beta search, ever |
+| ADR in project-alpha on VPC peering | Cross-namespace discovery from project-beta | Must appear in project-beta search, must NOT appear if visibility=hidden |
+| Code review (tier 2) in project-alpha | Cross-namespace isolation | Must NOT appear in project-beta search, ever |
 | Two semantically similar specs in project-alpha | Retrieval precision | Query "authentication design" should return spec A (auth) not spec B (storage) |
 | Spec with many `##` sections | Section-level recall | Query targeting one section should surface this artifact |
 | Artifact with a minimal description | Description quality impact | Compare with an artifact with a rich description for the same query |
@@ -190,12 +190,12 @@ These are deterministic: given the artifact corpus and embedding model, the same
 produces the same ranked list (S3 Vectors is deterministic for a fixed corpus). No LLM needed
 for these metrics.
 
-#### Cross-scope gating: boolean assertions
+#### Cross-namespace gating: boolean assertions
 
 These are not probabilistic. Either the artifact appears or it does not. Script checks, not LLM:
-- tier-2 from foreign scope: always absent
-- tier-3 hidden from foreign scope: always absent
-- tier-3 shared from foreign scope: always present
+- tier-2 from foreign namespace: always absent
+- tier-3 hidden from foreign namespace: always absent
+- tier-3 shared from foreign namespace: always present
 
 #### Synthesis quality: LLM judge
 
@@ -247,7 +247,7 @@ defines the supervisor workflow:
 
 Each developer agent is launched with:
 - Working directory = `tests/quality/fixtures/project-alpha/` or `project-beta/`
-- MCP server config pointing to the main `.env` with runtime-injected scope overrides
+- MCP server config pointing to the main `.env` with runtime-injected namespace overrides
   (`WRITE_PREFIX`, `READ_PREFIXES`) — unique per run (see C1)
 - AGENTS.md in that directory providing project context
 
@@ -372,7 +372,7 @@ Estimated effort, ordered by dependency:
 |---|---|---|
 | **F1** Ground truth corpus | Write ~20–30 fixture markdown docs in 2 project dirs; curate `ground_truth.yaml` with ~8–10 queries | 1–2 days |
 | **F2** Metrics script | `scripts/quality_runner.py`: load ground truth, call search_artifacts, compute P@K / MRR / Hit@1 | 1 day |
-| **F3** Cross-scope assertion script | Deterministic pass/fail checks; no LLM needed | 0.5 days |
+| **F3** Cross-namespace assertion script | Deterministic pass/fail checks; no LLM needed | 0.5 days |
 | **F4** Synthesis + freshness scenario | Script to set up synthesis scenario, run the tools, assert freshness check output | 0.5 days |
 | **F5** LLM judge for synthesis | Prompt + call Bedrock/OpenAI to score synthesis quality 1–5 | 0.5 days |
 | **F6** Testing-quality skill | `.agents/skills/testing-quality/SKILL.md` driving the agent workflow | 1 day |
@@ -482,7 +482,7 @@ controlled test environment.
 **What this means for the fixture projects:** the fixture project directories carry only
 `AGENTS.md` and `docs/`. They do not carry `.env` files of any kind. The quality runner reuses
 the repo's `.env` (same bucket, same index, same region, same embedding model as integration
-tests) and overrides only the scope-related variables at runtime to isolate each simulated
+tests) and overrides only the namespace-related variables at runtime to isolate each simulated
 project and each test run:
 
 ```python
@@ -675,13 +675,13 @@ The network team writes ADRs about VPC topology, peering decisions, subnet desig
 infrastructure standards — tier 3 shared artifacts intended to be discovered by the
 microservices team. The microservices team writes implementation notes, code reviews, session
 summaries, and specs about their services — tier 2 artifacts that stay local, plus their own
-ADRs. The cross-scope scenario: the microservices team has `READ_PREFIXES` pointing at the
+ADRs. The cross-namespace scenario: the microservices team has `READ_PREFIXES` pointing at the
 network team prefix; the network team does not read from the microservices prefix.
 
 This pairing produces clean, testable ground truth:
 - network ADRs → must appear in microservices search results
 - microservices code reviews → must never appear in microservices search when queried from
-  the network scope (one-way: network does not subscribe to microservices)
+  the network namespace (one-way: network does not subscribe to microservices)
 - network hidden artifacts → must never appear in microservices results regardless of tier
 
 ---

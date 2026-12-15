@@ -2,7 +2,7 @@
 type: ADR
 id: adr-2026-07-03-artifact-cross-referencing
 title: Artifact Cross-Referencing — First-Class references Field, Migration Rewrite, and referenced_by Warning
-description: "Records the design of Arkeology's artifact cross-referencing capability: references promoted to a first-class Artifact field holding resolved full S3 keys (the operative artifact_id); migration frontmatter rewrite scope and its bounded normalization ceiling; the arkeology://artifact/{id} content-rewrite target format; forward-reference resolution via a manifest-wide path→id map; mutability split by representation; AGENTS.md guidance; a deferred cleanup skill; and a unified own-scope referenced_by delete/archive warning. Durable storage mechanics are recorded in ADR-011; this ADR records the cross-referencing design."
+description: "Records the design of Arkeology's artifact cross-referencing capability: references promoted to a first-class Artifact field holding resolved full S3 keys (the operative artifact_id); migration frontmatter rewrite scope and its bounded normalization ceiling; the arkeology://artifact/{id} content-rewrite target format; forward-reference resolution via a manifest-wide path→id map; mutability split by representation; AGENTS.md guidance; a deferred cleanup skill; and a unified own-namespace referenced_by delete/archive warning. Durable storage mechanics are recorded in ADR-011; this ADR records the cross-referencing design."
 tags: []
 status: stable
 okf_version: "0.2"
@@ -22,7 +22,7 @@ sources:
     title: Deterministic Slug-Based Artifact Identifiers
     last_modified: 2026-09-29T00:00:00Z
   - resource: docs/architecture-decisions/adr-2026-05-29-tier-based-access-control.md
-    title: Tier-Based Cross-Scope Access Control Model
+    title: Tier-Based Cross-Namespace Access Control Model
     last_modified: 2026-09-25T00:00:00Z
   - resource: docs/specs/p12-t51-migration-reference-rewrite.md
     title: T51 — Migration Frontmatter Reference Rewriting + arkeology:// Content Rewrite
@@ -34,13 +34,15 @@ generated:
   by: "axians-architect/claude-opus-4.8"
   at: 2026-07-03T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-15T20:12:17Z
+  by: "axians-architect/claude-sonnet-5-5"
+  at: 2026-12-15T09:49:14Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-11-15T21:22:34Z
+  - by: "human:mlnrt"
+    at: 2026-12-15T14:56:37Z
 ---
 
 # Artifact Cross-Referencing — First-Class references Field, Migration Rewrite, and referenced_by Warning
@@ -56,8 +58,8 @@ cross-referencing capability**: promoting `references` to a first-class `Artifac
 and normalization ceiling of the migration-time rewrite, the content-rewrite target format and its
 deterministic server-side execution, forward-reference resolution, the mutability-by-representation
 principle (including the replace-vs-accrete asymmetry between `references` and `commit_refs`),
-agent guidance, a deferred backfill skill, a unified own-scope `referenced_by` delete/archive
-warning, and cross-scope reference visibility. It corresponds to requirements.md FR-10, FR-51,
+agent guidance, a deferred backfill skill, a unified own-namespace `referenced_by` delete/archive
+warning, and cross-namespace reference visibility. It corresponds to requirements.md FR-10, FR-51,
 FR-52, FR-56, and FR-58 (and the NFR-12 AGENTS.md-guidance clause) and to brainstorming decisions
 D1–D10, D13, and D16.
 
@@ -116,7 +118,7 @@ computable before that target is ever written.
 
 A `challenging-assumptions` pass surfaced the tier-mutability tension recorded in D8 (below) and
 explicitly closed the cross-team leakage question (below). This ADR does not re-open the
-tier-based access-control model (ADR-007); every reverse-lookup gate here remains own-scope only.
+tier-based access-control model (ADR-007); every reverse-lookup gate here remains own-namespace only.
 
 ## Decision
 
@@ -242,9 +244,9 @@ by D9's "proactive `arkeology://` referencing" guidance instead).
 
 Carryover constraints (consistent with D1/D8): the rewrite is **first-write-only** —
 `migrate_artifacts` never overwrites an existing key, so it never retroactively patches
-already-written content, exactly as D8 requires; and it is **own-scope only** — every id appearing in
+already-written content, exactly as D8 requires; and it is **own-namespace only** — every id appearing in
 `resolved_references_map` is resolved from this deployment's own migration manifest and
-`write_prefix` (D4) — inherently own-scope, consistent with the cross-scope visibility rule recorded
+`write_prefix` (D4) — inherently own-namespace, consistent with the cross-namespace visibility rule recorded
 below.
 
 ### D4 — Forward-reference resolution via a manifest-wide path→id map (FR-52)
@@ -334,25 +336,25 @@ never rewrites stored content and never mutates metadata without operator confir
 remaining fine detail (discovery-scan specifics, per-artifact vs batch approval UX) is non-blocking
 OQ1-cleanup, left to the spec.
 
-### D13 — Unified own-scope `referenced_by` warning on delete and archive (FR-56)
+### D13 — Unified own-namespace `referenced_by` warning on delete and archive (FR-56)
 
 `delete_artifact`'s existing synthesis-only reference check is generalized into a **single unified
-own-scope `referenced_by` check** covering **both** `source_artifacts` (synthesis provenance) and
+own-namespace `referenced_by` check** covering **both** `source_artifacts` (synthesis provenance) and
 the new `references` field, for artifacts of any type. It is **warn-but-don't-block** and applies to:
 
 - **`delete_artifact`** — permanent, so the warning is **stronger**.
 - **`archive_artifact`** — reversible, so the warning is **informational**.
 
-Two hard constraints hold: the check is **strictly own-scope only** (the existing non-negotiable
-rule — never reveal foreign-scope identifiers; see the cross-scope reference visibility rule below
-for the related, but distinct, question of filtering the `references` field itself on a cross-scope
+Two hard constraints hold: the check is **strictly own-namespace only** (the existing non-negotiable
+rule — never reveal foreign-namespace identifiers; see the cross-namespace reference visibility rule below
+for the related, but distinct, question of filtering the `references` field itself on a cross-namespace
 read), and it is resolved by a **field-appropriate, filterable query, never an unbounded
 fetch-all-then-filter-in-process scan**. The two reference fields are not equally filterable, so the
 mechanism branches by field (see T50, refined against the shipped implementation): the
 **filterable** `references` field is resolved with a single server-side `$eq` list-membership query
 (`{"references": {"$eq": target}}`); the **non-filterable** `source_artifacts` field — which S3
 Vectors rejects a server-side `$eq` on — is resolved via a bounded, filterable `type = synthesis`
-prefilter (own-scope, active) fetched server-side, followed by an in-process membership check of the
+prefilter (own-namespace, active) fetched server-side, followed by an in-process membership check of the
 target identifier in each candidate's `source_artifacts` value. A server-side `$eq` is never issued
 on `source_artifacts`. ADR-011 mentions this reverse-lookup only "for completeness" because it
 queries vector metadata and is independent of the storage-type decision; the **design decision
@@ -366,7 +368,7 @@ still human-readable, still valid within the source repo) and **surfaces the cas
 report** for the operator. It is **never dropped silently**; silent dropping loses information
 without telling anyone and was rejected outright.
 
-### Cross-scope reference visibility (FR-10)
+### Cross-namespace reference visibility (FR-10)
 
 Two distinct questions about cross-team leakage were examined, with different answers:
 
@@ -374,22 +376,22 @@ Two distinct questions about cross-team leakage were examined, with different an
 ever hold a **resolved** `artifact_id`, which means the target is already a real Arkeology artifact
 reachable by *some* existing path. A caller cannot write a `references` value that names an
 unresolvable or computed foreign-team identifier that would not otherwise be discoverable, so no new
-write-time cross-scope validation is needed for this question.
+write-time cross-namespace validation is needed for this question.
 
-**Does returning a genuine, resolved `references` entry to a foreign-scope reader disclose
+**Does returning a genuine, resolved `references` entry to a foreign-namespace reader disclose
 something the reader has no independent access to?** Yes, in one case: when the entry's *target* is
 not itself independently readable by that reader (for example, a hidden tier 2 artifact in the
-author's own scope, referenced by one of the author's tier 3 shared artifacts). The reader is never
+author's own namespace, referenced by one of the author's tier 3 shared artifacts). The reader is never
 granted access to the target's content — the existing tier/visibility gate (ADR-007) is untouched —
 but the mere identifier string in the response reveals that such an artifact *exists* and its
 naming pattern, information the reader has no independent way to obtain.
 
-**Decision — filter `references` on cross-scope read.** When `references` is returned to a
-foreign-scope reader (via `read_artifact` or `list_artifacts`), any entry the reader could not
+**Decision — filter `references` on cross-namespace read.** When `references` is returned to a
+foreign-namespace reader (via `read_artifact` or `list_artifacts`), any entry the reader could not
 independently read — i.e. an entry that is not itself a tier 3 shared artifact — is dropped from the
 list before the response is returned. A missing or unresolvable entry (e.g. the target was since
 deleted) is treated the same as not-readable and is also stripped. This filtering runs **only on
-cross-scope reads**; the own-scope hot path is untouched — an own-scope reader always sees the field
+cross-namespace reads**; the own-namespace hot path is untouched — an own-namespace reader always sees the field
 exactly as stored. For `list_artifacts`, which returns many artifacts per call, the tier/visibility
 lookup for every distinct reference id appearing across the result set is batched into a single
 query (e.g. one `$in`-style lookup) rather than issued once per artifact per reference, avoiding an
@@ -398,8 +400,8 @@ gate: an artifact must never expose a pointer to another artifact the reader is 
 permitted to reach.
 
 This does not change D2's field semantics (`references` still holds only resolved full S3 keys), D7
-(general applicability), or the standing rule that every gate remains own-scope-first per ADR-007 —
-it adds one response-shaping step on the foreign-scope read path only.
+(general applicability), or the standing rule that every gate remains own-namespace-first per ADR-007 —
+it adds one response-shaping step on the foreign-namespace read path only.
 
 ### Feature composition
 
@@ -500,17 +502,17 @@ graph TD
   markdown text. Discovery, classification, and frontmatter-reference resolution remain the migration
   skill's job — only this one bounded transformation is server-side.
 
-- **Delete and archive gain a unified own-scope warning.** D13 generalizes the synthesis-only check
+- **Delete and archive gain a unified own-namespace warning.** D13 generalizes the synthesis-only check
   (FR-21) to cover `source_artifacts` + `references` on both operations, server-side filtered,
-  own-scope only. Deleting or archiving a still-referenced artifact warns but never blocks, and
-  never reveals foreign-scope identifiers.
+  own-namespace only. Deleting or archiving a still-referenced artifact warns but never blocks, and
+  never reveals foreign-namespace identifiers.
 
-- **A `references` entry cannot itself encode a cross-scope leak, and a cross-scope read filters
+- **A `references` entry cannot itself encode a cross-namespace leak, and a cross-namespace read filters
   what it returns.** A `references` entry can only ever name a real, resolved Arkeology artifact, so no
-  fabricated target can be leaked at write time. On a cross-scope read, any entry whose target is not
+  fabricated target can be leaked at write time. On a cross-namespace read, any entry whose target is not
   itself independently readable by the requesting reader is dropped from the response before it is
   returned — the server's read surface never exposes a pointer to an artifact the reader has no
-  independent access to. The `referenced_by` check itself stays own-scope only per ADR-007.
+  independent access to. The `referenced_by` check itself stays own-namespace only per ADR-007.
 
 - **A deferred, optional cleanup skill exists but is skippable.** D10's backfill skill is decoupled
   and dry-run-first; declining it leaves every artifact unchanged. Its detailed UX is a non-blocking
@@ -524,7 +526,7 @@ graph TD
 ## Revision — 2026-08-13
 
 D13's `references` half — the server-side `$eq` list-membership query (`{"references": {"$eq": target}}`)
-used to resolve the own-scope `referenced_by` warning — no longer exists.
+used to resolve the own-namespace `referenced_by` warning — no longer exists.
 [adr-2026-08-13-vector-metadata-budget-hardening-and-self-heal.md](adr-2026-08-13-vector-metadata-budget-hardening-and-self-heal.md)
 removes `references` from S3 Vectors metadata entirely, so there is no vector-filterable copy left to
 query; this half of the warning is dropped with no fallback (a documented capability loss, not a bug,
@@ -548,15 +550,16 @@ ADR designed and changing four of its decisions:
   still accretes. `link_metadata` is renamed `add_artifact_links`.
 - **D4's manifest-wide path→id map is replaced for sources.** A `sources[].resource` path resolves
   by reading the target file's own `id:`, which stays correct across file renames, and is stored as
-  `arkeology://artifact/{id}`. `sources[].id` is a footnote label and never used to resolve a
-  target; `relationships[].to` is already an id. D3's content-rewrite format and D16's
+  the full-key URI `arkeology://artifact/{namespace}/{id}.md`. `sources[].id` is a footnote label
+  and never used to resolve a target; `relationships[].to` is an id, with an optional `namespace`
+  when its target lies outside the carrying artifact's own namespace. D3's content-rewrite format and D16's
   deterministic server-side rewrite stand. D10's backfill skill is kept, scoped to `sources`.
-- **D13's warning becomes synthesis-only.** It lists own-scope syntheses and reads each one's
+- **D13's warning becomes synthesis-only.** It lists own-namespace syntheses and reads each one's
   `sources` annotation; relationship targets and non-synthesis citers get no warning, deliberately,
   because freshness is the citing document's check, not the source's obligation. The 2026-08-13
   revision's aside that `source_artifacts` "was never stored in vector metadata" was inaccurate —
   it was stored as a non-filterable key. That projection is now deleted.
-- **Cross-scope reference visibility redacts instead of dropping.** Entries a foreign reader cannot
+- **Cross-namespace reference visibility redacts instead of dropping.** Entries a foreign reader cannot
   independently read — in `relationships`, and now also in `sources` that point into Arkeology,
   which were previously ungated — are removed and one in-list `{withheld: n}` marker per list
   carries only their count, on every response that returns the lists. Silent dropping presented an
@@ -576,7 +579,17 @@ a content rewrite would move `revised.at` just as it moved `last_edited_ulid`.
   a step nothing specifies, for an event that rarely happens. Owner:
   `p12-t51-migration-reference-rewrite` R6.
 - **`list_artifacts` returns the link fields only when asked.** D2's "returned in …
-  `list_artifacts`" and the cross-scope filtering of a listing hold only for a call that asks for
+  `list_artifacts`" and the cross-namespace filtering of a listing hold only for a call that asks for
   them (`include_links`); without it a listing returns neither field and makes no readability
   lookup. `read_artifact` returns them on every read. Owners: `p3-t10-list-artifacts` R11 and the
   `arkeology.tools.list` contract.
+
+## Revision — 2026-12-15
+
+The 2026-09-25 revision above is corrected to the operator's namespace decision, recorded in the
+OKF v0.2 adoption ADR (`adr-2026-09-25-okf-v02-adoption.md`, `## Revision — 2026-12-15 — namespace`):
+a migrated source is stored as the full-key URI, never as a bare id, and a relationship's `to` stays
+an id that may carry an optional `namespace`. D3's content-rewrite format stands, and its `{id}`
+has meant the full key since the 2026-07-04 revision of D2. A bare `arkeology://artifact/{id}` is
+now only an input form: the server expands it at write, on every write path rather than only in
+migration, and never stores it.

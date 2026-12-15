@@ -23,7 +23,7 @@ verified:
 
 `archive_artifact` lets an agent hide a stale or superseded artifact from search and list results
 without deleting it, by setting its `status` to `"inactive"` in S3 object metadata and in every
-corresponding vector. It is a reversible lifecycle state limited to the deployment's own scope, and it
+corresponding vector. It is a reversible lifecycle state limited to the deployment's own namespace, and it
 never touches the artifact's content.
 
 ## 1. Problem Statement
@@ -40,21 +40,21 @@ immutability is preserved: archiving changes only the `status` metadata, never t
 
 All four stories this spec covers are priority P1.
 
-## 2. Rules — Scope
+## 2. Rules — Namespace
 
-### R1 — Only own-scope artifacts can be archived
+### R1 — Only own-namespace artifacts can be archived
 
-When `archive_artifact` is called, the system determines scope by comparing `artifact_id` against
-`settings.write_prefix` using `startswith(scope + "/")`. When the artifact is not in own scope, the
+When `archive_artifact` is called, the system determines namespace by comparing `artifact_id` against
+`settings.write_prefix` using `startswith(scope + "/")`. When the artifact is not in own namespace, the
 system returns a structured access-denied error without making any AWS write calls, and the artifact's
-status is unchanged. The tool operates on own scope only; foreign-scope gate mirrors archive and read.
+status is unchanged. The tool operates on own namespace only; foreign-namespace gate mirrors archive and read.
 
 **Example**
 
 - Given an artifact whose `artifact_id` prefix matches a READ_PREFIX but not the `WRITE_PREFIX`, when
   `archive_artifact` is called, then a structured access-denied error is returned and the artifact's
   status is unchanged.
-- Given an `artifact_id` that matches no known scope, when `archive_artifact` is called, then a
+- Given an `artifact_id` that matches no known namespace, when `archive_artifact` is called, then a
   structured access-denied error is returned.
 
 Source: none
@@ -63,13 +63,13 @@ Source: none
 
 ### R2 — Archiving sets `status` to `"inactive"` and changes nothing else
 
-When the artifact is in own scope and exists, the system updates `status` to `"inactive"` in the S3
+When the artifact is in own namespace and exists, the system updates `status` to `"inactive"` in the S3
 object metadata and in all corresponding vector metadata entries. Only `status` changes — no other
 metadata field, no content, is modified.
 
 **Example**
 
-- Given an active artifact in own scope, when `archive_artifact` is called with its `artifact_id`,
+- Given an active artifact in own namespace, when `archive_artifact` is called with its `artifact_id`,
   then the response confirms archival and the artifact is absent from subsequent `list_artifacts`
   calls using the default active filter.
 - Given an active artifact, after successful archival, when `search_artifacts` is called with a
@@ -126,14 +126,14 @@ When archiving succeeds, the system returns `{"artifact_id": str, "status": "ina
 
 Source: none
 
-### R8 — A non-existent own-scope artifact returns a not-found error
+### R8 — A non-existent own-namespace artifact returns a not-found error
 
 When the S3 key does not exist, the system returns a structured not-found error — not an unhandled
 exception.
 
 **Example**
 
-- Given an `artifact_id` that does not exist in S3 (own scope), when `archive_artifact` is called, then
+- Given an `artifact_id` that does not exist in S3 (own namespace), when `archive_artifact` is called, then
   a structured not-found error is returned.
 
 Source: none
@@ -183,22 +183,22 @@ unit tests pass.
 
 **`test_tools_archive.py` — unit tests (FakeS3Client + FakeVectorsClient):**
 
-Seed the fake S3 with objects covering: own-scope active artifact (with multiple section vectors),
-own-scope already-archived artifact, foreign-scope active artifact.
+Seed the fake S3 with objects covering: own-namespace active artifact (with multiple section vectors),
+own-namespace already-archived artifact, foreign-namespace active artifact.
 
 Happy path:
-- Archive an active own-scope artifact → response `{"artifact_id": ..., "status": "inactive"}`.
+- Archive an active own-namespace artifact → response `{"artifact_id": ..., "status": "inactive"}`.
 - S3 object content is unchanged after archival.
 - S3 object metadata `status` is `"inactive"` after archival.
 - All section vectors for the artifact have `status="inactive"` in their metadata after archival.
 - Archive an already-archived artifact → same success response (idempotent).
 
 Access control:
-- Foreign-scope artifact → structured access-denied error; no S3 or vector writes.
-- Artifact_id matching no known scope → structured access-denied error.
+- Foreign-namespace artifact → structured access-denied error; no S3 or vector writes.
+- Artifact_id matching no known namespace → structured access-denied error.
 
 Not found:
-- Own-scope artifact_id that does not exist in fake S3 → not-found error, no vector calls.
+- Own-namespace artifact_id that does not exist in fake S3 → not-found error, no vector calls.
 
 Credential failures:
 - `get_object` raises `CredentialError` → structured error; no vector writes.
@@ -218,5 +218,5 @@ Teardown: use `delete_artifact` (T12) to remove all artifacts written during the
 
 - Write an artifact; archive it; list with default filter → absent; list with `status="inactive"` →
   present; `read_artifact` by ID still succeeds (content intact).
-- Archive a foreign-scope artifact → access-denied error.
+- Archive a foreign-namespace artifact → access-denied error.
 - Archive a non-existent artifact → not-found error.

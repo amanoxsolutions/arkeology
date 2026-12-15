@@ -74,7 +74,7 @@ Three assumptions behind Direction 4 did not hold for this team:
 We adopt MCP Apps (`io.modelcontextprotocol/ui`) as the visual reading interface for Arkeology.
 A `arkeology_studio` tool declares a UI resource URI; calling the tool from a supporting host renders
 an interactive artifact browser inline. The browser calls the existing `list_artifacts`,
-`search_artifacts`, and `read_artifact` tools directly — no new backend, no new scope gate, no
+`search_artifacts`, and `read_artifact` tools directly — no new backend, no new namespace gate, no
 new AWS infrastructure.
 
 Direction 4's CloudFront SPA component is retired. Direction 4's surviving motivation —
@@ -88,8 +88,8 @@ preference. Arkeology does not own or configure Obsidian synchronisation.
 
 | Option | Pros | Cons |
 |--------|------|------|
-| **Chosen** — MCP Apps (`fastmcp[apps]`) | No new AWS infrastructure; scope gate unchanged (existing tool calls from within the iframe); works over stdio today; future Streamable HTTP adds claude.ai web support; FastMCP first-class support | Requires a supporting MCP App host; rendering experience constrained to sandboxed iframe; CDN dependency at runtime |
-| Direction 4 — CloudFront SPA + AgentCore Gateway + Cognito | Accessible without active Claude session; full browser rendering freedom | Significant AWS infrastructure cost and operational overhead; separate auth model; scope gate logic duplicated in Lambda; all of this was motivated by an assumption (team members not using Claude Code) that is false |
+| **Chosen** — MCP Apps (`fastmcp[apps]`) | No new AWS infrastructure; namespace gate unchanged (existing tool calls from within the iframe); works over stdio today; future Streamable HTTP adds claude.ai web support; FastMCP first-class support | Requires a supporting MCP App host; rendering experience constrained to sandboxed iframe; CDN dependency at runtime |
+| Direction 4 — CloudFront SPA + AgentCore Gateway + Cognito | Accessible without active Claude session; full browser rendering freedom | Significant AWS infrastructure cost and operational overhead; separate auth model; namespace gate logic duplicated in Lambda; all of this was motivated by an assumption (team members not using Claude Code) that is false |
 | TUI companion (``, `arkeology read`) | Works from any terminal; no server changes | Terminal-only; no markdown or mermaid rendering; no benefit over existing tool calls for this team |
 | Obsidian + Remotely Save (team-shipped feature) | Rich markdown and mermaid rendering; works offline and outside active sessions | Pull-only sync (no real-time); per-developer setup overhead; not a project-level concern for this team |
 
@@ -112,7 +112,7 @@ preference. Arkeology does not own or configure Obsidian synchronisation.
   function, no separate deployment pipeline. The Streamable HTTP transport discussion remains
   alive as a separate concern for Workflow parallelisation.
 
-- **Scope gate unchanged**: the browser calls existing Arkeology tools; all scope, tier, and
+- **Namespace gate unchanged**: the browser calls existing Arkeology tools; all namespace, tier, and
   visibility enforcement is inherited automatically from the tool layer. No new gate logic is
   needed.
 

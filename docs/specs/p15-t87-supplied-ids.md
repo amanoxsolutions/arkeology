@@ -2,66 +2,66 @@
 type: Spec
 id: p15-t87-supplied-ids
 title: T87 — Producer-Supplied id Becomes the Artifact Id
-description: create_artifact, and each create_artifacts or migrate_artifacts descriptor, accepts an optional writer-supplied id that becomes the bare artifact id verbatim under the key {WRITE_PREFIX}/{id}{file_extension}. It is case-preserved, never slugified and gets no hash suffix. An id outside brainstorming-2026-09-17-okf-v02-adoption D33's form is rejected and never repaired, and generated ids are unchanged when no id is supplied. The cross-scope gate, every scope guard and reconcile's probe marker are unaffected by construction. AGENTS.md's deterministic-keys rules carry the amendment.
+description: create_artifact, and each create_artifacts or migrate_artifacts descriptor, accepts an optional writer-supplied id that becomes the bare artifact id verbatim under the key {WRITE_PREFIX}/{id}{file_extension}. It is case-preserved, never slugified and gets no hash suffix. An id outside brainstorming-2026-09-17-okf-v02-adoption D33's form is rejected and never repaired, and generated ids are unchanged when no id is supplied. The cross-namespace gate, every namespace guard and reconcile's probe marker are unaffected by construction. AGENTS.md's deterministic-keys rules carry the amendment.
 tags: []
-status: draft
+status: stable
 okf_version: "0.2"
 sources:
   - id: adr
     resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: adr-ids
     resource: docs/architecture-decisions/adr-2026-05-29-deterministic-artifact-ids.md
     title: Deterministic Slug-Based Artifact Identifiers
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-11-12T17:36:17Z
   - id: brainstorming
     resource: docs/brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md
     title: OKF v0.2 Adoption for Arkeology
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-10-07T13:29:34Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: spec-t77
     resource: docs/specs/p15-t77-open-type-list.md
     title: T77 — Open Type List
-    last_modified: 2026-10-13T13:04:34Z
+    last_modified: 2026-11-15T19:58:25Z
   - id: spec-t78
     resource: docs/specs/p15-t78-create-update-split.md
     title: T78 — Split Writing into create_artifact / update_artifact; Drop overwrite
-    last_modified: 2026-10-13T13:02:46Z
+    last_modified: 2026-11-16T09:47:17Z
   - id: spec-t79
     resource: docs/specs/p15-t79-provenance.md
     title: "T79 — Provenance: generated / revised; Drop date, author_role, timestamp"
-    last_modified: 2026-10-13T16:20:20Z
+    last_modified: 2026-12-15T13:33:21Z
   - id: contract-s3
     resource: docs/contracts/data/s3.artifact.md
     title: s3.artifact
-    last_modified: 2026-09-07T00:00:00Z
+    last_modified: 2026-11-15T19:44:03Z
   - id: contract-write
     resource: docs/contracts/modules/arkeology.tools.write.md
     title: arkeology.tools.write
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-11-15T19:18:17Z
   - id: contract-write-artifacts
     resource: docs/contracts/modules/arkeology.tools.write_artifacts.md
     title: arkeology.tools.write_artifacts
-    last_modified: 2026-09-04T00:00:00Z
+    last_modified: 2026-11-15T20:28:28Z
   - id: contract-migrate
     resource: docs/contracts/modules/arkeology.tools.migrate_artifacts.md
     title: arkeology.tools.migrate_artifacts
-    last_modified: 2026-09-15T00:00:00Z
+    last_modified: 2026-11-15T19:39:39Z
   - id: aws-s3vectors-key
     resource: https://docs.aws.amazon.com/AmazonS3/latest/API/API_S3VectorBuckets_PutInputVector.html
     title: PutInputVector (S3 Vectors) — vector key length 1–1024
   - id: spec-t92
     resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-11-12T14:38:17Z
+    last_modified: 2026-11-12T21:15:39Z
 relationships:
   - to: adr-2026-09-25-okf-v02-adoption
     type: implements
@@ -77,8 +77,13 @@ generated:
   by: "axians-architect/claude-opus-5.5"
   at: 2026-10-13T16:38:44Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-15T19:58:25Z
+  by: "axians-architect/claude-sonnet-5-5"
+  at: 2026-12-15T10:01:45Z
+verified:
+  - by: "human:mlnrt"
+    at: 2026-12-14T16:24:52Z
+  - by: "human:mlnrt"
+    at: 2026-12-15T14:56:37Z
 ---
 
 # T87 — Producer-Supplied `id` Becomes the Artifact Id
@@ -140,7 +145,9 @@ excludes it.
 accept a trailing newline. It uses no `IGNORECASE`, `\w`, `\d` or `str.isalnum()`, each of which
 admits non-ASCII characters (`IGNORECASE` admits the Kelvin sign U+212A for `[A-Za-z]`). `..` is
 rejected anywhere in the id, as brainstorming-2026-09-17-okf-v02-adoption D33 states. With no `/`
-allowed, it could never form a path segment anyway.
+allowed, it could never form a path segment anyway. The same exclusion keeps the link forms apart:
+a relationship's `to` and a bare `arkeology://artifact/{id}` input are ids and carry no `/`, while a
+full key `{namespace}/{id}.{ext}` always has one (T84 R6, R12).
 
 Source: FR-01, FR-73, brainstorming-2026-09-17-okf-v02-adoption D28, D33
 
@@ -200,6 +207,11 @@ The create response is unchanged: `artifact_id` is the full key.
 - Given no `id`, then the returned key is the one `generate_artifact_id` produces for the same inputs
   (FR-08).
 
+**Reach of a key with another extension.** A relationship's `to` and a bare
+`arkeology://artifact/{id}` input both name `{namespace}/{id}.md` (T84 R12, R37). An artifact
+created with another `file_extension` is therefore named only by its full key, in a source. That is
+a property of those link forms, and `file_extension` stays unrestricted.
+
 **Why:** no new length exposure. After T77, a generated tier-2 id can reach 141 characters: a type
 slug of up to 60, a date of 10, a title slug of up to 60, a hash of 8 and 3 dashes. A 128-character
 supplied id is shorter, so the S3 key and S3 Vectors key limits (1024), the filterable
@@ -227,11 +239,11 @@ Source: FR-08, FR-73, brainstorming-2026-09-17-okf-v02-adoption D28, D32
 
 ## 4. Rules — Collision
 
-### R7 — Create's conditional write is the only uniqueness check; supplied and generated ids share one namespace per scope, and whichever lands first wins
+### R7 — Create's conditional write is the only uniqueness check; supplied and generated ids share one id space per namespace, and whichever lands first wins
 
 The system must rely on create's conditional write (`IfNoneMatch: "*"`, T78) as the only uniqueness
-check. Supplied and generated ids share one namespace per scope, and whichever lands first wins. The
-other create gets T78's `validation_error` naming `update_artifact`. There is no
+check. Supplied and generated ids share one id space per namespace, and whichever lands first
+wins. The other create gets T78's `validation_error` naming `update_artifact`. There is no
 supplied-versus-generated lookup and no case-insensitive lookup.
 
 **Example (Story 3 — Uniqueness is enforced at the storage layer)**
@@ -262,13 +274,13 @@ Source: FR-75, brainstorming-2026-09-17-okf-v02-adoption D51
 
 ## 6. Rules — Unchanged by construction
 
-### R9 — `_scope.py`, every scope guard, `build_scope_filter`, and `reconcile.py`'s `_PROBE_KEY_MARKER` and vector-key `#` split stay unchanged
+### R9 — `_scope.py`, every namespace guard, `build_scope_filter`, and `reconcile.py`'s `_PROBE_KEY_MARKER` and vector-key `#` split stay unchanged
 
 The system must leave unchanged `_scope.py`, every `is_own_scope` and `startswith(scope + "/")`
 guard, `build_scope_filter`, and in `reconcile.py` both `_PROBE_KEY_MARKER` and the vector-key `#`
 split.
 
-**Why:** the gate and scope guards are unaffected — proof. The key is `W + "/" + id + ext`, where
+**Why:** the gate and namespace guards are unaffected — proof. The key is `W + "/" + id + ext`, where
 `W` is the server's own `WRITE_PREFIX`. The server concatenates it, and the caller never supplies
 `W`.
 
@@ -298,7 +310,7 @@ because brainstorming-2026-09-17-okf-v02-adoption D33 excludes `/`, `#`, `?` and
   create and update paths and in `reconcile.py`, and the split returns the key whatever follows the
   `#`.
 - `arkeology-studio.html`, `artifactTarget`: splits on `#` and `?`, then `decodeURIComponent`.
-- `arkeology-studio.html`, the detail view's scope label: `split("/")`.
+- `arkeology-studio.html`, the detail view's namespace label: `split("/")`.
 - `references.py` `_rewrite_body_line`: `partition("#")`. This acts on link paths, not on ids.
 
 Nothing parses a date, type or hash out of an id.
@@ -327,7 +339,7 @@ Source: plan.md `## Phase 15`, T87 done condition
 
 **Never:**
 - Repair, normalise or hash-suffix a supplied id, or add a case-insensitive uniqueness check.
-- Change `_scope.py`, any scope guard or `_PROBE_KEY_MARKER`.
+- Change `_scope.py`, any namespace guard or `_PROBE_KEY_MARKER`.
 - Take over T88's work. The migration skill passes frontmatter `id:` as the descriptor `id`, runs
   the AC-81 manifest-wide duplicate check, and adds the resolver to `references.py`
   `build_path_to_id_map`. The `migrating-to-arkeology` offline id snippet and
@@ -389,7 +401,7 @@ Make these before the tests, on top of T77, T78 and T79's amendments:
   - Parameter: `id`.
   - Errors: `validation_error` with the exact message.
   - Invariants: the key form; a supplied id is never transformed; supplied and generated ids share
-    one namespace under the conditional create.
+    one id space per namespace under the conditional create.
 - **`docs/contracts/modules/arkeology.tools.write_artifacts.md`**, `### create_artifacts`:
   - The descriptor `id` key.
   - The duplicate pre-flight compares resolved keys.

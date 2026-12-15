@@ -57,7 +57,7 @@ External S3 changes are not so constrained.
 | Scenario 3 — dangling vector pruning | Vector entry present; S3 object absent | Delete the dangling vector entries |
 
 This spec adds Scenario 3. All three stories it was written from are P1: dangling vectors are
-pruned automatically (R4, R5), Scenario 2 and Scenario 3 run in the same call (R1), and the scope
+pruned automatically (R4, R5), Scenario 2 and Scenario 3 run in the same call (R1), and the namespace
 gate is enforced (R8).
 
 ## 2. Rules — Running and detection
@@ -78,7 +78,7 @@ failure log) and Scenario 2 (auto-reindex orphans).
 
 ### R2 — Dangling candidates come from Scenario 2's in-memory data
 
-When Scenario 2 collects `indexed_keys_raw` (all vector keys for own scope), the system groups
+When Scenario 2 collects `indexed_keys_raw` (all vector keys for own namespace), the system groups
 those keys by `artifact_id` (splitting on `#`) to produce `vectors_by_artifact`. When Scenario 2
 collects `own_keys` (all S3 keys in own prefix), the system computes
 `dangling_artifact_ids = set(vectors_by_artifact.keys()) − set(own_keys)`.
@@ -142,19 +142,19 @@ When a `CredentialError` occurs during vector deletion, the system returns
 When any other exception occurs during vector deletion for a single artifact, the system adds it
 to `failed` with a reason and continues processing the remaining dangling artifacts.
 
-## 5. Rules — Scope
+## 5. Rules — Namespace
 
-### R8 — Scenario 3 only considers own-scope vector entries
+### R8 — Scenario 3 only considers own-namespace vector entries
 
-When Scenario 2 collects vector keys by scope, the system uses
+When Scenario 2 collects vector keys by namespace, the system uses
 `{"scope": {"$eq": settings.write_prefix}}` — the existing filter — ensuring Scenario 3 only
-considers own-scope entries and never touches foreign-scope vectors. Scenario 3 never prunes vector
-entries belonging to foreign scopes.
+considers own-namespace entries and never touches foreign-namespace vectors. Scenario 3 never prunes vector
+entries belonging to foreign namespaces.
 
 **Example**
 
-- Given the vector index contains entries for a foreign-scope artifact that has no S3 object in
-  the foreign bucket, when `reconcile_index` is called, then the foreign-scope entries are not
+- Given the vector index contains entries for a foreign-namespace artifact that has no S3 object in
+  the foreign bucket, when `reconcile_index` is called, then the foreign-namespace entries are not
   deleted and do not appear in `dangling_artifacts`.
 
 ## 6. Boundaries
@@ -162,8 +162,8 @@ entries belonging to foreign scopes.
 **Always:**
 - Scenario 3 reuses `own_keys` and `indexed_keys_raw` collected during Scenario 2. No additional
   `list_objects` or `list_vectors_by_metadata` calls are made for Scenario 3.
-- Scope is enforced by the existing Scenario 2 filter on `list_vectors_by_metadata`. Scenario 3
-  inherits that scope automatically — no additional scope check needed.
+- Namespace is enforced by the existing Scenario 2 filter on `list_vectors_by_metadata`. Scenario 3
+  inherits that namespace automatically — no additional namespace check needed.
 - Scenario 3 runs automatically, no new parameters. Consistent with Scenario 1 (auto-replay
   failure log) and Scenario 2 (auto-reindex orphans).
 - The response schema change is additive only. The six existing fields are unchanged.
@@ -180,8 +180,8 @@ entries belonging to foreign scopes.
   required data is already in memory from Scenario 2. The one `head_object` call per dangling
   candidate (R3) is a deliberate, narrow exception: a different, cheap, per-candidate call, not a
   repeated bulk listing.
-- Do not touch foreign-scope vector entries. The scope filter on `list_vectors_by_metadata` already
-  ensures only own-scope entries are in `indexed_keys_raw`.
+- Do not touch foreign-namespace vector entries. The namespace filter on `list_vectors_by_metadata` already
+  ensures only own-namespace entries are in `indexed_keys_raw`.
 - Do not delete the S3 object for a dangling artifact (it is already gone — this is the definition
   of dangling).
 
@@ -218,8 +218,8 @@ entries belonging to foreign scopes.
 - `test_phase2_and_phase3_both_run` — fake has one S3 orphan (in S3, absent from index) and one
   dangling vector (in index, absent from S3); assert `orphans_found == 1` (Scenario 2) and
   `dangling_artifacts_found == 1` (Scenario 3) in the same response.
-- `test_phase3_foreign_scope_not_pruned` — index has a foreign-scope entry with no S3 backing;
-  assert it does not appear in `dangling_artifacts` (scope filter already excludes it from
+- `test_phase3_foreign_scope_not_pruned` — index has a foreign-namespace entry with no S3 backing;
+  assert it does not appear in `dangling_artifacts` (namespace filter already excludes it from
   `indexed_keys_raw`).
 - `test_phase3_credential_error_on_delete` — patch `vectors.delete_vectors` to raise
   `CredentialError`; assert response is `{"error": "credential_error", ...}`.

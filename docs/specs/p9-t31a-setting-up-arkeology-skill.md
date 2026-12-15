@@ -770,19 +770,19 @@ the agent:
    reports the error to the operator, and repeats the same call once its cause is resolved — the
    merge de-duplicates, so a repeat adds nothing twice.
 3. **When the list is incomplete** — the session no longer holds it, or the operator asks which
-   artifacts in the scope were never linked — call
+   artifacts in the namespace were never linked — call
    `propose_commit_links(commit_sha=<sha>, since_ulid=<bound>)`. The bound is the
    `last_edited_ulid` of the session's first `write_artifact` success response, when the agent
-   still holds it; otherwise `since_ulid` is omitted and every unlinked artifact in the scope is
-   proposed. A proposal is keyed on scope and write time, not on who wrote an artifact, so it lists
+   still holds it; otherwise `since_ulid` is omitted and every unlinked artifact in the namespace is
+   proposed. A proposal is keyed on namespace and write time, not on who wrote an artifact, so it lists
    teammates' unlinked work too: the agent shows each entry's `title`, `type` and `last_edited_at`,
    and links, with step 2's call, only the ids the operator confirms as this commit's.
 
 The protocol has no session-start step: the agent never generates a ULID, never runs code outside
 the Arkeology server to obtain one, and never uses a link response's `next_since_ulid` as a bound.
 
-**Why:** a scope is one team's project area, written by several engineers with several agents
-each, and a proposal keyed on scope and write time cannot tell their work from this session's; each
+**Why:** a namespace is one team's project area, written by several engineers with several agents
+each, and a proposal keyed on namespace and write time cannot tell their work from this session's; each
 write response already names what the session wrote, so the ordinary step needs neither a timestamp
 nor a cursor. A ULID the agent made itself would need a ULID library in the project's own Python,
 which the project need not have, while the server's `last_edited_ulid` is already in the session's
@@ -795,7 +795,7 @@ showing the list and that call falls below it and would never be proposed.
   the operator confirms both, then the agent calls
   `link_metadata(artifact_ids=[<both ids>], commit_refs=["abc1234"])` without calling
   `propose_commit_links`, and its list is then empty.
-- Given a teammate's unlinked artifact written into the same scope during this session, when this
+- Given a teammate's unlinked artifact written into the same namespace during this session, when this
   session commits, then that artifact is neither shown nor linked — it is not on the session's list.
 - Given a commit made while the session's list is empty, when the commit lands, then the agent
   makes no Arkeology call and says nothing.
@@ -919,9 +919,9 @@ to remove it to the operator rather than continuing silently.
 
 Source: none
 
-### R25 — `reconcile_index`'s orphan scan excludes every own-scope key whose final path segment begins with `_arkeology_`
+### R25 — `reconcile_index`'s orphan scan excludes every own-namespace key whose final path segment begins with `_arkeology_`
 
-When `reconcile_index` builds its orphan-scan candidate list, it excludes every own-scope S3 key
+When `reconcile_index` builds its orphan-scan candidate list, it excludes every own-namespace S3 key
 whose final path segment begins with `_arkeology_`, replacing the two hard-coded probe-name checks
 it applies today — so the setup, health, startup, and any future probe key are all excluded by one
 rule rather than each needing its own patch. Excluded keys are not re-indexed, counted as orphans,

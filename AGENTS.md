@@ -49,7 +49,7 @@ browser UI handles rendering; Claude's role ends after the initial `arkeology_st
     function (`__mutmut_21`), so inserting any mutatable expression earlier in a function
     silently renumbers every mutant after it. Instead, read each survivor's diff with
     `mutmut show` and check it against the equivalent-mutant classes already triaged by
-    mutated expression (`meta.get("tier", 0)` → `1`, and similar) in the cross-scope-gate
+    mutated expression (`meta.get("tier", 0)` → `1`, and similar) in the cross-namespace-gate
     mutation-survivor issue. A survivor matching none of those classes is the thing worth
     investigating.
 
@@ -65,8 +65,8 @@ browser UI handles rendering; Claude's role ends after the initial `arkeology_st
   - **Scope:** two invariants whose silent failure is unrecoverable — a mutation that survives here
     is a bug no ordinary test would catch.
 
-    1. **The cross-scope access gate** — the tier + visibility check applied to foreign-scope
-       artifacts in every read, search, and delete path, and every `startswith(scope + "/")` scope
+    1. **The cross-namespace access gate** — the tier + visibility check applied to foreign-namespace
+       artifacts in every read, search, and delete path, and every `startswith(scope + "/")` namespace
        guard. That whole Scope lives in `_scope.py`; a gate implementation added outside it drops out
        of mutation coverage silently. `_reference_filter.py` is in `only_mutate` for its candidate
        loop rather than for the gate, which it delegates.
@@ -126,8 +126,8 @@ browser UI handles rendering; Claude's role ends after the initial `arkeology_st
 | `src/arkeology/tools/`            | MCP tool implementations (write, search, read, and more)   |
 | `src/arkeology/tools/_concurrency.py` | Shared `artifact_concurrency` clamp-with-warning helper — used by `write_artifacts.py` and `migrate_artifacts.py` |
 | `src/arkeology/tools/_errors.py`  | Shared tool-layer `CredentialError` and `AnnotationUnavailableError` → structured-response helpers, for the uniform call sites only |
-| `src/arkeology/tools/_reference_filter.py` | Cross-scope `references`-field access control — its candidate loop is in the mutation `only_mutate` scope; the gate itself it delegates to `_scope.py` |
-| `src/arkeology/tools/_scope.py`    | The cross-scope access gate — sole home of both its forms: `is_cross_scope_readable` (in-process predicate) and `build_scope_filter` (server-side vector filter), plus `is_own_scope` |
+| `src/arkeology/tools/_reference_filter.py` | Cross-namespace `references`-field access control — its candidate loop is in the mutation `only_mutate` scope; the gate itself it delegates to `_scope.py` |
+| `src/arkeology/tools/_scope.py`    | The cross-namespace access gate — sole home of both its forms: `is_cross_scope_readable` (in-process predicate) and `build_scope_filter` (server-side vector filter), plus `is_own_scope` |
 | `src/arkeology/tools/_search_helper.py` | Shared vector re-fetch loop used by search + synthesise, plus `fetch_vectors_by_artifact_ids` — the shared `$in` chunker that bounds the caller-shaped id lists in `freshness.py` and `_reference_filter.py` to the same filter-expression byte budget |
 | `src/arkeology/tools/_section_pipeline.py` | Shared write-path section embedding pipeline (min-length filter, max-sections cap, truncation) — used by `write.py` and `reconcile.py` |
 | `src/arkeology/tools/archive.py`  | archive_artifact MCP tool                                  |
@@ -138,7 +138,7 @@ browser UI handles rendering; Claude's role ends after the initial `arkeology_st
 | `src/arkeology/tools/link_metadata.py` | link_metadata MCP tool — backfills `commit_refs`/`references` without re-embedding (was `link_commit.py`) |
 | `src/arkeology/tools/list.py`     | list_artifacts MCP tool                                    |
 | `src/arkeology/tools/migrate_artifacts.py` | migrate_artifacts MCP tool — bulk migration write with Nova Lite description enrichment |
-| `src/arkeology/tools/propose_commit_links.py` | propose_commit_links MCP tool — read-only discovery of unlinked own-scope artifacts |
+| `src/arkeology/tools/propose_commit_links.py` | propose_commit_links MCP tool — read-only discovery of unlinked own-namespace artifacts |
 | `src/arkeology/tools/purge.py`    | purge_archived MCP tool                                    |
 | `src/arkeology/tools/read.py`     | read_artifact MCP tool                                     |
 | `src/arkeology/tools/reconcile.py`| reconcile_index MCP tool                                   |
@@ -227,7 +227,7 @@ one makes all persisted memory inaccessible:
 - `ARTIFACT_TYPES` in `artifact.py` is the single source of truth for valid artifact types — never duplicate it elsewhere
 - All metadata stored in S3 object metadata is string-valued; lists (`tags`, `source_artifacts`) are comma-joined
 - Vector metadata stores `tags` as `list[str]` (enables `$eq` element-in-list filtering); S3 object metadata stores them as a comma-joined string — these are intentionally different representations
-- Scope check always uses `artifact_id.startswith(scope + "/")` — never bare `startswith(scope)` (prevents false prefix matches where a scope `"team-a"` would incorrectly match `"team-abc/..."`)
+- Namespace check always uses `artifact_id.startswith(scope + "/")` — never bare `startswith(scope)` (prevents false prefix matches where a namespace `"team-a"` would incorrectly match `"team-abc/..."`)
 - Tier 2 artifact IDs are date-anchored: `{type_slug}-{date}-{title_slug}-{hash}`; tier 3 are date-independent: `{type_slug}-{title_slug}-{hash}` — `hash` is a deterministic 8-hex-char SHA-256 prefix of the full original title, always appended, and disambiguates the empty-slug/truncation/punctuation-collapse collision classes — do not alter this scheme. A write whose generated key already exists is rejected by default (`validation_error`); pass the `overwrite` flag to intentionally replace it
 - Client interfaces in `src/arkeology/clients/interfaces.py` use `typing.Protocol` — concrete implementations (`s3.py`, `vectors.py`, `bedrock.py`) and fakes satisfy the structural contract without inheriting from the interface class; never add `ABC` or `abstractmethod` to client code
 - Vector client methods use the parameter name `filter_expr` (not `filter`) — never use the bare name `filter` in vector client calls; `filter` is a Python builtin and the rename avoids shadowing it
@@ -241,12 +241,12 @@ one makes all persisted memory inaccessible:
 
 - Never cite line numbers, review finding numbers when referencing any project file — for Markdown documents (ADRs, specs, and the like) reference the document by name and, where possible, its `##` (H2) section heading; for source-code files reference the file by name and, where possible, the class or function that contains the referenced code. Both document and code line-anchors drift as content is added or removed above the reference, creating recurring maintenance churn. The same applies to aggregate counts of `backlog.md` rows ("137 backlog rows", "12 DW items") cited in any other document — `backlog.md` is a live work queue whose rows are deleted the moment a `B-` item closes (see Working Conventions), so a cited total drifts the same way a line anchor does; reference the specific `B-` IDs involved instead of a total.
 - Never print to stdout — it corrupts the MCP stdio transport; log to stderr via `logging.getLogger(__name__)`. Enforced in `src/` by ruff: `T20` catches `print`, and `TID251` bans `sys.stdout`
-- Never bypass the cross-scope gate — read and search tools must always check tier + visibility for foreign-scope artifacts
+- Never bypass the cross-namespace gate — read and search tools must always check tier + visibility for foreign-namespace artifacts
 - Never store artifact content in S3 Vectors metadata — content belongs in S3 only
 - Never add fallback paths, degraded modes, or dual-store reads to work around an AWS feature being unavailable in some region or on some bucket type. Require a supported deployment and fail fast at startup instead. Arkeology gated annotation availability this way after the graceful-degradation alternative cost a full vector-index scan per artifact on every read, to produce a strictly poorer copy of data the required store already held in full — the workaround was far more expensive than the requirement it avoided. If a feature is genuinely optional, say so once and let it be absent; do not build a second code path to simulate it.
 - Never generate random or UUID artifact keys — keys are fully deterministic from artifact attributes
 - All tool public functions delegate to an `_inner` variant wrapped in `try/except Exception` — never let raw exceptions escape to the MCP caller
-- The synthesis reference check in `delete_artifact` is scoped to own scope only — foreign-scope synthesis identifiers must never appear in delete warnings
+- The synthesis reference check in `delete_artifact` is scoped to own namespace only — foreign-namespace synthesis identifiers must never appear in delete warnings
 
 ## High-Friction Areas
 
@@ -270,9 +270,9 @@ one makes all persisted memory inaccessible:
   vectors). A `BEDROCK_EMBEDDING_DIMENSIONS` change after go-live requires a full
   re-index via `reconcile_index`.
 
-- **Scope check must use `startswith(scope + "/")` not `startswith(scope)`**: A bare
-  `startswith` allows a scope of `"team-a"` to incorrectly match keys under `"team-abc/"`.
-  Every scope guard in every tool uses the `scope + "/"` form; do not abbreviate it.
+- **Namespace check must use `startswith(scope + "/")` not `startswith(scope)`**: A bare
+  `startswith` allows a namespace of `"team-a"` to incorrectly match keys under `"team-abc/"`.
+  Every namespace guard in every tool uses the `scope + "/"` form; do not abbreviate it.
 
 - **S3 object metadata vs vector metadata encoding differ intentionally**: `tags`
   and `source_artifacts` are stored as comma-joined strings in S3 object metadata

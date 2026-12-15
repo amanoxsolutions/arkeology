@@ -154,7 +154,7 @@ overrides — alongside `status="inactive"` — not a change to the default.
 ### What this decision does not touch
 
 The status **gate** itself is unchanged: the filter clause, its placement in the combined `$and`,
-and the cross-scope gate that ANDs with it are all as previously specified. This decision governs
+and the cross-namespace gate that ANDs with it are all as previously specified. This decision governs
 only whether the status clause is emitted, never what it contains when it is, and never any other
 clause in the filter.
 
@@ -226,10 +226,10 @@ flowchart TD
   search results where it could not before — but only when explicitly asked for, since D4 leaves
   the active-only default in place.
 
-- **No security or access-control consequence.** The status clause is orthogonal to the scope
-  gate. Passing `status="all"` removes only the status constraint; the cross-scope filter — own
-  scope unrestricted, foreign scope limited to tier 3 with `visibility="shared"` — is ANDed in
-  separately and is untouched. An archived foreign-scope tier 2 artifact remains as invisible as
+- **No security or access-control consequence.** The status clause is orthogonal to the namespace
+  gate. Passing `status="all"` removes only the status constraint; the cross-namespace filter — own
+  namespace unrestricted, foreign namespace limited to tier 3 with `visibility="shared"` — is ANDed in
+  separately and is untouched. An archived foreign-namespace tier 2 artifact remains as invisible as
   an active one.
 
 - **Observability is unchanged and adequate.** Both tools already log their result counts, and a

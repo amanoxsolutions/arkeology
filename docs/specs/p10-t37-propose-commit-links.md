@@ -2,7 +2,7 @@
 type: Spec
 id: p10-t37-propose-commit-links
 title: T37 — propose_commit_links Tool
-description: Spec for a read-only MCP tool that discovers own-scope artifacts with no commit_refs, optionally bounded by a write-time ULID, for operator confirmation before linking.
+description: Spec for a read-only MCP tool that discovers own-namespace artifacts with no commit_refs, optionally bounded by a write-time ULID, for operator confirmation before linking.
 tags: []
 status: stable
 okf_version: "0.2"
@@ -47,15 +47,15 @@ verified:
 
 ## TL;DR
 
-Add a read-only MCP tool `propose_commit_links` that discovers own-scope artifacts that
+Add a read-only MCP tool `propose_commit_links` that discovers own-namespace artifacts that
 have no `commit_refs` yet, optionally bounded to those written since a given write-time
 ULID. It presents the candidate list to the agent for confirmation before any write occurs —
-it has no side effects. It answers which artifacts in the scope were never linked to a commit;
+it has no side effects. It answers which artifacts in the namespace were never linked to a commit;
 `link_metadata` (`p12-t49-link-metadata`) writes the links.
 
 ## 1. Problem Statement
 
-An agent sometimes needs to know which artifacts in its scope have never been associated with a
+An agent sometimes needs to know which artifacts in its namespace have never been associated with a
 commit SHA: after a migration, whose artifacts all start unlinked, or when a session no longer
 holds the list of what it wrote. The ordinary post-commit step needs no discovery — it links the
 identifiers the session's own write responses returned (`p9-t31a-setting-up-arkeology-skill`
@@ -63,8 +63,8 @@ R35). Without a discovery tool, the agent would have to reconstruct the unlinked
 inspecting all artifacts — expensive and error-prone. `propose_commit_links` provides that
 discovery in a single call: it returns a candidate list with human-readable timestamps so the
 operator can confirm, trim, or augment the set before calling `link_metadata` (the write half,
-`p12-t49-link-metadata`). The candidates are keyed on scope and write time, not on who wrote
-them: in a scope several engineers write, a proposal lists their unlinked artifacts too, and only
+`p12-t49-link-metadata`). The candidates are keyed on namespace and write time, not on who wrote
+them: in a namespace several engineers write, a proposal lists their unlinked artifacts too, and only
 the operator's confirmation keeps those out of a link.
 Whether an artifact is already linked is decided from its `commit_refs` S3 object annotation, the
 field's sole source of truth; `p12-t58-commit-refs-cap-references-removal` owns that eligibility
@@ -72,14 +72,14 @@ read and what happens when it fails.
 
 All five user stories this spec covers — discover unlinked artifacts since a given write time;
 discover all unlinked artifacts in scope (no `since_ulid`); response includes a human-readable
-timestamp; own-scope only, foreign-scope artifacts excluded; and credential failure returns a
+timestamp; own-namespace only, foreign-namespace artifacts excluded; and credential failure returns a
 structured error — are P1.
 
 ## 2. Rules — Discovering candidates
 
-### R1 — With `since_ulid`, only own-scope artifacts written at or after it are proposed
+### R1 — With `since_ulid`, only own-namespace artifacts written at or after it are proposed
 
-When `propose_commit_links` is called with `since_ulid`, the system reads the own-scope candidates
+When `propose_commit_links` is called with `since_ulid`, the system reads the own-namespace candidates
 from the vector index and then keeps, in process, only those whose `last_edited_ulid >=
 since_ulid`. The bound is never placed in the filter expression sent to the index, which rejects
 a range on a string value (`s3vectors.artifact` § Compatibility Guarantees). The agent passes as
@@ -96,15 +96,15 @@ a range on a string value (`s3vectors.artifact` § Compatibility Guarantees). Th
 
 Source: FR-31; AC-37; p9-t31a-setting-up-arkeology-skill R35
 
-### R2 — Without `since_ulid`, all own-scope artifacts are scanned regardless of age
+### R2 — Without `since_ulid`, all own-namespace artifacts are scanned regardless of age
 
-When `propose_commit_links` is called without `since_ulid`, the system retrieves all own-scope
+When `propose_commit_links` is called without `since_ulid`, the system retrieves all own-namespace
 artifacts from the vector index without a time-range filter. An agent runs the tool this way to
 find every artifact in scope that has never been linked to a commit.
 
 **Example**
 
-- Given several own-scope artifacts, some with `commit_refs` and some without, when
+- Given several own-namespace artifacts, some with `commit_refs` and some without, when
   `propose_commit_links` is called without `since_ulid`, then all artifacts without
   `commit_refs` are returned regardless of age.
 
@@ -121,20 +121,20 @@ needed or added. When no artifact qualifies, `proposed` is an empty list — not
 
 - Given no unlinked artifacts in the time range, when `propose_commit_links` returns, then
   `proposed` is an empty list — not an error.
-- Given own-scope artifacts that all have `commit_refs`, when called without `since_ulid`,
+- Given own-namespace artifacts that all have `commit_refs`, when called without `since_ulid`,
   then `proposed` is empty.
 
 Source: p12-t58-commit-refs-cap-references-removal R9, R10
 
-### R4 — Only own-scope artifacts are proposed; foreign-scope artifacts are excluded
+### R4 — Only own-namespace artifacts are proposed; foreign-namespace artifacts are excluded
 
-Scope is own-scope only: the filter uses `{"scope": {"$eq": settings.write_prefix}}`. Foreign-scope
-artifacts never appear in `proposed` — only own-scope artifacts can be commit-linked.
+Namespace is own-namespace only: the filter uses `{"scope": {"$eq": settings.write_prefix}}`. Foreign-namespace
+artifacts never appear in `proposed` — only own-namespace artifacts can be commit-linked.
 
 **Example**
 
-- Given a foreign-scope tier-3 shared artifact that has no `commit_refs`, when
-  `propose_commit_links` is called, then it does NOT appear in `proposed` — only own-scope
+- Given a foreign-namespace tier-3 shared artifact that has no `commit_refs`, when
+  `propose_commit_links` is called, then it does NOT appear in `proposed` — only own-namespace
   artifacts can be commit-linked.
 
 ## 3. Rules — Response
@@ -161,7 +161,7 @@ excludes the artifact, as `s3.artifact` § Storage Shape states for an absent to
 
 **Examples**
 
-- Given an own-scope artifact D with no `commit_refs` and no `last_edited_ulid`, when
+- Given an own-namespace artifact D with no `commit_refs` and no `last_edited_ulid`, when
   `propose_commit_links` is called without `since_ulid`, then D appears with
   `last_edited_ulid: null` and `last_edited_at: null`.
 - Given the same artifact D, when `propose_commit_links` is called with any `since_ulid`, then D
@@ -194,7 +194,7 @@ When `propose_commit_links` is called, the system makes no writes — it is stri
 ## 4. Boundaries
 
 **Always:**
-- Scope is own-scope only: filter uses `{"scope": {"$eq": settings.write_prefix}}`.
+- Namespace is own-namespace only: filter uses `{"scope": {"$eq": settings.write_prefix}}`.
 - Candidate filtering (checking for empty `commit_refs`) is client-side, on each candidate's
   annotation — no `$exists` operator is needed or added.
 - The tool receives `settings`, `s3`, `vectors`, and `bedrock` as injected dependencies;
@@ -207,8 +207,8 @@ When `propose_commit_links` is called, the system makes no writes — it is stri
 
 **Never:**
 - Do not write to S3 or vector store — this is a read-only tool.
-- Do not include foreign-scope artifacts in `proposed` — they cannot be linked by the
-  caller's scope.
+- Do not include foreign-namespace artifacts in `proposed` — they cannot be linked by the
+  caller's namespace.
 - Do not add a `$exists` operator to `filter.py` — client-side filtering of `commit_refs`
   absence is sufficient and simpler.
 
@@ -224,7 +224,7 @@ When `propose_commit_links` is called, the system makes no writes — it is stri
 
 ### Contracts
 
-- `docs/contracts/modules/arkeology.tools.propose_commit_links.md` § propose_commit_links — the tool's signature, eligibility source, own-scope rule, response and errors (R1–R9).
+- `docs/contracts/modules/arkeology.tools.propose_commit_links.md` § propose_commit_links — the tool's signature, eligibility source, own-namespace rule, response and errors (R1–R9).
 - `docs/contracts/data/s3-annotations.artifact.md` § read_link_annotations and § Not-Found Semantics — the per-candidate `commit_refs` read that decides eligibility, and a gone object versus a failed read (R3).
 - `docs/contracts/data/s3vectors.artifact.md` § Storage Shape and § Compatibility Guarantees — the `scope` and `last_edited_ulid` keys the scan reads, and the `since_ulid` bound applied in process, never by the index (R1, R2, R4, R6).
 - `docs/contracts/data/s3.artifact.md` § Storage Shape — the absent `last_edited_ulid` that the `since_ulid` bound excludes (R6).
@@ -242,10 +242,10 @@ directly (no need to call `write_artifact`; the test controls metadata precisely
 linked artifact's `commit_refs` annotation, which is what eligibility is decided from.
 
 Seed data: at least four artifacts:
-- `artifact-A`: own-scope, `last_edited_ulid = ULID_LOW`, `commit_refs = []` (absent)
-- `artifact-B`: own-scope, `last_edited_ulid = ULID_HIGH`, `commit_refs = []` (absent)
-- `artifact-C`: own-scope, `last_edited_ulid = ULID_HIGH`, `commit_refs` annotation `["abc123"]` (linked)
-- `artifact-D`: foreign-scope, tier 3 shared, no `commit_refs`
+- `artifact-A`: own-namespace, `last_edited_ulid = ULID_LOW`, `commit_refs = []` (absent)
+- `artifact-B`: own-namespace, `last_edited_ulid = ULID_HIGH`, `commit_refs = []` (absent)
+- `artifact-C`: own-namespace, `last_edited_ulid = ULID_HIGH`, `commit_refs` annotation `["abc123"]` (linked)
+- `artifact-D`: foreign-namespace, tier 3 shared, no `commit_refs`
 
 Where `ULID_LOW < ULID_MID < ULID_HIGH` are deterministic ULID strings (hardcoded in
 tests for reproducibility — generate them once from the ULID library and paste as
@@ -253,7 +253,7 @@ constants).
 
 Test cases:
 - `since_ulid = ULID_MID` → only `artifact-B` in proposed (A excluded by time, C linked, D
-  foreign-scope).
+  foreign-namespace).
 - `since_ulid` absent → both `artifact-A` and `artifact-B` in proposed (C linked, D
   foreign).
 - All artifacts have `commit_refs` → `proposed` is `[]`.

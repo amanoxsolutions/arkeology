@@ -364,7 +364,7 @@ Source: None
 - Migration never overwrites an existing key (the skip-existing guard), so this rewrite is inherently
   first-write-only — matches adr-2026-07-03-artifact-cross-referencing D8 (via T51): "content rewritten once, never retroactively patched."
 - Every id in `resolved_references_map` values is resolved from this deployment's own migration
-  manifest / `write_prefix` (T51; adr-2026-07-03-artifact-cross-referencing D4) — inherently own-scope; no new cross-scope validation is
+  manifest / `write_prefix` (T51; adr-2026-07-03-artifact-cross-referencing D4) — inherently own-namespace; no new cross-namespace validation is
   introduced.
 - `rewrite_content_references` reuses `normalize_reference_path` from `references.py` for body-link
   comparison — do not duplicate that normalization logic.

@@ -82,7 +82,7 @@ always has the form `prefix/artifact-id.ext` — no conditional branch, no risk 
 
 When `write_artifact` succeeds, it returns `artifact_id` and `sections_indexed` (integer count of
 vectors written). The returned `artifact_id` is the full S3 key (including prefix), not just the
-hash portion: it is the globally unique identifier used for retrieval and cross-scope
+hash portion: it is the globally unique identifier used for retrieval and cross-namespace
 deduplication, which the agent can share with teammates or pass to `read_artifact` later.
 
 **Example**
@@ -153,7 +153,7 @@ the S3 key (no `#` suffix).
 ### R10 — Vector metadata
 
 Vector metadata must include every filterable field from FR-09 as string-valued entries, plus `scope`
-(set to `settings.write_prefix`) for cross-scope filtering, plus `artifact_id` (the full S3 key)
+(set to `settings.write_prefix`) for cross-namespace filtering, plus `artifact_id` (the full S3 key)
 for the re-fetch loop `$nin` filter. Non-filterable metadata declared at index creation
 (`description`, `source_artifacts`) must also be written into vector metadata on every write.
 

@@ -206,7 +206,7 @@ Source: AC-67 — the structured `validation_error` part
 
 ### R10 — A `references` element that is not a full key is rejected
 
-When the `Artifact` model is constructed, every element of `references` must contain the scope
+When the `Artifact` model is constructed, every element of `references` must contain the namespace
 separator `/`, as every full artifact key does (`s3-annotations.artifact` § Storage Shape states the
 form). An element without one is rejected with a `ValueError` naming the field and the element, and
 the write returns a structured `validation_error` with nothing written — no `put_object`, no
@@ -224,8 +224,8 @@ the key up, so a well-formed key naming no artifact is accepted.
 
 **Why:** a stored reference is useful only when it equals another artifact's key exactly. Without
 the check, a bare identifier is stored silently as a link that matches nothing — a link built from
-it leads to "not found", and a reader of the artifact in another scope has it dropped as
-unresolvable — and the write gives no sign. The scope separator is the cheapest check that catches
+it leads to "not found", and a reader of the artifact in another namespace has it dropped as
+unresolvable — and the write gives no sign. The namespace separator is the cheapest check that catches
 it: it needs no lookup.
 
 Source: adr-2026-07-03-artifact-cross-referencing D2
@@ -320,7 +320,7 @@ Source: ADR-005
 | File | Action | Notes |
 |------|--------|-------|
 | `tests/unit/test_artifact.py` | Modify | Title over `TITLE_MAX_LENGTH` rejected; control char in each metadata-bound field rejected; a `references` element without `/` rejected naming the element, a full key accepted (R10); non-Latin title accepted and preserved — Red first |
-| `src/arkeology/artifact.py` | Modify | Add `TITLE_MAX_LENGTH`, the three byte-budget constants, `NON_FILTERABLE_METADATA_KEYS` (single source of truth); add title max-length + control-char field validators; add the scope-separator check to `validate_references` (R10), which `link_metadata` reaches through its delegated validation (`p12-t57-guard-coverage` R7); add a pure `check_metadata_budgets(s3_metadata, vector_metadata) -> None` helper raising a typed error |
+| `src/arkeology/artifact.py` | Modify | Add `TITLE_MAX_LENGTH`, the three byte-budget constants, `NON_FILTERABLE_METADATA_KEYS` (single source of truth); add title max-length + control-char field validators; add the namespace-separator check to `validate_references` (R10), which `link_metadata` reaches through its delegated validation (`p12-t57-guard-coverage` R7); add a pure `check_metadata_budgets(s3_metadata, vector_metadata) -> None` helper raising a typed error |
 | `src/arkeology/errors.py` | Modify | Add `MetadataTooLargeError(ArkeologyError)` (and reuse for charset if desired) so `write._inner` maps it to `validation_error` |
 | `tests/unit/test_tools_write.py` | Modify | Oversize S3 / oversize filterable / oversize total each rejected before any `put_object`/`put_vectors_batch`/failure-log append (spy asserts zero calls); control char → `validation_error` not raw exception — Red first |
 | `src/arkeology/tools/write.py` | Modify | Build the filterable+total vector_metadata dict *before* the collision/put step; call `check_metadata_budgets` before `head_object`; ensure the branch returns `validation_error` and skips all writes and the failure-log append; call `check_metadata_budgets` a second time after the T47 overwrite read-forward union-merge enlarges `vector_metadata`, before `put_object`/`put_vectors_batch`, returning `validation_error` while nothing is durable and `partial_write` with a failure-log entry on a retry after a landed `put_object` (R2) |
@@ -336,7 +336,7 @@ Source: ADR-005
 - `docs/contracts/data/s3.artifact.md` § check_metadata_budgets, § encode_metadata_value, § decode_metadata_value and § generate_artifact_id — the three-budget guard and when it runs, the lossless transport encoding of metadata values, and the id derived upstream of it (R1–R3, R7, R9).
 - `docs/contracts/data/s3vectors.artifact.md` § Storage Shape — the non-filterable keys and the two vector budgets (R3, R4).
 - `docs/contracts/data/s3-annotations.artifact.md` § Storage Shape — the full-key form a `references` element must have (R10).
-- `docs/contracts/modules/arkeology.tools.write.md` § write_artifact — `validation_error` for a budget breach, a control character or a `references` element without a scope separator, and the budget re-run after the overwrite merge with its two outcomes, keyed on whether a `put_object` has landed (R1, R2, R6, R10).
+- `docs/contracts/modules/arkeology.tools.write.md` § write_artifact — `validation_error` for a budget breach, a control character or a `references` element without a namespace separator, and the budget re-run after the overwrite merge with its two outcomes, keyed on whether a `put_object` has landed (R1, R2, R6, R10).
 - `docs/contracts/modules/arkeology.tools.write_artifacts.md` § write_artifacts — a rejected descriptor isolated in its own result (R10).
 - `docs/contracts/modules/arkeology.tools.read.md` § read_artifact — the decoded title that cannot disagree with `search_artifacts` (R8).
 

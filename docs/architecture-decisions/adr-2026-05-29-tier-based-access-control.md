@@ -1,8 +1,8 @@
 ---
 type: ADR
 id: adr-2026-05-29-tier-based-access-control
-title: Tier-Based Cross-Scope Access Control Model
-description: Records the model that controls which artifacts from foreign scopes are readable by a given Arkeology deployment, governed by tier and visibility attributes and enforced server-side.
+title: Tier-Based Cross-Namespace Access Control Model
+description: Records the model that controls which artifacts from foreign namespaces are readable by a given Arkeology deployment, governed by tier and visibility attributes and enforced server-side.
 tags: []
 status: stable
 okf_version: "0.2"
@@ -21,13 +21,13 @@ verified:
     at: 2026-10-07T08:09:33Z
 ---
 
-# Tier-Based Cross-Scope Access Control Model
+# Tier-Based Cross-Namespace Access Control Model
 
 ## Description
 
 Arkeology is designed to be deployed once per team or project, with each deployment writing
 to its own S3 prefix. This decision records the model that controls which artifacts from
-foreign scopes are readable by a given deployment, and how that model is enforced.
+foreign namespaces are readable by a given deployment, and how that model is enforced.
 
 ## Status
 
@@ -42,57 +42,57 @@ code reviews, implementation notes).
 
 The access model must answer two questions:
 
-1. **Which artifacts from foreign scopes are visible?** — Teams need to share canonical,
+1. **Which artifacts from foreign namespaces are visible?** — Teams need to share canonical,
    stable knowledge; they do not need to share in-progress working documents.
 2. **How is access enforced?** — IAM policies control S3 bucket access at the infrastructure
    level. Server-side enforcement is a higher-level semantic gate, not a security boundary.
 
-Two attributes on every artifact govern cross-scope visibility:
+Two attributes on every artifact govern cross-namespace visibility:
 
 - **Tier**: `2` (project-local, session-scoped, append-only) or `3` (permanent, living
   document, updated in place). Tier 2 includes code reviews, session summaries, and
   implementation notes. Tier 3 includes ADRs, plans, PRDs, and synthesis artifacts.
-- **Visibility**: `shared` (discoverable across scopes) or `hidden` (own scope only).
+- **Visibility**: `shared` (discoverable across namespaces) or `hidden` (own namespace only).
 
-The cross-scope read configuration is set by the operator via `READ_PREFIXES` — a
+The cross-namespace read configuration is set by the operator via `READ_PREFIXES` — a
 comma-separated list of S3 prefixes the server is allowed to read from. Startup check 3
 validates that each prefix is accessible.
 
-A subtle but critical implementation detail: the scope check must use
+A subtle but critical implementation detail: the namespace check must use
 `artifact_id.startswith(scope + "/")`, never bare `startswith(scope)`. A bare prefix check
-allows a scope of `"team-a"` to incorrectly match keys under `"team-abc/"`.
+allows a namespace of `"team-a"` to incorrectly match keys under `"team-abc/"`.
 
 A second, related constraint on the configuration itself — added 2026-09-05 after a review
 found it unenforced — is that **no read prefix may sit at or beneath the write prefix**. With
-`WRITE_PREFIX=team` and `READ_PREFIXES=team/proj`, the own-scope test above answers `True` for
-the other deployment's artifacts, so they pass every own-scope-only gate and become eligible
+`WRITE_PREFIX=team` and `READ_PREFIXES=team/proj`, the own-namespace test above answers `True` for
+the other deployment's artifacts, so they pass every own-namespace-only gate and become eligible
 for archive, delete, purge, and link backfill. Configuration validation now rejects this, and
 the server refuses to start.
 
 The constraint is deliberately *not* full disjointness between the two settings, which is what
 this decision originally implied. The precise requirement is one-directional, because the two
-scope tests use different matching semantics: `build_scope_filter` selects foreign artifacts by
+namespace tests use different matching semantics: `build_scope_filter` selects foreign artifacts by
 **exact** equality on the stored `scope` value (`{"scope": {"$in": read_prefixes}}`), while
 `is_own_scope` matches hierarchically on the key. The reverse nesting — a write prefix beneath a
 read prefix, as in `WRITE_PREFIX=team/proj` with `READ_PREFIXES=team` — is therefore safe and
 remains supported: a foreign server writing under `team` stores `scope="team"`, which never
-equals `team/proj`, and the own-scope check is consulted before the foreign one, so own always
-wins. That shape is a legitimate deployment ("write to my sub-scope, subscribe to the whole
+equals `team/proj`, and the own-namespace check is consulted before the foreign one, so own always
+wins. That shape is a legitimate deployment ("write to my sub-namespace, subscribe to the whole
 org") and must not be forbidden. Nesting among read prefixes is likewise harmless, for the same
 exact-match reason.
 
 ## Decision
 
-Access across scope boundaries is governed by two rules, enforced server-side in every read,
+Access across namespace boundaries is governed by two rules, enforced server-side in every read,
 search, list, and synthesise tool:
 
-- **Own scope** (`WRITE_PREFIX`): all artifacts are accessible regardless of tier or
+- **Own namespace** (`WRITE_PREFIX`): all artifacts are accessible regardless of tier or
   visibility.
-- **Foreign scope** (`READ_PREFIXES`): only tier 3 + `visibility=shared` artifacts are
-  accessible. Tier 2 artifacts and tier 3 hidden artifacts from foreign scopes are silently
+- **Foreign namespace** (`READ_PREFIXES`): only tier 3 + `visibility=shared` artifacts are
+  accessible. Tier 2 artifacts and tier 3 hidden artifacts from foreign namespaces are silently
   excluded from results and rejected on direct read.
 
-Write, archive, delete, and purge operations are always restricted to the own scope.
+Write, archive, delete, and purge operations are always restricted to the own namespace.
 
 **A `tier` or `visibility` the gate cannot read denies the candidate** (added 2026-09-14 — see the
 Revision note below). The rule admits a foreign artifact only on an affirmative reading of both
@@ -137,36 +137,36 @@ the metadata, description, and embedding level**. The tier/visibility gate is a 
 convention honoured by unmodified servers, not an access control. The server README
 documents this distinction.
 
-Cross-scope semantic search requires all participating deployments to share the same S3
+Cross-namespace semantic search requires all participating deployments to share the same S3
 Vectors index, embedding model, and vector dimension. Deployments using separate indexes
-cannot perform cross-scope semantic search (documented in deployment prerequisites).
+cannot perform cross-namespace semantic search (documented in deployment prerequisites).
 
 ## Alternatives Considered
 
 | Option | Pros | Cons |
 |--------|------|------|
 | **Chosen** — Tier + visibility gate | Simple two-attribute model; maps naturally to the tier 2/3 semantic split; no per-artifact ACL to manage | Soft control only — does not replace IAM; visibility is binary (shared/hidden), not fine-grained |
-| Full isolation (no cross-scope) | Simplest implementation; no access control logic in tools | Loses the cross-team knowledge sharing use case — a core product differentiator |
-| Per-artifact ACL (allowlist of scopes) | Fine-grained control | Significant complexity: ACL storage, evaluation, and management surface for agents; far exceeds the use case requirements |
+| Full isolation (no cross-namespace) | Simplest implementation; no access control logic in tools | Loses the cross-team knowledge sharing use case — a core product differentiator |
+| Per-artifact ACL (allowlist of namespaces) | Fine-grained control | Significant complexity: ACL storage, evaluation, and management surface for agents; far exceeds the use case requirements |
 | IAM only (no server-side gate) | Single enforcement point | IAM policies cannot encode the tier 2 / tier 3 semantic distinction; every artifact in a readable bucket would be accessible |
 
 ## Consequences
 
-- Every read, search, list, and synthesise tool contains a scope gate. The gate is tested for
-  both the own-scope (unrestricted) and foreign-scope (tier 3 + shared only) cases.
-- The scope check `artifact_id.startswith(scope + "/")` is non-negotiable — bare
+- Every read, search, list, and synthesise tool contains a namespace gate. The gate is tested for
+  both the own-namespace (unrestricted) and foreign-namespace (tier 3 + shared only) cases.
+- The namespace check `artifact_id.startswith(scope + "/")` is non-negotiable — bare
   `startswith(scope)` is a documented high-friction area in `AGENTS.md` and must never be
   used.
-- Cross-scope semantic search is implemented as a single combined `QueryVectors` call using a
-  `$or` filter that covers own scope (unrestricted) and each foreign scope (tier 3 + shared).
+- Cross-namespace semantic search is implemented as a single combined `QueryVectors` call using a
+  `$or` filter that covers own namespace (unrestricted) and each foreign namespace (tier 3 + shared).
   This avoids N separate query calls per iteration.
 - `WRITE_PREFIX` must not be empty — an empty prefix causes `startswith("" + "/")` to always
   return `True`, silently bypassing the gate for all artifacts. A startup validator enforces
   this.
 - Visibility is enforced server-side and is intentionally not exposed as a filter parameter
   to agents — the gate is not bypassable through the MCP API.
-- The delete synthesis reference check in `delete_artifact` is scoped to own scope only —
-  foreign-scope synthesis identifiers must never appear in delete warnings (confirmed as a
+- The delete synthesis reference check in `delete_artifact` is scoped to own namespace only —
+  foreign-namespace synthesis identifiers must never appear in delete warnings (confirmed as a
   known bug in Phase 3 and fixed in Phase 6).
 
 ## Revision — 2026-07-02
@@ -181,7 +181,7 @@ above now records the content/index asymmetry and the mutual-trust assumption. T
 visibility gate itself is unchanged and remains correctly implemented.
 
 Hard-boundary directions, if ever required (candidates for a future ADR; anchored in
-requirements.md FR-65, "full cross-scope enforcement of the visibility gate"):
+requirements.md FR-65, "full cross-namespace enforcement of the visibility gate"):
 
 1. **Per-team vector indexes + tier 3 replication** — each team owns a private index; tier 3
    `shared` vectors are additionally written to a shared discovery index. Dual writes and a
@@ -206,7 +206,7 @@ filter form has always done, and that the gate never raises over a stored value.
 
 This closes a real availability gap rather than a theoretical one: the gate is applied per candidate
 inside a loop, so one foreign record another team's deployment wrote badly took down the whole
-listing, search, or reference resolution for that scope. It is not a confidentiality change — the
+listing, search, or reference resolution for that namespace. It is not a confidentiality change — the
 new outcome is denial everywhere the old code raised, so nothing becomes readable that was not
 readable before.
 
@@ -228,12 +228,12 @@ applied to and how a withheld link is reported. The rule itself — both forms, 
   as `relationships` entries do. Previously they did not, because sources were external only. URLs
   and unresolved paths pass untouched.
 - **Unreadable link entries are redacted, not dropped.** When `sources` or `relationships` are
-  returned to a foreign-scope reader, the entries it could not independently read are removed and
+  returned to a foreign-namespace reader, the entries it could not independently read are removed and
   one in-list `{withheld: n}` marker per list carries only their count — no id, resource, title or
   timestamp. It is emitted on every capability that returns the lists, without exception. This
   applies to entries *inside* a returned artifact; the Decision's exclusion of unreadable artifacts
   from result sets is unchanged.
-- **The returned content's frontmatter is redacted the same way.** For a foreign-scope reader the
+- **The returned content's frontmatter is redacted the same way.** For a foreign-namespace reader the
   `sources:` and `relationships:` blocks of the *returned* content are rewritten with the same
   entries removed and the same marker, because migration writes resolved sources into the
   frontmatter and redacting only the field would leave every withheld id beside it. The stored

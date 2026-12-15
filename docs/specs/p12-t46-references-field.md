@@ -60,7 +60,7 @@ verified:
 ## TL;DR
 
 Add `references: list[str]` as a first-class `Artifact` field holding resolved full S3 keys (the
-operative `artifact_id`, scope prefix and file extension included). It is accepted at write time,
+operative `artifact_id`, namespace prefix and file extension included). It is accepted at write time,
 stored only as an S3 object annotation (written by T47) and never in vector metadata, and returned
 by `read_artifact`, and by `list_artifacts` when the caller asks for link fields, both reading it
 from that annotation. No tool filters on it.
@@ -183,7 +183,7 @@ through to `_write_artifact_inner`.
 - Given a `migrate_artifacts(dry_run=False)` descriptor carrying the same `references`, then the
   written artifact carries the same references (threaded through to `write_artifact`).
 
-## 5. Rules — Overwrite and cross-scope behaviour
+## 5. Rules — Overwrite and cross-namespace behaviour
 
 ### R9 — Replace, not accrete, on overwrite
 
@@ -200,28 +200,28 @@ unconditionally across both fields.
 
 Source: ADR-011 decision 4, FR-51, FR-54, FR-55, FR-10
 
-### R10 — Cross-scope filtering of returned `references`
+### R10 — Cross-namespace filtering of returned `references`
 
-When `references` is returned to a **foreign-scope** reader (via `read_artifact` /
+When `references` is returned to a **foreign-namespace** reader (via `read_artifact` /
 `list_artifacts`), any entry the reader could not independently read (i.e. not itself a tier 3
 shared artifact, or unresolvable — fail safe) is dropped from the response first, via a shared
 `resolve_readable_targets` helper that reuses `read_artifact`'s own readability predicate.
-**Own-scope reads bypass this filter entirely** — `references` is returned exactly as stored.
+**Own-namespace reads bypass this filter entirely** — `references` is returned exactly as stored.
 `list_artifacts` batches this into a single additional query across the whole result page's
-distinct foreign-scope reference ids, rather than one lookup per artifact per reference, to avoid
+distinct foreign-namespace reference ids, rather than one lookup per artifact per reference, to avoid
 an N×M cost.
 
-Source: ADR-012 "Cross-scope reference visibility", FR-51, FR-54, FR-55, FR-10
+Source: ADR-012 "Cross-namespace reference visibility", FR-51, FR-54, FR-55, FR-10
 
 ## 6. Boundaries
 
 **Always:**
-- `references` holds **only resolved full S3 keys (the operative `artifact_id`, scope prefix and
+- `references` holds **only resolved full S3 keys (the operative `artifact_id`, namespace prefix and
   file extension included)** — no `arkeology://` prefix, no path text
   (adr-2026-07-03-artifact-cross-referencing D2). The form is checked at write: an element with no
-  scope separator is rejected with `validation_error` (`p12-t55-metadata-validation` R10).
-  Resolvability is not checked (no write-time cross-scope validation, ADR-012 "Cross-scope
-  reference visibility"; what a foreign-scope reader is shown is filtered by R10).
+  namespace separator is rejected with `validation_error` (`p12-t55-metadata-validation` R10).
+  Resolvability is not checked (no write-time cross-namespace validation, ADR-012 "Cross-namespace
+  reference visibility"; what a foreign-namespace reader is shown is filtered by R10).
 - Stored as the comma-joined `references` annotation, absent when empty
   (`s3-annotations.artifact` § Storage Shape); never in vector metadata (R6).
 - `references` is read from the **S3 object annotation** in `read_artifact` / `list_artifacts` —
@@ -234,7 +234,7 @@ Source: ADR-012 "Cross-scope reference visibility", FR-51, FR-54, FR-55, FR-10
 - Do not write `references` into S3 user-defined object metadata or into vector metadata — the only
   copy is the S3 object annotation, whose write is T47's responsibility (ADR-011).
 - Do not store artifact content in vector metadata (NFR-01).
-- Do not add cross-scope validation for reference targets (ADR-012 closed this as not applicable).
+- Do not add cross-namespace validation for reference targets (ADR-012 closed this as not applicable).
 
 ## 7. For the developer agent
 
@@ -259,8 +259,8 @@ Source: ADR-012 "Cross-scope reference visibility", FR-51, FR-54, FR-55, FR-10
 ### Contracts
 
 - `docs/contracts/modules/arkeology.tools.write.md` § write_artifact — the `references` input, its replace semantics on overwrite, and the success response that does not echo it (R4, R9).
-- `docs/contracts/modules/arkeology.tools.read.md` § read_artifact — `references` read from the annotation, filtered for a foreign-scope reader, and the annotation-read errors (R2, R5, R10).
-- `docs/contracts/modules/arkeology.tools.list.md` § list_artifacts — `references` in each entry only under `include_links`, its foreign-scope filtering, and no `references` filter (R3, R5, R7, R10).
+- `docs/contracts/modules/arkeology.tools.read.md` § read_artifact — `references` read from the annotation, filtered for a foreign-namespace reader, and the annotation-read errors (R2, R5, R10).
+- `docs/contracts/modules/arkeology.tools.list.md` § list_artifacts — `references` in each entry only under `include_links`, its foreign-namespace filtering, and no `references` filter (R3, R5, R7, R10).
 - `docs/contracts/modules/arkeology.tools.write_artifacts.md` § write_artifacts — the descriptor that carries `references` into the single write (R8).
 - `docs/contracts/modules/arkeology.tools.migrate_artifacts.md` § migrate_artifacts — the `references` descriptor key passed through to the write (R8).
 - `docs/contracts/data/s3-annotations.artifact.md` § Storage Shape, § read_link_annotations and § Compatibility Guarantees — the annotation as the field's sole store and read surface, its encoding and full-key form, and an absent annotation read as `[]` (R2, R5, R6).

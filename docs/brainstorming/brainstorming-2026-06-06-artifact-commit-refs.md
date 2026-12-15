@@ -50,7 +50,7 @@ and the migration skill implications.
 - D8: V1 trigger mechanism is Path 2 — agent-driven via AGENTS.md protocol (tool-agnostic)
 - D9: propose_commit_links fetches all artifacts in time range then filters client-side for missing commit_refs (avoids needing $exists operator)
 - D10: link_commit returns next_since_ulid in its response; write_artifact returns last_edited_ulid in its response
-- D11: since_ulid is optional in propose_commit_links; when absent, returns all unlinked artifacts in own scope regardless of age
+- D11: since_ulid is optional in propose_commit_links; when absent, returns all unlinked artifacts in own namespace regardless of age
 - D12: "migration skill default is do not backfill commit_refs; three options available: (1) do not backfill, (2) link all to current HEAD via one `git rev-parse HEAD` call + one `link_commit` call — fast but imprecise (HEAD is migration-time snapshot, not per-file provenance), (3) backfill per-file from git history via `git log -1` per file — accurate but O(n) git calls"
 - D13: S3 object metadata update for commit_refs (copy_object) is out of scope; commit_refs is read from vector metadata by read_artifact — no copy_object needed for read visibility
 
@@ -317,7 +317,7 @@ multiple commit SHAs across sessions. V1 updates vector metadata only; S3 metada
 advance its cursor without generating ULIDs independently.
 
 **Cluster D — Discovery**
-`propose_commit_links(commit_sha, since_ulid?)` fetches all artifacts in own scope optionally
+`propose_commit_links(commit_sha, since_ulid?)` fetches all artifacts in own namespace optionally
 bounded by `last_edited_ulid >= since_ulid`, then filters client-side for those with no
 `commit_refs`. `since_ulid` is optional — when absent, all unlinked artifacts in scope are
 returned regardless of age. Client-side filtering avoids needing a `$exists` operator. Returns
@@ -417,7 +417,7 @@ Implementation (per artifact_id):
 5. `put_vectors_batch` with same embeddings, updated metadata
 6. After all artifacts processed, generate and return `next_since_ulid`
 
-Scope gate: reject `artifact_id` values that do not start with `settings.write_prefix + "/"`.
+Namespace gate: reject `artifact_id` values that do not start with `settings.write_prefix + "/"`.
 No Bedrock call. No S3 write (V1). Returns count of artifacts linked, count skipped (not found
 or out of scope), and a fresh ULID for the agent to carry as the next `since_ulid`.
 

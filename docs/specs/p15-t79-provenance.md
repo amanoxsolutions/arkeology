@@ -2,7 +2,7 @@
 type: Spec
 id: p15-t79-provenance
 title: "T79 — Provenance: generated / revised; Drop date, author_role, timestamp"
-description: Replaces the date and author_role fields with OKF provenance. generated {by, at} is required on create, written once and carried forward by every update; revised {by, at} is absent until the first update, unless an import carries one, and moves only on a content write. Both are stored as flat keys in S3 object metadata and vector metadata and returned as nested blocks. A generated tier-2 id anchors on the UTC day of generated.at. Timestamps are offset-aware ISO 8601, normalised to UTC with a Z suffix and compared as parsed datetimes. date, author_role and timestamp are rejected with a validation_error naming the replacement.
+description: Replaces the date and author_role fields with OKF provenance. generated {by, at} is required on create, written once and carried forward by every update; revised {by, at} is absent until the first update, unless the artifact is created carrying one, and moves only on a content write. Both are stored as flat keys in S3 object metadata and vector metadata and returned as nested blocks. A generated tier-2 id anchors on the UTC day of generated.at. Timestamps are offset-aware ISO 8601, normalised to UTC with a Z suffix and compared as parsed datetimes. date, author_role and timestamp are rejected with a validation_error naming the replacement.
 tags: []
 status: stable
 okf_version: "0.2"
@@ -10,55 +10,59 @@ sources:
   - id: adr
     resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: brainstorming
     resource: docs/brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md
     title: OKF v0.2 Adoption for Arkeology
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-10-07T13:29:34Z
+    last_modified: 2026-12-15T14:22:58Z
   - id: adr-malformed
     resource: docs/architecture-decisions/adr-2026-09-14-malformed-persisted-data-policy.md
     title: How Arkeology Treats Malformed and Ambiguous Persisted Data
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-11-15T19:56:23Z
   - id: spec-t76
     resource: docs/specs/p15-t76-archived-boolean.md
     title: T76 — Archive Marker status → archived (bool)
-    last_modified: 2026-10-13T15:57:36Z
+    last_modified: 2026-11-16T10:34:57Z
   - id: spec-t77
     resource: docs/specs/p15-t77-open-type-list.md
     title: T77 — Open Type List
-    last_modified: 2026-10-13T13:04:34Z
+    last_modified: 2026-11-15T19:58:25Z
   - id: spec-t78
     resource: docs/specs/p15-t78-create-update-split.md
     title: T78 — Split Writing into create_artifact / update_artifact; Drop overwrite
-    last_modified: 2026-10-13T13:02:46Z
+    last_modified: 2026-11-16T09:47:17Z
+  - id: spec-t88
+    resource: docs/specs/p15-t88-migration-frontmatter.md
+    title: "T88 — Migration Skill for OKF v0.2 Frontmatter"
+    last_modified: 2026-12-15T14:26:00Z
   - id: contract-s3
     resource: docs/contracts/data/s3.artifact.md
     title: s3.artifact
-    last_modified: 2026-09-07T00:00:00Z
+    last_modified: 2026-11-15T19:44:03Z
   - id: contract-s3vectors
     resource: docs/contracts/data/s3vectors.artifact.md
     title: s3vectors.artifact
-    last_modified: 2026-09-04T00:00:00Z
+    last_modified: 2026-11-29T14:56:56Z
   - id: contract-write
     resource: docs/contracts/modules/arkeology.tools.write.md
     title: arkeology.tools.write
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-11-15T19:18:17Z
   - id: contract-write-artifacts
     resource: docs/contracts/modules/arkeology.tools.write_artifacts.md
     title: arkeology.tools.write_artifacts
-    last_modified: 2026-09-04T00:00:00Z
+    last_modified: 2026-11-15T20:28:28Z
   - id: contract-migrate
     resource: docs/contracts/modules/arkeology.tools.migrate_artifacts.md
     title: arkeology.tools.migrate_artifacts
-    last_modified: 2026-09-15T00:00:00Z
+    last_modified: 2026-11-15T19:39:39Z
   - id: contract-read
     resource: docs/contracts/modules/arkeology.tools.read.md
     title: arkeology.tools.read
@@ -66,11 +70,11 @@ sources:
   - id: contract-list
     resource: docs/contracts/modules/arkeology.tools.list.md
     title: arkeology.tools.list
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-11-15T18:33:31Z
   - id: contract-search
     resource: docs/contracts/modules/arkeology.tools.search.md
     title: arkeology.tools.search
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-11-15T19:18:17Z
   - id: contract-synthesise
     resource: docs/contracts/modules/arkeology.tools.synthesise.md
     title: arkeology.tools.synthesise
@@ -78,26 +82,26 @@ sources:
   - id: contract-archive
     resource: docs/contracts/modules/arkeology.tools.archive.md
     title: arkeology.tools.archive
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-11-12T21:20:24Z
   - id: contract-link-metadata
     resource: docs/contracts/modules/arkeology.tools.link_metadata.md
     title: arkeology.tools.link_metadata
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-11-15T20:12:17Z
   - id: contract-reconcile
     resource: docs/contracts/modules/arkeology.tools.reconcile.md
     title: arkeology.tools.reconcile
-    last_modified: 2026-09-07T00:00:00Z
+    last_modified: 2026-11-15T20:36:28Z
   - id: contract-freshness
     resource: docs/contracts/modules/arkeology.tools.freshness.md
     title: arkeology.tools.freshness
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-11-12T13:11:40Z
   - id: contract-studio
     resource: docs/contracts/modules/arkeology.tools.studio.md
     title: arkeology.tools.studio
     last_modified: 2026-09-06T00:00:00Z
   - id: okf-spec
     resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
-    title: Open Knowledge Format — Specification
+    title: "Open Knowledge Format — Specification v0.2 (repository GoogleCloudPlatform/open-knowledge-format, deprecated; OKF is now at open-knowledge-format/open-knowledge-format)"
 relationships:
   - to: adr-2026-09-25-okf-v02-adoption
     type: implements
@@ -112,10 +116,12 @@ generated:
   at: 2026-10-13T16:20:20Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-16T10:01:01Z
+  at: 2026-12-15T13:33:21Z
 verified:
   - by: "human:mlnrt"
     at: 2026-11-16T10:34:57Z
+  - by: "human:mlnrt"
+    at: 2026-12-15T14:56:37Z
 ---
 
 # T79 — Provenance: `generated` / `revised`; Drop `date`, `author_role`, `timestamp`
@@ -123,7 +129,7 @@ verified:
 ## TL;DR
 
 Every artifact records who first wrote it and when (`generated`) and, once it has been updated
-(or imported with a revision of its own), who last revised it and when (`revised`): both are OKF
+(or created carrying a revision of its own), who last revised it and when (`revised`): both are OKF
 `{by, at}` blocks supplied by the writer and kept in both stores. `generated` is written once at
 create and carried forward by every update, and `revised` moves only on an update, never on a link
 backfill, archive or reconciliation. `date` and
@@ -256,17 +262,17 @@ percent-encoded a second time as an S3 header.
 
 Source: FR-09, C-01; brainstorming-2026-09-17-okf-v02-adoption D35
 
-### R8 — Create writes `generated_by` and `generated_at` to both stores, no `date` or `author_role` key, and no `revised_*` key unless an import supplies one
+### R8 — Create writes `generated_by` and `generated_at` to both stores, no `date` or `author_role` key, and no `revised_*` key unless the create carries `revised`
 
 When an artifact is created, the system must write `generated_by` and `generated_at` to S3 object
 metadata and to every vector's metadata as strings, and must write no `date` or `author_role` key.
-It must write no `revised_*` key, unless the create is an import that carries a `revised` of the
-producer's own (T88 R8).
+It must write no `revised_*` key, unless it is a create that carries `revised` of the
+document's own (T88 R8).
 
-**Why:** `revised` is absent until the first update: the plan entry is explicit. An import is the one
-exception, because a producer document already revised in Git would otherwise arrive with only
-`generated`, and a citing document captured between the two times would read as fresh. No agent
-create can set `revised` (T88 R9).
+**Why:** `revised` is absent until the first update: the plan entry is explicit. A create that carries `revised` is
+the one exception, because a producer document already revised in Git would otherwise arrive with only
+`generated`, and a citing document captured between the two times would read as fresh. T88 R8 owns
+the create-path rule: any create that carries the document's own `revised` validates and seeds it.
 
 Source: FR-09, C-01; brainstorming-2026-09-17-okf-v02-adoption D35
 
@@ -386,12 +392,12 @@ one is present or its `at` does not parse.
 
 Source: FR-09, FR-69; brainstorming-2026-09-17-okf-v02-adoption D50
 
-### R18 — An unreadable value makes `read_artifact` return `corrupt_metadata` and listings skip and count the artifact, after the cross-scope gate
+### R18 — An unreadable value makes `read_artifact` return `corrupt_metadata` and listings skip and count the artifact, after the cross-namespace gate
 
 When a value is unreadable, `read_artifact` must return `corrupt_metadata` naming the field,
-echoing the raw value only to an own-scope reader (brainstorming-2026-09-17-okf-v02-adoption D50,
+echoing the raw value only to an own-namespace reader (brainstorming-2026-09-17-okf-v02-adoption D50,
 case 5). Listings must skip the artifact and count it under `skipped_malformed_count`. The
-cross-scope gate still runs first.
+cross-namespace gate still runs first.
 
 **Example**
 
@@ -478,8 +484,8 @@ Source: none attached — decided in this spec
 **Never:**
 - Read `date` or `author_role` as a fallback for missing provenance, or translate them anywhere,
   including reconcile (brainstorming-2026-09-17-okf-v02-adoption D42; T90 migrates).
-- Write `revised` on a create other than an import's (T88 R8), or move it on any path other than
-  an update.
+- Write `revised` on a create other than a create that carries `revised` (T88 R8), or move it on
+  any path other than an update.
 - Remove `author_role` from `NON_FILTERABLE_METADATA_KEYS`, or change the index.
 - Remove the failure-log entry's own `timestamp` key. It is the entry's time, not the artifact field.
 - Build the revision-history annotation or append helper (T80), `verified` (T83), lifecycle change
@@ -582,7 +588,7 @@ mutation `only_mutate` scope is touched, so no mutation run is required.
 5. `tests/unit/test_tools_migrate_artifacts.py`, then `migrate_artifacts.py`: the probed key equals
    the written key when `at` is omitted (spy). A `date` descriptor is rejected.
 6. `tests/unit/test_tools_read.py`, then `read.py`: the shape, `revised: null`, and
-   `corrupt_metadata` for missing, naive and half-present values. A foreign-scope message carries
+   `corrupt_metadata` for missing, naive and half-present values. A foreign-namespace message carries
    no raw value.
 7. `tests/unit/test_tools__search_helper.py`, `test_tools_list.py`, `test_tools_search.py` and
    `test_tools_synthesise.py`, then `_search_helper.py`: summaries carry provenance, and unreadable
@@ -629,5 +635,6 @@ mutation `only_mutate` scope is touched, so no mutation run is required.
   composite test in TDD order item 3 above.
 - **Cap calibration:** T81 R23 re-runs the 20-entry `commit_refs` cap against the final filterable
   key set, which includes T79's four provenance keys.
-- **Imported `revised`:** T88 R8 carries a producer's own `revised` into an import's create, and
-  T88 R9 rejects it on every other create.
+- **A create that carries `revised`:** T88 R8 owns the create-path rule. A create through `create_artifact`,
+  `create_artifacts` or `migrate_artifacts` that carries a producer's own `revised` validates it and
+  seeds the history with it.

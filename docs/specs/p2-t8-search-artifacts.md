@@ -2,7 +2,7 @@
 type: Spec
 id: p2-t8-search-artifacts
 title: T8 — Search Artifacts Tool
-description: Feature spec for the search_artifacts MCP tool that performs semantic vector search with a re-fetch loop, cross-scope gate enforcement, and metadata filter support.
+description: Feature spec for the search_artifacts MCP tool that performs semantic vector search with a re-fetch loop, cross-namespace gate enforcement, and metadata filter support.
 tags: []
 status: stable
 okf_version: "0.2"
@@ -27,20 +27,20 @@ verified:
 
 `search_artifacts` is the MCP tool through which an agent starting a new session issues a natural
 language query and receives the most relevant artifacts — metadata only, never content — from its
-own scope plus shared artifacts from subscribed foreign scopes. A re-fetch loop turns
-section-level vector hits into artifact-level results, and the cross-scope gate enforces the
+own namespace plus shared artifacts from subscribed foreign namespaces. A re-fetch loop turns
+section-level vector hits into artifact-level results, and the cross-namespace gate enforces the
 tier 3 + shared visibility contract server-side, with metadata filters narrowing the result set.
 
 ## 1. Problem Statement
 
 Storage without retrieval is archiving, not memory. The search tool is where the value of
 Arkeology becomes real: an agent starting a new session issues a natural language query and
-receives the most relevant artifacts from its own scope plus any shared artifacts from
-subscribed foreign scopes — without fetching full content. The re-fetch loop handles the
+receives the most relevant artifacts from its own namespace plus any shared artifacts from
+subscribed foreign namespaces — without fetching full content. The re-fetch loop handles the
 fundamental mismatch between section-level vector granularity and artifact-level result
-granularity, and the cross-scope gate enforces the tier 3 + shared visibility contract
+granularity, and the cross-namespace gate enforces the tier 3 + shared visibility contract
 without relying on infrastructure-level controls. Its four user stories — finding prior work via
-semantic search, the server-side cross-scope gate, the bounded re-fetch loop, and metadata filters
+semantic search, the server-side cross-namespace gate, the bounded re-fetch loop, and metadata filters
 — are all priority P1.
 
 ## 2. Rules — Query
@@ -68,33 +68,33 @@ artifacts — no artifact appears twice.
 - Given `top_k=3` and five matching artifacts in the index, when `search_artifacts` returns, then
   exactly three artifacts are in the result list.
 
-## 3. Rules — Cross-scope gate
+## 3. Rules — Cross-namespace gate
 
-### R3 — Own scope is unrestricted
+### R3 — Own namespace is unrestricted
 
-When querying the own scope (WRITE_PREFIX), no cross-scope gate is applied — all tiers and
-visibility values are accessible. An own-scope tier 2 hidden artifact is present in the results.
+When querying the own namespace (WRITE_PREFIX), no cross-namespace gate is applied — all tiers and
+visibility values are accessible. An own-namespace tier 2 hidden artifact is present in the results.
 
-### R4 — Foreign scopes return tier 3 shared artifacts only
+### R4 — Foreign namespaces return tier 3 shared artifacts only
 
-When querying a subscribed foreign scope (READ_PREFIXES), results are restricted to tier=3 AND
-visibility="shared" artifacts only, enforced server-side. A foreign-scope tier 2 artifact must never
+When querying a subscribed foreign namespace (READ_PREFIXES), results are restricted to tier=3 AND
+visibility="shared" artifacts only, enforced server-side. A foreign-namespace tier 2 artifact must never
 surface in search results, regardless of its visibility setting. Results that do not pass the
-cross-scope gate are silently excluded — no error, no partial result with a warning.
+cross-namespace gate are silently excluded — no error, no partial result with a warning.
 
 **Example**
 
-- Given a tier 2 artifact in a subscribed foreign scope, when `search_artifacts` is called, then
+- Given a tier 2 artifact in a subscribed foreign namespace, when `search_artifacts` is called, then
   that artifact is absent from the results even if it matches the query perfectly.
-- Given a tier 3 shared artifact in a subscribed foreign scope, when `search_artifacts` is called,
+- Given a tier 3 shared artifact in a subscribed foreign namespace, when `search_artifacts` is called,
   then that artifact appears in the results if it matches the query.
-- Given a tier 3 hidden artifact in a subscribed foreign scope, when `search_artifacts` is called,
+- Given a tier 3 hidden artifact in a subscribed foreign namespace, when `search_artifacts` is called,
   then that artifact is absent from the results.
 
 ### R5 — The `scope` metadata field identifies the owning deployment
 
 The `scope` field in vector metadata encodes the owning deployment's WRITE_PREFIX. It is the field
-used to distinguish own-scope vectors from foreign-scope vectors in a shared index.
+used to distinguish own-namespace vectors from foreign-namespace vectors in a shared index.
 
 ## 4. Rules — Filters
 
@@ -154,11 +154,11 @@ Source: FR-05, adr-2026-08-12-status-all-sentinel-convention
 
 ### R8 — One combined query per iteration
 
-`search_artifacts` issues **one** `query_vectors` call per iteration — not one per scope — using a
-combined `$or` filter that covers own scope (unrestricted) and all foreign scopes (tier=3 +
+`search_artifacts` issues **one** `query_vectors` call per iteration — not one per namespace — using a
+combined `$or` filter that covers own namespace (unrestricted) and all foreign namespaces (tier=3 +
 visibility=shared). The filter for each call includes the user-provided metadata filters, the
 status gate, and `artifact_id $nin already_seen_ids`, which excludes already-seen artifact IDs from
-each subsequent iteration. Cross-scope filter structure per iteration:
+each subsequent iteration. Cross-namespace filter structure per iteration:
 
 ```
 {
@@ -192,7 +192,7 @@ each subsequent iteration. Cross-scope filter structure per iteration:
 `$nin`, `$in`, `$eq`, `$ne`, `$and`, `$or`, and `$exists` are all confirmed supported by S3 Vectors
 (source: AWS S3 Vectors metadata filtering documentation). No over-fetch fallback is needed.
 
-**Why one combined query:** S3 Vectors supports `$or`, so the own-scope gate and all foreign-scope
+**Why one combined query:** S3 Vectors supports `$or`, so the own-namespace gate and all foreign-namespace
 gates can be expressed in one filter; this is simpler and makes fewer API calls.
 
 ### R9 — Section vectors are grouped by artifact
@@ -238,7 +238,7 @@ return sorted(results, key=score, reverse=True)[:top_k]
 
 ### R11 — Results are merged and re-ranked by score
 
-When results span own scope and foreign scopes, all results are merged and re-ranked by score
+When results span own namespace and foreign namespaces, all results are merged and re-ranked by score
 descending before returning.
 
 ## 6. Rules — Response
@@ -302,7 +302,7 @@ unit tests pass.
 
 **`test_tools_search.py` — unit tests (FakeVectorsClient + FakeBedrockClient):**
 
-Seed the fake with a known set of vectors covering: own scope + foreign scope, tier 2 + tier 3,
+Seed the fake with a known set of vectors covering: own namespace + foreign namespace, tier 2 + tier 3,
 shared + hidden visibility, multiple sections per artifact, active + archived.
 
 Happy path (R1, R2, R11, R12):
@@ -319,18 +319,18 @@ Metadata filters (R6, R7) — test each independently:
 - `tier` filter excludes wrong-tier artifacts.
 - Default active-only gate: archived (`status="inactive"`) artifacts are excluded.
 
-Cross-scope gate (R3, R4):
-- Tier 2 foreign-scope artifact: absent from results regardless of query match.
-- Tier 3 shared foreign-scope artifact: present in results when it matches.
-- Tier 3 hidden foreign-scope artifact: absent from results.
-- Own-scope tier 2 hidden artifact: present in results.
+Cross-namespace gate (R3, R4):
+- Tier 2 foreign-namespace artifact: absent from results regardless of query match.
+- Tier 3 shared foreign-namespace artifact: present in results when it matches.
+- Tier 3 hidden foreign-namespace artifact: absent from results.
+- Own-namespace tier 2 hidden artifact: present in results.
 
 Re-fetch loop (R2, R8, R10) — the test tracks a single `query_vectors` call per iteration, not one
-per scope:
+per namespace:
 - With `top_k=2` and 5 artifacts in fake: exactly 2 returned.
 - Loop stops early when no new artifact IDs found in an iteration (exhaust the fake index by
   setting top_k very high on the fake, then verify iteration count via call tracking).
-- `SEARCH_MAX_ITERATIONS=1` cap: only one round of queries, however many scopes.
+- `SEARCH_MAX_ITERATIONS=1` cap: only one round of queries, however many namespaces.
 - `top_k` defaults to `settings.search_default_top_k` when not provided.
 - `top_k` capped at 100.
 
@@ -349,5 +349,5 @@ Prerequisites: run after T7 integration tests have written known artifacts.
 - Metadata filter `type` reduces results correctly.
 - Zero-result query (semantically unrelated query on a small index) returns empty list without
   error.
-- Confirm the combined single-query approach works end-to-end: own-scope result and a
-  foreign-scope tier 3 shared result both appear; a foreign-scope tier 2 result is absent.
+- Confirm the combined single-query approach works end-to-end: own-namespace result and a
+  foreign-namespace tier 3 shared result both appear; a foreign-namespace tier 2 result is absent.

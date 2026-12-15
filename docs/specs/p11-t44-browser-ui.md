@@ -68,7 +68,7 @@ structured listing path serves the team's needs.
 
 The studio also lets a developer reading an artifact open a resolved cross-reference in the body
 text by activating it, rather than copying an identifier out and asking an agent to fetch it; gives
-a developer whose scope holds several hundred artifacts a list that renders promptly, with an
+a developer whose namespace holds several hundred artifacts a list that renders promptly, with an
 explicit statement of how much of the store is on screen; and gives an agent calling
 `arkeology_studio` from a host without MCP-UI support a listing sized for a context window, telling
 it when it is seeing only part of the store.
@@ -91,7 +91,7 @@ changes, and mixed addressing remains correct.
 When `arkeology_studio` is called from a host that does not support the
 `io.modelcontextprotocol/ui` extension (such as Claude Code or MCP Inspector), it returns a `ToolResult` with
 `structured_content = { "write_prefix": settings.write_prefix, "artifacts": [...] }` from
-`_list_artifacts_inner`, covering all active artifacts in the write scope, plus a short text
+`_list_artifacts_inner`, covering all active artifacts in the write namespace, plus a short text
 confirmation in `content`. The listing is returned without error and is machine-readable by the
 calling agent, so a developer using Claude Code receives a structured artifact listing without
 issuing separate `list_artifacts` calls.
@@ -128,7 +128,7 @@ When `arkeology_studio` is called from a non-supporting host and the inner listi
 `structured_content["artifacts"]` holds at most 50 artifacts and `structured_content["total_count"]`
 carries the number of artifacts matched before the cap. The fallback listing is ordered by `date`
 descending, ties broken by `artifact_id` ascending, and the cap retains the head of that order — the
-newest artifacts. Given a scope holding fewer artifacts than the cap, the listing is complete and
+newest artifacts. Given a namespace holding fewer artifacts than the cap, the listing is complete and
 `total_count` equals the number of artifacts returned. `structured_content["write_prefix"]` is
 unchanged.
 
@@ -226,16 +226,16 @@ fails, the link is treated as unresolvable and rendered inert.
 | Activated target | Content | Detail header | List row |
 |---|---|---|---|
 | Present in the currently loaded result set | Loaded and rendered | Populated from that entry, exactly as row selection does | Marked selected, exactly as row selection does |
-| Absent from the currently loaded result set — filtered out, out of the reader's own scope, or beyond the rendered page | Still loaded and rendered | The artifact id in place of the title; the metadata pills it holds no value for are omitted | No list row marked selected |
+| Absent from the currently loaded result set — filtered out, out of the reader's own namespace, or beyond the rendered page | Still loaded and rendered | The artifact id in place of the title; the metadata pills it holds no value for are omitted | No list row marked selected |
 
 ### R18 — A read_artifact error shows the server's message and keeps the detail view open
 
 If the `read_artifact` call returns an error payload, the application renders its `message`
 (falling back to `error`) in the detail content area, keeps the detail view open, and leaves the
 Back control available — it does not show an empty body and does not bounce back to the list. This
-covers both a target the reader may not read (foreign scope, or not tier-3 shared) and a target that
+covers both a target the reader may not read (foreign namespace, or not tier-3 shared) and a target that
 no longer exists; the server distinguishes them, and the application does not substitute its own
-wording, re-classify the error, or add a client-side scope, tier, visibility, or existence check
+wording, re-classify the error, or add a client-side namespace, tier, visibility, or existence check
 ahead of the call.
 
 Source: adr-2026-08-12-studio-link-resolution
@@ -331,7 +331,7 @@ last rendered row and the "Show more" control following the list in tab order.
 - No new Python MCP tools or resources beyond what T43 established.
 - No inline CDN library source — load via `<script src>` tags only.
 - No new MCP tool, resource, or URI scheme, and no new parameter on any existing tool.
-- No client-side scope, tier, or visibility check — the server gate decides (ADR-013).
+- No client-side namespace, tier, or visibility check — the server gate decides (ADR-013).
 - No widening of the HTML sanitiser's URI allow-list, and no `arkeology:` `href` in the DOM.
 - No browser history, URL routing, or deep-linking in the studio — the Back control remains the only
   return path from the detail view.
@@ -383,7 +383,7 @@ None.
 
 1. Extend `tests/unit/test_tools_studio.py` first (Red) — fallback listing capped at the constant;
    `total_count` reports the pre-cap match count; ordering is newest-first with `artifact_id`
-   tie-break and the cap keeps the head; a sub-cap scope returns everything with `total_count`
+   tie-break and the cap keeps the head; a sub-cap namespace returns everything with `total_count`
    equal to the returned length; the credential-error path still returns the existing structured
    error untouched. Use the `aws_mock` fixture and `FakeBedrockClient` per the project's testing
    conventions.

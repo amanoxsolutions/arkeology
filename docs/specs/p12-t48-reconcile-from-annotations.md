@@ -121,7 +121,7 @@ this spec's `put_vector` calls) is layered on top of this rebuild logic and is u
 
 **Example**
 
-- Given an own-scope artifact whose S3 object carries `commit_refs` and `references` annotations and
+- Given an own-namespace artifact whose S3 object carries `commit_refs` and `references` annotations and
   whose vectors are absent from the index, when `reconcile_index` runs, then the rebuilt vector
   metadata carries `commit_refs` (capped to the most-recently-appended 20 entries) sourced from the
   annotation, and no `references`.
@@ -160,10 +160,10 @@ reconcile call, and must never be silently treated as "no link fields".
 When reconcile completes, it preserves its existing response schema unchanged — this is an internal
 source-of-truth change, not a new field.
 
-### R7 — Own-scope gate and phase structure are unchanged
+### R7 — Own-namespace gate and phase structure are unchanged
 
-The own-scope gate and the Phase 1/2/3 structure are unchanged — this is a metadata-source swap
-inside `_reindex_artifact`. Foreign-scope artifacts are never re-indexed or touched (unchanged from
+The own-namespace gate and the Phase 1/2/3 structure are unchanged — this is a metadata-source swap
+inside `_reindex_artifact`. Foreign-namespace artifacts are never re-indexed or touched (unchanged from
 Phases 1–3).
 
 ## 6. Rules — Restoring a failure-log entry's link values
@@ -251,7 +251,7 @@ New / modified unit tests:
   carries them; an entry carrying neither field leaves the annotations unchanged (R8).
 - `test_failure_log_replay_and_orphan_scan_both_restore` — both `_reindex_artifact` call sites pass
   `s3` and restore link fields.
-- Existing scope-gate / Phase-3 dangling tests continue to pass unchanged.
+- Existing namespace-gate / Phase-3 dangling tests continue to pass unchanged.
 
 **Integration:** end-to-end reconcile-survival (shared with T49's integration intent): write →
 `link_metadata` backfill → force re-index → assert the rebuilt vector metadata carries
