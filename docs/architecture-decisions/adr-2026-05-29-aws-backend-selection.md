@@ -53,6 +53,8 @@ sources:
     title: "Calibration: is a filtered, paged QueryVectors (ENHANCED) an exhaustive per-artifact lookup?"
   - resource: tests/integration/test_calibration_enhanced_filtered_query.py
     title: Calibration test — filtered, paged QueryVectors on ENHANCED
+  - resource: tests/integration/test_calibration_getvectors_mixed_keys.py
+    title: Calibration test — GetVectors over a mix of present and missing keys (observed 2026-12-15)
   - resource: docs/architecture-decisions/adr-2026-05-29-deterministic-artifact-ids.md
     title: Deterministic Slug-Based Artifact Identifiers
     last_modified: 2026-11-12T14:38:17Z
@@ -69,7 +71,7 @@ generated:
   at: 2026-05-29T00:00:00Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T15:33:51Z
+  at: 2026-12-15T15:50:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -77,6 +79,8 @@ verified:
     at: 2026-11-12T17:36:17Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-11-15T21:22:34Z
+  - by: "axians-architect/claude-fable-5-2"
+    at: 2026-12-15T15:56:06Z
 ---
 
 # AWS S3 + S3 Vectors + Bedrock as the Storage and Embedding Backend
@@ -351,9 +355,10 @@ Source: C-03, C-04, NFR-13, NFR-17; vision § Operating Context; the calibration
   because an upgraded server does not start until its own namespace is migrated (check 9).
 - Every by-key read rests on `GetVectors` returning the keys that exist and omitting the others
   without an error. On 2026-11-12 that was observed only for requests whose keys were all present
-  or all missing, and AWS documents neither, so an integration test observes the mixed request
-  before the code that relies on it; if a missing key ever made the call fail, the reads would fail
-  loudly rather than lose vectors silently.
+  or all missing; the mixed request was observed on 2026-12-15, on an index in `ENHANCED` mode, and
+  returned exactly the stored keys. AWS documents neither case, so an integration test repeats the
+  mixed request by hand before a release; if a missing key ever made the call fail, the reads would
+  fail loudly rather than lose vectors silently.
 - Filtered semantic search runs with pre-filtering on an `ENHANCED` index, so a selective filter
   returns more of its matches. A search filter that matches a large share of the index — the own
   namespace plus every shared foreign artifact — does more work before the similarity search. Measured
@@ -383,7 +388,7 @@ Source: C-03, C-04, NFR-13, NFR-17; vision § Operating Context; the calibration
 | Known limit | Documented workload it sits above |
 |-------------|-----------------------------------|
 | An artifact holds at most 100 vectors; `EMBED_MAX_SECTIONS` above 100 refuses to start | The default section cap is 20, and NFR-13's typical artifact has up to 20 sections |
-| Every by-key read relies on `GetVectors` omitting a missing key without an error — observed on 2026-11-12 only for requests whose keys were all present or all missing, and not documented by AWS | No workload figure applies; an integration test observes the mixed request first, and a change to an error fails reads loudly rather than silently |
+| Every by-key read relies on `GetVectors` omitting a missing key without an error — observed on 2026-11-12 for requests whose keys were all present or all missing, and on 2026-12-15 for a mixed request on an `ENHANCED` index, and not documented by AWS | No workload figure applies; an integration test repeats the mixed request by hand before a release, and a change to an error fails reads loudly rather than silently |
 | A scoped search, and check 9's proof, are complete only while the index stays `ENHANCED`; switched back to `CLASSIC` while servers run, they may silently miss vectors until each server restarts and check 5 refuses it | No event at the documented workload switches it back: it is a manual Admin action, possible only for a bucket created before 30 September 2026, and both skills say not to |
 | Until another team migrates its store, a cross-namespace key lookup finds no `#0` for its artifacts; a synthesis migrated before its source's team keeps that source without a baseline until the synthesis is updated | No multi-team deployment exists yet; the missing and withheld effects end when that team runs the store migration, and the lost baseline is avoided by migrating citing teams with or after the teams they cite |
 | Every query on the index carries at most 100 filter constraints and at most 10,240 bytes of filter, as AWS's error message states; a search carries about eight fixed constraints, one per read prefix, one per tag, and an exclusion list capped at 1 KB of ids | A deployment reading a handful of prefixes stays well below 100. Accepted with no search cap (Operator, 2026-11-10); revisit when a deployment reads several dozen prefixes or searches with many tags |

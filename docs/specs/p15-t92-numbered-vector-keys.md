@@ -96,10 +96,12 @@ generated:
   at: 2026-11-12T13:11:40Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T15:33:51Z
+  at: 2026-12-15T15:50:33Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
+  - by: "axians-architect/claude-fable-5-2"
+    at: 2026-12-15T15:56:06Z
 ---
 
 # T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
@@ -270,7 +272,7 @@ choice is the operator's.
   then one `GetVectors` call is made with exactly the keys `#0..#99`, it returns exactly `#0..#4`,
   and no `ListVectors` or `QueryVectors` call is made.
 
-Source: adr-2026-05-29-aws-backend-selection; NFR-17; https://docs.aws.amazon.com/AmazonS3/latest/API/API_S3VectorBuckets_GetVectors.html; calibration of 2026-11-12
+Source: adr-2026-05-29-aws-backend-selection; NFR-17; https://docs.aws.amazon.com/AmazonS3/latest/API/API_S3VectorBuckets_GetVectors.html; calibration of 2026-11-12; the mixed-key observation of 2026-12-15 (`tests/integration/test_calibration_getvectors_mixed_keys.py`)
 
 ### R5 — Delete, purge and the freshness clean-up delete only the keys that read returned, and make no delete call when it returned none
 
@@ -525,9 +527,9 @@ keep any key.
 1. Integration (real AWS, run-scoped prefix). The calibration test
    `tests/integration/test_calibration_getvectors_mixed_keys.py` exists, written ahead of the code,
    and was run on 2026-12-15 against an index in `ENHANCED` mode: it passed. It puts five vectors `#0..#4` for
-   one artifact, issues one `GetVectors` over `#0..#99` and asserts that exactly those 5 keys come
-   back and nothing raises (R4); it also observes the all-absent request and reports the index's
-   mode. It runs before any Phase 15 task that depends on the key shape is built, and R4's
+   one artifact, issues one `GetVectors` over `#0..#99` and asserts status 200, exactly those 5 keys,
+   each once and with its metadata, and nothing raising (R4); it asserts that the all-absent request
+   returns no vector and does not raise, and reports the index's mode. It runs before any Phase 15 task that depends on the key shape is built, and R4's
    sentence on a different outcome applies if the request does not return exactly the stored keys.
    `tests/integration/clients/test_vectors_client.py` → `_vector_keys.py` (R4) then keeps the same
    assertion as a regression guard against a later change in AWS's behaviour, and is written and

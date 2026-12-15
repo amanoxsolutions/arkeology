@@ -1,16 +1,16 @@
-"""Calibrates what a single ``GetVectors`` call returns when its key list mixes keys that
-exist with keys that do not — the one behaviour the numbered-vector-keys design (T92) rests on
-and that no test has observed.
+"""Observes what a single ``GetVectors`` call returns when its key list mixes keys that
+exist with keys that do not — the one behaviour the numbered-vector-keys design (T92) rests on.
+It was first observed on 2026-12-15, on an index in ``ENHANCED`` mode, and this file is kept as
+a gate run by hand before a release, so a later change in AWS's behaviour is noticed.
 
 Context — T92 reads every vector of one artifact with one ``GetVectors`` over the 100 keys
 ``{artifact_id}#0`` to ``{artifact_id}#99`` and treats the keys that come back as the
 artifact's complete vector set (R4). Delete, purge and the freshness clean-up then delete
 exactly those keys (R5). That only works if the call returns the keys that exist and simply
-omits the others. The spec records it as observed on 2026-11-12 only for requests whose keys
-were *all* present or *all* missing, and AWS does not document the mixed case. If real AWS
-raised, padded the response with placeholders, or reported the absent keys in some other
-field, T92's design would have to change, so this file observes the mixed request before
-anything depends on it.
+omits the others. AWS does not document the mixed case. The earlier calibration of 2026-11-12
+had made only requests whose keys were *all* present or *all* missing. If real AWS raised,
+padded the response with placeholders, or reported the absent keys in some other field, T92's
+design would have to change, so the integration suite keeps this observation.
 
 What it does, against real AWS, under the run-scoped ``integration-tests/<run-id>`` prefix:
 
@@ -21,10 +21,11 @@ What it does, against real AWS, under the run-scoped ``integration-tests/<run-id
 3. Separately observes a ``GetVectors`` over ``#0`` to ``#99`` of an artifact that holds no
    vector at all.
 
-This is a diagnostic/calibration test, not a regression guard. Everything it finds is logged
-as one ``CALIBRATION_SUMMARY`` JSON block. It asserts only the property T92 needs: the
-mixed request returns exactly the five stored keys. It adds that the all-absent request does
-not raise, which was the earlier observation and is the same property from the other side.
+Everything it finds is logged as one ``CALIBRATION_SUMMARY`` JSON block. It asserts what T92
+records: the mixed request answers with status 200 and exactly the five stored keys, each once
+and each with its metadata, and without an error; the all-absent request does not raise and
+returns no vector. What else AWS sends (the index's mode, the response's field names) is
+reported and not asserted.
 
 The raw HTTP response body is captured alongside botocore's parsed response, because botocore
 parses only the fields its bundled service model declares: a field AWS returns that the locked
@@ -240,8 +241,8 @@ def test_get_vectors_returns_exactly_the_stored_keys_of_a_mixed_request(
     integration_settings: Settings, vectors: VectorsClientImpl
 ) -> None:
     """One GetVectors over ``#0..#99`` of an artifact holding ``#0..#4`` returns exactly those
-    five keys; what else it returns, and what it does for an artifact with no vectors at all,
-    is reported, not asserted."""
+    five keys, each once and with its metadata, and a request over an artifact with no vectors
+    returns none; everything else AWS sends is reported, not asserted."""
     settings = integration_settings
     scope = settings.write_prefix
     # The run scope is the only place this file may write; refuse anything else outright.
@@ -304,3 +305,16 @@ def test_get_vectors_returns_exactly_the_stored_keys_of_a_mixed_request(
     # The all-absent request returned without raising when it was first observed on
     # 2026-11-12; the same property from the other side.
     assert all_absent.error is None, f"the all-absent GetVectors raised: {all_absent.error}"
+    # The rest of what T92 records as observed, so a later change in AWS's answer fails here
+    # and does not have to be read out of the log.
+    mixed_summary = summary["mixed_request"]
+    assert mixed_summary["http_status"] == 200, (
+        f"mixed GetVectors status: {mixed_summary['http_status']}"
+    )
+    assert mixed_summary["duplicate_keys"] == 0, "the mixed GetVectors returned a key twice"
+    assert not mixed_summary["entries_without_metadata"], (
+        f"entries without metadata: {mixed_summary['entries_without_metadata']}"
+    )
+    assert not all_absent.returned_keys, (
+        f"the all-absent GetVectors returned {sorted(all_absent.returned_keys)}, expected none"
+    )
