@@ -19,7 +19,7 @@ sources:
     title: Calibration test — filtered, paged QueryVectors on ENHANCED
   - id: calibration-test-getvectors
     resource: tests/integration/test_calibration_getvectors_mixed_keys.py
-    title: Calibration test — GetVectors over a mix of present and missing keys (observation pending)
+    title: Calibration test — GetVectors over a mix of present and missing keys (observed 2026-12-15)
   - id: aws-s3vectors-limits
     resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html
     title: Amazon S3 User Guide — S3 Vectors limitations and restrictions
@@ -96,7 +96,7 @@ generated:
   at: 2026-11-12T13:11:40Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T14:54:24Z
+  at: 2026-12-15T15:33:51Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
@@ -139,9 +139,10 @@ confirmed.
 Keys, by contrast, can be read exactly. `GetVectors` takes up to 100 keys per call. In the same
 calibration it returned every key of a request whose keys all existed, and nothing, with no error,
 for a request whose keys had all been deleted. A request mixing present and missing keys — what a
-read of `#0..#99` over an artifact of fewer vectors is — was not made, and AWS documents neither
-case. Its observation is pending: `tests/integration/test_calibration_getvectors_mixed_keys.py`
-exists to make it, and this spec records no result (R4, Testing Approach step 1). Making the key
+read of `#0..#99` over an artifact of fewer vectors is — was not made then, and AWS documents neither
+case. It was observed on 2026-12-15, on an index in `ENHANCED` mode, by
+`tests/integration/test_calibration_getvectors_mixed_keys.py` (R4, Testing Approach step 1): one
+`GetVectors` over `#0..#99` of an artifact holding `#0..#4` returned exactly those five keys. Making the key
 set of an artifact known —
 numbered slots under a fixed ceiling — turns every per-artifact lookup into one such read. The
 operator ruled on 2026-11-12: "Agree with option B and have it put in place together in phase 15."
@@ -253,11 +254,13 @@ does not; there is no recall to trust. The range is always the full 100 slots, n
 `EMBED_MAX_SECTIONS`: an artifact written under a higher setting keeps its vectors above a lowered
 one, and a range derived from the setting would miss them. That `GetVectors` returns the keys that
 exist and omits the others without failing the call was observed on 2026-11-12 only for requests
-whose keys were all present or all missing, and AWS does not document it. The mixed request has not
-been observed: its observation is pending, and
-`tests/integration/test_calibration_getvectors_mixed_keys.py` exists to make it (Testing Approach,
-step 1). It is made before any Phase 15 task that depends on this key shape is built, so a
-different behaviour reaches the operator instead of failing a delete. The two other ways to find an
+whose keys were all present or all missing, and AWS does not document it. The mixed request was
+observed on 2026-12-15, on an index in `ENHANCED` mode (dimension 1024, `float32`, cosine):
+`GetVectors` over `#0..#99` of an artifact holding `#0..#4` answered with status 200 and exactly the
+five stored keys, each with its metadata, no entry for an absent key and no error. The same request
+over an artifact with no vectors at all returned an empty list, again without an error. The
+observation is repeated by hand before a release (Testing Approach, step 1), so a later change in
+AWS's behaviour reaches the operator instead of failing a delete. The two other ways to find an
 artifact's vectors, a scan and a filtered query, are both in the Never list below, which is why the
 choice is the operator's.
 
@@ -521,7 +524,7 @@ keep any key.
 
 1. Integration (real AWS, run-scoped prefix). The calibration test
    `tests/integration/test_calibration_getvectors_mixed_keys.py` exists, written ahead of the code,
-   and its observation is pending: this spec records no result. It puts five vectors `#0..#4` for
+   and was run on 2026-12-15 against an index in `ENHANCED` mode: it passed. It puts five vectors `#0..#4` for
    one artifact, issues one `GetVectors` over `#0..#99` and asserts that exactly those 5 keys come
    back and nothing raises (R4); it also observes the all-absent request and reports the index's
    mode. It runs before any Phase 15 task that depends on the key shape is built, and R4's

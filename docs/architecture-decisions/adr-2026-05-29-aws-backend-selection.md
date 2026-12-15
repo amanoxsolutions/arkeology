@@ -68,8 +68,8 @@ generated:
   by: "axians-architect/unknown"
   at: 2026-05-29T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-15T19:56:23Z
+  by: "axians-architect/claude-sonnet-5-5"
+  at: 2026-12-15T15:33:51Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -200,6 +200,15 @@ incomplete, one returning 1 of 3. Every `GetVectors` the calibration made asked 
 all present — 945 of them, all returned — or all missing: a re-check of all 12,545 keys after their
 deletion returned none and raised nothing. A request mixing present and missing keys was not made,
 and AWS documents the behaviour for a missing key in neither case.
+
+**Observed on real AWS on 2026-12-15** (instrument
+`tests/integration/test_calibration_getvectors_mixed_keys.py`, on an index created in `ENHANCED`
+mode, dimension 1024, `float32`, cosine): one `GetVectors` over the keys `#0..#99` of an artifact
+holding `#0..#4` answered with status 200 and exactly the five stored keys, each with its metadata. It
+returned no entry for an absent key and raised nothing, and a second request over an artifact with no
+vectors returned an empty list. This is the behaviour the numbered vector keys rely on. One side
+finding: the botocore release in use (1.43.67) does not parse the index's `indexMode` field out of a
+`GetIndex` response, though AWS sends it, so a reader of the index's mode needs the raw response.
 
 ## Decision
 
