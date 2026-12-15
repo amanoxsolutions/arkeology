@@ -20,6 +20,8 @@ sources:
     title: Open Knowledge Format — the current repository of the specification (v0.3 read for the drift recorded in section 11)
   - resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/issues/16
     title: "OKF issue #16, typed relationships (old repository GoogleCloudPlatform/open-knowledge-format, deprecated)"
+  - resource: https://github.com/open-knowledge-format/open-knowledge-format/issues/11#issuecomment-7741162553
+    title: "OKF issue #11, typed concept relations, new repository open-knowledge-format/open-knowledge-format: the proposal of an optional namespace on a relation (comment of 2026-12-15)"
   - resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/issues/22
     title: "OKF issue #22, supersedes semantics (old repository GoogleCloudPlatform/open-knowledge-format, deprecated)"
   - resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/issues/28
@@ -80,7 +82,7 @@ generated:
   at: 2026-09-25T00:00:00Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T14:55:56Z
+  at: 2026-12-15T16:02:46Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -214,7 +216,7 @@ field's *name or spec standing* but never its storage shape:
 | `relationships` carried with optional per-edge `generated` / `verified`, as #16 proposes | the per-edge blocks become a house extension, still tolerated because consumers must accept unknown keys |
 | One in-list `{withheld: n}` redaction marker (§7 below), as #32 proposes | only the marker's key or position changes |
 | "Unverified since revised" is advisory (§3 below) | if §5.3 grows a tier for it, the flag maps onto that tier |
-| An optional `namespace` on a `relationships` entry (§4 below), proposed on OKF GitHub issue #16 on 2026-12-15 (the old repository `GoogleCloudPlatform/open-knowledge-format`, now deprecated) | the key stays as a house key on the entry, tolerated because consumers must accept unknown keys; only its name could move |
+| An optional `namespace` on a `relationships` entry (§4 below), proposed in a comment on issue #11 (typed concept relations) of the OKF repository `open-knowledge-format/open-knowledge-format` on 2026-12-15, not of the old repository the other issue numbers here refer to | the key stays as a house key on the entry, tolerated because consumers must accept unknown keys; only its name could move |
 
 Such adaptations run as a later migration keyed on `okf_version`, which stays a per-document key
 (D4). The one ruling that would reach further is #16's authority question — whether body links or

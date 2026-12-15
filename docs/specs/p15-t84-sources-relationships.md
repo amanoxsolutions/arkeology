@@ -145,7 +145,7 @@ generated:
   at: 2026-10-13T17:23:06Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T14:26:00Z
+  at: 2026-12-15T16:02:46Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-14T16:24:52Z
@@ -303,9 +303,9 @@ own-namespace target, so a producer's frontmatter is stored as it was written. A
 another namespace must carry `namespace`, and an agent writes one with `add_artifact_links`.
 
 **Why:** `to` stays an OKF stable id, which is what keeps a producer's relationships byte-identical.
-`namespace` is what lets that id name a target outside the carrier's namespace (proposed on OKF
-GitHub issue #16 of the old repository `GoogleCloudPlatform/open-knowledge-format`, now deprecated;
-OKF is at `open-knowledge-format/open-knowledge-format`). It is the one relationship key Arkeology
+`namespace` is what lets that id name a target outside the carrier's namespace (proposed in a comment of
+2026-12-15 on OKF issue #11, typed concept relations, of the repository
+`open-knowledge-format/open-knowledge-format`). It is the one relationship key Arkeology
 validates, because it decides which key a reader's gate is asked about (OKF v0.2 Adoption ADR
 `### 4. Link fields`).
 
