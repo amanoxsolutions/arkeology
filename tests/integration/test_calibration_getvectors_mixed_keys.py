@@ -307,14 +307,19 @@ def test_get_vectors_returns_exactly_the_stored_keys_of_a_mixed_request(
     assert all_absent.error is None, f"the all-absent GetVectors raised: {all_absent.error}"
     # The rest of what T92 records as observed, so a later change in AWS's answer fails here
     # and does not have to be read out of the log.
-    mixed_summary = summary["mixed_request"]
-    assert mixed_summary["http_status"] == 200, (
-        f"mixed GetVectors status: {mixed_summary['http_status']}"
+    # Read from the observation itself and not from the logged summary: this guard must not
+    # assert on a summary key that nothing in src/ defines.
+    mixed_status = mixed.raw.status_code if mixed.raw else None
+    assert mixed_status == 200, f"mixed GetVectors status: {mixed_status}"
+    assert len(mixed.returned_keys) == len(set(mixed.returned_keys)), (
+        "the mixed GetVectors returned a key twice"
     )
-    assert mixed_summary["duplicate_keys"] == 0, "the mixed GetVectors returned a key twice"
-    assert not mixed_summary["entries_without_metadata"], (
-        f"entries without metadata: {mixed_summary['entries_without_metadata']}"
-    )
+    without_metadata = [
+        str(entry.get("key", "<no key>"))
+        for entry in _raw_vectors(mixed)
+        if not entry.get("metadata")
+    ]
+    assert not without_metadata, f"entries without metadata: {without_metadata}"
     assert not all_absent.returned_keys, (
         f"the all-absent GetVectors returned {sorted(all_absent.returned_keys)}, expected none"
     )
