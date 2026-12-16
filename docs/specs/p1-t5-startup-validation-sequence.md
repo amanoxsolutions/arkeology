@@ -27,6 +27,8 @@ sources:
   - resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
     last_modified: 2026-11-12T13:11:40Z
+  - resource: tests/integration/test_calibration_getvectors_mixed_keys.py
+    title: Calibration test — also reports what GetIndex returns for the index mode (botocore 1.45.1 parsed indexMode, 2026-12-16)
   - resource: .docs/reviews/architecture-review-2026-11-15-arkeology-phases-9-10-12.md
     title: "Architecture review — Arkeology, plan phases 9, 10 and 12"
 relationships:
@@ -36,8 +38,8 @@ generated:
   by: "axians-architect/unknown"
   at: 2026-05-29T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-15T19:44:03Z
+  by: "axians-architect/claude-sonnet-5-5"
+  at: 2026-12-16T09:40:02Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -45,6 +47,8 @@ verified:
     at: 2026-11-15T11:12:39Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-11-15T21:22:34Z
+  - by: "axians-architect/claude-opus-5-5"
+    at: 2026-12-16T09:42:06Z
 ---
 
 # T5 — Startup Validation Sequence
@@ -260,6 +264,15 @@ is `vector_index_mode` and whose message is:
 
 where `{mode}` is the reported mode, or `unknown` when none is reported.
 
+**Library requirement.** The mode is read from the parsed `GetIndex` answer that `describe_index`
+returns, so the installed botocore must declare `indexMode` in its `s3vectors` model. botocore 1.43.67
+did not: AWS sent the field and the library dropped it, so a check built on it would have seen no mode
+and refused every index, `ENHANCED` ones included. botocore 1.45.1 parses it, observed in a calibration run against a real
+`ENHANCED` index on 2026-12-16, and the project's floor is `boto3~=1.45`. The check reads the parsed
+field only. It never reads the raw HTTP response, since the project keeps no workaround path for a
+library that lacks a feature it requires. A unit test fails when the installed botocore does not
+declare the field.
+
 Success log (DEBUG): `"Check 5/8 passed: vector index '{index_name}' index mode is ENHANCED"`, after
 R8's dimension line.
 
@@ -285,7 +298,7 @@ creates `ENHANCED` indexes; an older one is switched once by the Admin.
 - Given an `ENHANCED` index of the configured dimension, when the server starts, then check 5 passes
   and check 6 runs.
 
-Source: NFR-03; adr-2026-05-29-aws-backend-selection; the calibration of 2026-11-12 (`.docs/review-fixes/calibration-2026-11-12.md`)
+Source: NFR-03; adr-2026-05-29-aws-backend-selection; the calibration of 2026-11-12 (`.docs/review-fixes/calibration-2026-11-12.md`); the index-mode observation of 2026-12-15 (`tests/integration/test_calibration_getvectors_mixed_keys.py`)
 
 ## 4. Boundaries
 
@@ -320,6 +333,9 @@ Source: NFR-03; adr-2026-05-29-aws-backend-selection; the calibration of 2026-11
 | `tests/unit/test_startup.py` | Create | All five failure paths + the all-pass path, using fakes |
 | `tests/unit/test_startup.py` | Modify (R12, written first) | The two index-mode rows in the test table; existing check-5 fixtures gain `indexMode="ENHANCED"` so they keep passing |
 | `src/arkeology/startup.py` | Modify (R12) | `_check_model_dimension` (check 5) adds the index-mode test after the dimension comparison, reusing check 4's `describe_index` result |
+| `tests/unit/test_startup.py` | Modify (R12, written first) | One more test: the installed botocore's `s3vectors` service model declares `indexMode` among the members of `GetIndex`'s `index` structure, so a downgrade or an older resolution that brings back a botocore dropping the field fails the suite |
+| `tests/unit/conftest.py` | Modify (R12, written first) | The moto `get_index` response carries `indexMode` (T3, Index mode): moto 5.2.7's does not, so `test_all_checks_pass`, which runs check 5 against it, fails once check 5 refuses an absent mode |
+| `pyproject.toml` | Verify (R12) | `boto3` and `boto3-stubs` stay at `~=1.45`. The floor is already in place; the lock carries botocore 1.45.1 |
 | `tests/unit/test_startup.py` | Modify (R11, written first) | Check 8's per-action denial cases cover put, get and delete; drop the `list_object_annotations` case and the `s3:ListObjectAnnotations` expectation |
 | `src/arkeology/startup.py` | Modify (R11) | `_check_annotations` (check 8) drops its `list_object_annotations` call; its failure message, the module docstring and the success log name the three annotation actions |
 
@@ -477,6 +493,7 @@ monkeypatch) and injects fake clients.
 | Check 5 passes (unknown model, probe) | Model ID not in registry; `fake_bedrock.embed` returns 1024-dim vector; index dim = 1024 | No exception; probe was used |
 | Check 5 passes (known model, registry) | Titan model; index dim = 1024 | No exception; no bedrock call made |
 | Check 5 fails (index mode `CLASSIC`) — R12 | `describe_index` result carries `indexMode="CLASSIC"`, dimension matching | `StartupValidationError(check="vector_index_mode")`; message names bucket, index and the `update-index-mode` command; checks 6–8 not reached |
+| Installed botocore parses the index mode — R12 | botocore's `s3vectors` service model, `GetIndex` output, `index` structure | `indexMode` is among its members |
 | Check 5 fails (index mode absent) — R12 | `describe_index` result carries no `indexMode` | `StartupValidationError(check="vector_index_mode")` with `'unknown'` as the mode |
 | Credential error mid-startup (check 3) | `fake_s3.set_credential_failure(True)` after check 2 passes | `CredentialError` propagates — startup terminates |
 

@@ -10,12 +10,14 @@ generated:
   at: 2026-05-29T10:46:28Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T14:22:58Z
+  at: 2026-12-16T09:40:02Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
+  - by: "axians-architect/claude-opus-5-5"
+    at: 2026-12-16T09:42:06Z
 ---
 
 # Plan: Arkeology
@@ -289,7 +291,8 @@ Requirements: FR-01, FR-04, FR-05, FR-08–FR-10, FR-14, FR-15, FR-17–FR-23, F
 FR-51–FR-56, FR-59, FR-67–FR-74, C-01, C-06, C-07, C-08.
 
 **How each task runs (TDD).** Every task below changes behaviour, so each gets its own spec in
-`docs/specs/p15-t<n>-<slug>.md` before any code. Per task: spec → contract amendments in
+`docs/specs/p15-t<n>-<slug>.md` before any code; task 93 is the exception, specified by
+`p1-t5-startup-validation-sequence` R12. Per task: spec → contract amendments in
 `docs/contracts/` → tests written and **confirmed failing** (red) → implementation until the unit
 suite, ruff, mypy and `npm test` are green. A task is ✅ only when all of that holds. No aliases
 for removed names (D42): each rename task also proves the old name is rejected with a
@@ -472,15 +475,27 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
     per-artifact path scans the index or enumerates by filtered query — measured on real AWS on
     2026-11-12, a filtered query returns only part of an artifact's vectors above 10. The one
     request every by-key read rests on, a `GetVectors` over `#0..#99` for an artifact of fewer
-    vectors, has not been observed: its calibration test,
-    `tests/integration/test_calibration_getvectors_mixed_keys.py`, exists and is pending, and it
-    runs before task 90 or this task is built. If the mixed request does not return exactly the
+    vectors, was observed on real AWS on 2026-12-15, on an `ENHANCED` index, by
+    `tests/integration/test_calibration_getvectors_mixed_keys.py`, and that test is run again by
+    hand before a release. If the mixed request does not return exactly the
     stored keys, stop and return to the operator. Done: unit
     spies show no `ListVectors` or `QueryVectors` call on any per-artifact path, and no
     `list_vectors_by_metadata` call with an `artifact_id` filter remains in
     `src/arkeology/tools/`; the integration tests pass that `GetVectors` omits missing keys and that
     an update from 30 to 10 sections leaves exactly `#0..#9`. Blocked by 76–87. (FR-01, FR-07,
     FR-17, FR-20–FR-22, FR-26, FR-53, FR-68, NFR-13, NFR-17; adr-2026-05-29-aws-backend-selection)
+
+93. ⬜ **Startup check 5 requires an `ENHANCED` index** *(Developer; depends on none of 76–92, and
+    task 90 relies on it)* — startup check 5 reads `indexMode` from the `GetIndex` answer that check 4
+    already holds and refuses to start on `CLASSIC` or on no mode, as
+    `p1-t5-startup-validation-sequence` R12 states. Task 90's check 9 runs after it and relies on that
+    refusal (`p15-t90-store-migration` R42). The scope of record is T5 R12 and T3's Index mode rows;
+    there is no Phase 15 spec. The moto `get_index` response must carry `indexMode`, or
+    `test_all_checks_pass` fails once check 5 refuses an absent mode. It needs a botocore that parses
+    the field: 1.45.1 does and 1.43.67 did not, and the dependency floor is already raised to 1.45.
+    Done: a unit test shows the installed botocore's `GetIndex` model declares `indexMode`, the two
+    index-mode startup cases of R12 pass, and the server starts against an `ENHANCED` index.
+    (NFR-03; adr-2026-05-29-aws-backend-selection)
 
 90. ⬜ **Store-migration skill + scripts** — an operator-run command, `arkeology-migrate-store`,
     guided by a new `migrating-arkeology-store` skill, brings an existing deployment's own
@@ -509,22 +524,25 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
     verifies that every vector carries a boolean `archived` and reports any it missed (D50). It
     also re-keys every own-namespace vector to its numbered key (92) by copy, with no embedding call.
     `reconcile_index` gains no migration code. Done: AC-79 passes against a moto store seeded in the pre-Phase-15 shape;
-    a second run reports nothing to change. Blocked by 76–87, 92. (FR-07, FR-74, NFR-16; D42)
+    a second run reports nothing to change. Blocked by 76–87, 92, 93. (FR-07, FR-74, NFR-16; D42)
 
 91. ⬜ **Documentation, CHANGELOG, release notes** *(Tech Writer)* — README, SERVER-REFERENCE, the
     setting-up and migration skills' agent snippets, AGENTS.md (Repository Structure, Working
     Conventions on `ARTIFACT_TYPES`, comma-joined lists, deterministic keys; mutation Scope if
     85 moved gate code), and a `[Unreleased]` **Breaking** CHANGELOG entry listing every removed
-    name with its replacement and pointing at the store-migration skill. Blocked by 89, 90, 92 and
+    name with its replacement and pointing at the store-migration skill. Blocked by 89, 90, 92, 93 and
     a full integration-suite run against real AWS passing.
 
 ## Risks and Open Questions
 
-- **Spec count.** Seventeen tasks means seventeen specs. Some tasks share most of their
+- **Spec count.** Eighteen tasks mean seventeen Phase 15 specs: task 93 is specified in
+  `p1-t5-startup-validation-sequence` R12. Some tasks share most of their
   surface (79 + 80, 84 + 85); merging their specs is an option the operator has not decided.
-- **OKF rulings pending (#16, #22, #28, #32).** Decided now and adapted later (D39). A ruling
+- **OKF rulings pending (#16, #22, #28, #32 of the old repository
+  `GoogleCloudPlatform/open-knowledge-format`, and #11 of `open-knowledge-format/open-knowledge-format`,
+  where the `namespace` key was proposed).** Decided now and adapted later (D39). A ruling
   against the in-list `withheld` marker or the per-edge trust blocks changes response shapes
-  only; storage does not move.
+  only; a ruling on `namespace` could only move its name; storage does not move.
 - **Validator conflict.** A redacted document fails a strict OKF v0.2 validator (`resource` is
   REQUIRED per `sources` entry, §5.1). Accepted; #32 asks for the amendment.
 - **Annotation round trips on read.** `read_artifact` gains two annotation GETs (revision history,

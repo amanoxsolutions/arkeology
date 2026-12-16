@@ -96,12 +96,14 @@ generated:
   at: 2026-11-12T13:11:40Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T15:50:33Z
+  at: 2026-12-16T09:40:02Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-12-15T15:56:06Z
+  - by: "axians-architect/claude-opus-5-5"
+    at: 2026-12-16T09:42:06Z
 ---
 
 # T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
@@ -128,8 +130,8 @@ dozens of teams of up to low thousands of artifacts each (`vision.md` § Operati
 A filtered `QueryVectors` paged to completion was measured on real AWS on 2026-11-12
 (`.docs/review-fixes/calibration-2026-11-12.md`), with each query sent in `queryMode` `ENHANCED`,
 which AWS documents as running the query with pre-filtering exactly as an `ENHANCED` index does.
-The index itself was left in `CLASSIC` mode, so no measurement was made on an index in `ENHANCED`
-mode, and this spec claims none. The query is complete only for artifacts of 10
+The index itself was left in `CLASSIC` mode, so the filtered query was not measured on an index in `ENHANCED`
+mode, and this spec claims no such measurement. The query is complete only for artifacts of 10
 or fewer vectors. Above that it returned 48–86% of an artifact's vectors — 190 or 213 of 300 for the
 large one — with well-formed pages, no error, and no continuation token after the last page, so
 nothing tells the caller that vectors are missing. A delete or an update's clean-up built on it
@@ -261,7 +263,7 @@ observed on 2026-12-15, on an index in `ENHANCED` mode (dimension 1024, `float32
 `GetVectors` over `#0..#99` of an artifact holding `#0..#4` answered with status 200 and exactly the
 five stored keys, each with its metadata, no entry for an absent key and no error. The same request
 over an artifact with no vectors at all returned an empty list, again without an error. The
-observation is repeated by hand before a release (Testing Approach, step 1), so a later change in
+observation is repeated by hand before a release (Testing Approach, Gates run by hand before a release), so a later change in
 AWS's behaviour reaches the operator instead of failing a delete. The two other ways to find an
 artifact's vectors, a scan and a filtered query, are both in the Never list below, which is why the
 choice is the operator's.

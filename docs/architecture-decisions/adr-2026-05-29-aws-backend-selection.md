@@ -71,7 +71,7 @@ generated:
   at: 2026-05-29T00:00:00Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T15:50:24Z
+  at: 2026-12-16T09:40:02Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -81,6 +81,8 @@ verified:
     at: 2026-11-15T21:22:34Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-12-15T15:56:06Z
+  - by: "axians-architect/claude-opus-5-5"
+    at: 2026-12-16T09:42:06Z
 ---
 
 # AWS S3 + S3 Vectors + Bedrock as the Storage and Embedding Backend
@@ -206,13 +208,16 @@ deletion returned none and raised nothing. A request mixing present and missing 
 and AWS documents the behaviour for a missing key in neither case.
 
 **Observed on real AWS on 2026-12-15** (instrument
-`tests/integration/test_calibration_getvectors_mixed_keys.py`, on an index created in `ENHANCED`
+`tests/integration/test_calibration_getvectors_mixed_keys.py`, on an index in `ENHANCED`
 mode, dimension 1024, `float32`, cosine): one `GetVectors` over the keys `#0..#99` of an artifact
 holding `#0..#4` answered with status 200 and exactly the five stored keys, each with its metadata. It
 returned no entry for an absent key and raised nothing, and a second request over an artifact with no
 vectors returned an empty list. This is the behaviour the numbered vector keys rely on. One side
-finding: the botocore release in use (1.43.67) does not parse the index's `indexMode` field out of a
-`GetIndex` response, though AWS sends it, so a reader of the index's mode needs the raw response.
+finding: botocore 1.43.67, the release locked when the run was made, did not declare the index's
+`indexMode` and dropped it from the parsed `GetIndex` answer, though AWS sends it. The project now
+requires a botocore that declares it (floor `boto3~=1.45`; 1.45.1 parsed it in a re-run on
+2026-12-16), and the startup check reads the parsed field only (`p1-t5-startup-validation-sequence`
+R12).
 
 ## Decision
 

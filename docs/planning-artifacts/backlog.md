@@ -33,12 +33,14 @@ generated:
   at: 2026-06-13T18:25:19Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T14:22:58Z
+  at: 2026-12-16T09:40:02Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
+  - by: "axians-architect/claude-opus-5-5"
+    at: 2026-12-16T09:42:06Z
 ---
 
 # Backlog
@@ -119,9 +121,10 @@ Items that were promoted to a phase are **not** listed here — see the phase hi
       that matched on the vector side, so the loop's missing-distance signal for index corruption
       needs redefining. FR-03 ("ranking by semantic relevance only") is a final requirement and
       changes through the requirements process.
-    - **The SDK.** The locked `boto3` (1.43.67) has none of the new calls. Phase 15 already raises it
-      to at least 1.44.1 for the index mode; that was the release in use on 2026-11-12, before the
-      2026-11-16 launch, so expect a further raise.
+    - **The SDK.** The locked `boto3` (1.45.1, raised for the index mode) declares `queryTexts` on
+      `QueryVectors` and an `UpdateMetadataConfiguration` operation. Whether it declares every field
+      the full-text configuration and the hybrid query need has not been checked, so check it before
+      the experiment.
     - **Testing.** moto implements neither BM25 nor rank fusion, and a fake would test itself, so
       hybrid correctness is integration-only against real AWS, plus a unit test of the request and
       response shape.

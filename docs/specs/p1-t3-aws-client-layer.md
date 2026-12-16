@@ -34,8 +34,8 @@ generated:
   by: "axians-architect/unknown"
   at: 2026-05-29T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-15T19:44:03Z
+  by: "axians-architect/claude-sonnet-5-5"
+  at: 2026-12-16T09:42:42Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -43,6 +43,8 @@ verified:
     at: 2026-11-15T11:12:39Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-11-15T21:22:34Z
+  - by: "axians-architect/claude-opus-5-5"
+    at: 2026-12-16T09:43:04Z
 ---
 
 # T3 — AWS Client Layer
@@ -198,7 +200,7 @@ When `AWS_PROFILE` is set in the environment, the boto3 session is created with
 | File | Action | Notes |
 |------|--------|-------|
 | `tests/unit/conftest.py` | Modify | The moto `get_index` response carries `indexMode` |
-| `pyproject.toml` / `uv.lock` | Modify | `boto3`/`botocore` at a release whose `s3vectors` model declares `indexMode` on `GetIndex` — the locked 1.43.67 does not, 1.44.1 does (`.docs/review-fixes/calibration-2026-11-12.md`), and an older model drops the response field silently |
+| `pyproject.toml` / `uv.lock` | Done | `boto3`/`botocore` at a release whose `s3vectors` model declares `indexMode` on `GetIndex`: 1.43.67 did not and dropped the response field silently; the floor is now `boto3~=1.45` and the lock carries 1.45.1 |
 
 #### `errors.py` — Error Types
 
@@ -274,7 +276,7 @@ output dimension, which will not match the configured `BEDROCK_EMBEDDING_DIMENSI
 index dimension.
 
 `invoke_text_model(model_id: str, prompt: str) -> str`, used for Nova Lite description enrichment in
-the migration tooling, belongs to `p9-t30-write-artifacts.md` — it is not part of T3's own namespace.
+the migration tooling, belongs to `p9-t30-write-artifacts.md` — it is not part of T3's own scope.
 
 #### Concrete Implementations
 

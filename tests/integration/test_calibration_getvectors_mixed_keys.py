@@ -28,7 +28,7 @@ returns no vector. What else AWS sends (the index's mode, the response's field n
 reported and not asserted.
 
 The raw HTTP response body is captured alongside botocore's parsed response, because botocore
-parses only the fields its bundled service model declares: a field AWS returns that the locked
+parses only the fields its bundled service model declares: a field AWS returns that the installed
 botocore does not know (the index mode, an error list for absent keys) would otherwise vanish
 before this file could report it. Only the field names of ``GetIndex``'s answer, plus a few
 configuration values, are logged — never its ARN or the bucket and index names.
@@ -67,7 +67,7 @@ _DATE = "2026-12-15"
 _RUN_PREFIX_ROOT = "integration-tests/"
 
 # GetIndex fields whose value is safe to log; any field whose name mentions "mode" is logged
-# too, because the index mode is exactly what the locked botocore may not declare.
+# too, because the index mode is exactly what an older botocore does not declare.
 _INDEX_VALUE_FIELDS = frozenset({"dimension", "dataType", "distanceMetric"})
 
 
@@ -192,7 +192,8 @@ def _summarise(observation: _GetVectorsObservation, stored_keys: set[str]) -> di
 
 def _describe_index(client: BaseClient, bucket: str, index: str) -> dict[str, Any]:
     """What ``GetIndex`` reports about the index, from the raw body so that a field the
-    locked botocore does not declare (the index mode) is still seen."""
+    installed botocore does not declare (the index mode, in botocore 1.43.67 and older) is
+    still seen."""
     with _raw_responses(client, "GetIndex") as raw:
         parsed = client.get_index(vectorBucketName=bucket, indexName=index)
     body = raw[-1].body if raw else None
