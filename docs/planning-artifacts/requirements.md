@@ -27,8 +27,8 @@ generated:
   by: "axians-pm/claude-sonnet-5"
   at: 2026-08-21T00:00:00Z
 revised:
-  by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T12:48:55Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T21:09:16Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -126,6 +126,7 @@ verified:
 | FR-74 | **Must** | The repository provides the Admin / DevOps with a store-migration skill that brings an existing deployment's stored artifacts to the current shape — archived state, type names, provenance (replacing the former date and producing-role fields), and link fields — in both content metadata and the search index. It reports what it will change and waits for the operator's confirmation before changing anything, never re-embeds content, and changes nothing when re-run on an already-migrated store. | final |
 | FR-75 | **Must** | A developer agent can update an existing own-namespace artifact by its identifier: the update fully replaces its content and metadata, re-indexes it, and records a new latest revision — except that a document lifecycle status the update does not supply is kept, and is cleared only when the caller explicitly clears it, while its identifier never changes — including when its title changes. An update of an identifier that does not exist fails with a not-found error and creates nothing. The caller may also supply the revision it last read; the update then fails with a conflict error, changing nothing, if the artifact was changed by anyone since. An update cannot change the artifact's tier, team, project, or type. Because the identifier reflects the attributes at creation, a later creation using an updated artifact's new title produces a different identifier. | final |
 | FR-76 | **Should** | The server provides a developer agent with a bulk update capability: a list of updates, each carrying the same fields as the single update capability (FR-75), processed under the same caller-adjustable concurrency bound as bulk creation (FR-25), with one result per entry and no abort on partial failure. | final |
+| FR-77 | **Should** | The server refuses to create or update a synthesis artifact that names no source; a source outside Arkeology counts. | final |
 
 ## Non-Functional Requirements
 

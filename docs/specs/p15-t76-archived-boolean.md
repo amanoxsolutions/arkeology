@@ -118,7 +118,7 @@ generated:
   at: 2026-10-13T15:57:36Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-16T10:34:57Z
+  at: 2026-12-22T16:28:38Z
 verified:
   - by: "human:mlnrt"
     at: 2026-11-15T11:12:39Z
@@ -436,8 +436,8 @@ booleans). For each affected artifact still in S3 and not reported as dangling:
 | All numbered | Uninterpretable | Nothing is written. The artifact is reported under `failed` with a reason naming `archived`. |
 | Any at another key — a heading slug or the bare `artifact_id`, written by an earlier release | Either | Nothing is written for the artifact, and every such vector is left as it is. The artifact is reported under `failed` with a reason naming `arkeology-migrate-store`. |
 
-The report reuses the existing fields: a repair is a `reconciled` entry with a fifth `source`
-value, `archived_repair`, and an unrepairable artifact goes in `failed`; no new top-level key is
+The report reuses the existing fields: a repair is a `reconciled` entry with a sixth `source`
+value, `archived_repair`, after `failure_log_superseded`, and an unrepairable artifact goes in `failed`; no new top-level key is
 added. To detect bad values, the own-namespace vector listing that reconcile already takes is
 fetched together with its metadata (`fetch_vectors_by_metadata`), which adds one `get_vectors`
 pass. A filter of `archived $nin [true, false]` is not used.
@@ -586,8 +586,9 @@ Amend these before writing tests (plan.md `## Phase 15`, TDD rule):
   "inactive / active status" becomes `archived` true / false. The rules themselves are unchanged.
 - **`arkeology.tools.reconcile.md`** — The rebuild reads `archived` strictly, and an unreadable
   value fails the artifact (it no longer defaults to active). New invariant: archived detection
-  and repair, with no migration of `status`. In Postconditions, add the fifth `source` value
-  `archived_repair` (with `vectors_repaired`); "two of the four sources" becomes "of the five".
+  and repair, with no migration of `status`. In Postconditions, add the sixth `source` value
+  `archived_repair` (with `vectors_repaired`); the count of sources that index nothing is restated
+  over the six.
 - **`arkeology.resources.md`** — `arkeology://artifacts` uses `list_artifacts`' default `archived`.
 - **`arkeology.tools.write.md`, `arkeology.tools.write_artifacts.md`** — Remove the `status`
   parameter. Create writes `archived` false. A `status` argument or descriptor key is rejected,

@@ -116,7 +116,7 @@ generated:
   at: 2026-10-13T16:20:20Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T13:33:21Z
+  at: 2026-12-22T14:46:52Z
 verified:
   - by: "human:mlnrt"
     at: 2026-11-16T10:34:57Z
@@ -295,7 +295,9 @@ Source: FR-09, C-01; brainstorming-2026-09-17-okf-v02-adoption D35
 
 When the compare-and-swap attempt's stored `generated` is missing or unreadable, the system must
 return `corrupt_metadata` and write nothing (brainstorming-2026-09-17-okf-v02-adoption D50, case 1).
-A stored `revised` that cannot be read does not block an update, because the update replaces it.
+If this call's own object write has already landed, a `generated` that is missing or unreadable on a
+later attempt's re-read is a failure after the write, and `p15-t78-create-update-split` R14's path
+applies instead. A stored `revised` that cannot be read does not block an update, because the update replaces it.
 
 Source: FR-09, C-01; brainstorming-2026-09-17-okf-v02-adoption D35; brainstorming-2026-09-17-okf-v02-adoption D50 (case 1)
 

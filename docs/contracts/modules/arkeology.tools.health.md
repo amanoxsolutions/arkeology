@@ -8,16 +8,28 @@ okf_version: "0.2"
 sources:
   - resource: docs/specs/p3-t14-health-check.md
     title: T14 — Health Check Tool
-    last_modified: 2026-06-18T00:00:00Z
+    last_modified: 2026-11-09T12:01:40Z
   - resource: docs/specs/p1-t5-startup-validation-sequence.md
     title: T5 — Startup Validation Sequence
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-12-16T09:40:02Z
+  - resource: docs/specs/p15-t80-revision-history.md
+    title: "T80 — Revision-History Annotation + Shared Compare-and-Swap Append Helper"
+    last_modified: 2026-12-22T16:28:38Z
+  - resource: docs/specs/p15-t83-verified.md
+    title: "T83 — verified Annotation, add_artifact_verification, and the \"Unverified Since Revised\" Flag"
+    last_modified: 2026-12-15T11:27:43Z
+  - resource: docs/specs/p15-t84-sources-relationships.md
+    title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
+    last_modified: 2026-12-22T21:27:35Z
+  - resource: docs/contracts/data/s3-annotations.artifact.md
+    title: s3-annotations.artifact
+    last_modified: 2026-12-22T21:27:35Z
 generated:
   by: "axians-tech-writer/claude-opus-5"
   at: 2026-09-04T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5"
-  at: 2026-09-06T00:00:00Z
+  by: "axians-architect/claude-opus-5-6"
+  at: 2026-12-22T16:16:03Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -91,6 +103,7 @@ reported *inside* its own entry. Only a failure of the tool itself yields `inter
   `read_prefix:` keys — their absence means "none configured", not "not checked".
 - `"annotations"` is the exception to that rule: it is probed **unconditionally**, where
   `"bedrock_text_model"` appears only when a text model is configured. Annotations are the sole
-  durable home of `commit_refs` and `references` on every deployment, so there is no configuration
-  under which the probe is inapplicable — an absent `"annotations"` key means the tool itself
-  failed, never that nothing needed checking.
+  durable home of `commit_refs`, `sources`, `relationships`, the revision history and the recorded
+  verifications on every deployment, so there is no configuration under which the probe is
+  inapplicable — an absent `"annotations"` key means the tool itself failed, never that nothing
+  needed checking.

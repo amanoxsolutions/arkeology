@@ -54,8 +54,8 @@ generated:
   by: "axians-architect/claude-sonnet-5"
   at: 2026-08-17T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-15T20:28:28Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T16:47:59Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -241,7 +241,8 @@ Source: None
 When a per-candidate `read_link_annotations` call fails, `propose_commit_links` proposes nothing and
 returns one structured error for the whole call, with the code `arkeology.tools.propose_commit_links`
 § propose_commit_links lists under Errors: `credential_error` for a `CredentialError`,
-`annotation_unavailable` when the annotation store is unavailable or access to it is denied, and
+`annotation_unavailable` when the annotation store is unavailable or access to it is denied,
+`corrupt_metadata` when a candidate's annotation is present and does not decode, and
 `internal_error` for any other failure, a throttled read and a not-found the client could not
 classify included. A candidate whose read failed is never treated as having empty `commit_refs`:
 `commit_refs` is an append-only trail with no removal operation, so a candidate proposed on the

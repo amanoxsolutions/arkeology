@@ -34,8 +34,8 @@ generated:
   by: "axians-analyst/unknown"
   at: 2026-06-06T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-15T20:35:38Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T16:47:59Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -178,7 +178,8 @@ When `propose_commit_links` fails, the system returns one structured error, neve
 exception, with the code `arkeology.tools.propose_commit_links` § propose_commit_links lists under
 Errors: `credential_error` for a `CredentialError` from any store read, `annotation_unavailable`
 when a candidate's annotation read finds the annotation store unavailable or access to it denied,
-and `internal_error` for any other failure. A candidate whose object is gone is not a failure: it
+`corrupt_metadata` when a candidate's annotation is present and does not decode, and
+`internal_error` for any other failure. A candidate whose object is gone is not a failure: it
 is dropped silently, as that contract and `p12-t58-commit-refs-cap-references-removal` R10
 state.
 

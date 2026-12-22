@@ -105,8 +105,8 @@ generated:
   by: "axians-architect/claude-opus-5.5"
   at: 2026-10-13T17:40:25Z
 revised:
-  by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T13:29:49Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T21:05:46Z
 verified:
   - by: "human:mlnrt"
     at: 2026-11-18T16:29:34Z
@@ -199,8 +199,10 @@ Source: FR-14, FR-68; ADR-017 `### 2. Lifecycle`, `### 8. Tool surface`; T81
 
 ### R4 — A missing object, or one deleted during a retry, returns `not_found`
 
-WHEN the object does not exist, or a concurrent delete removes it during a retry, THE SYSTEM SHALL
-return `not_found`, as `archive_artifact` does.
+WHEN the object does not exist, or a concurrent delete removes it during a retry before this call's
+own re-PUT has landed, THE SYSTEM SHALL return `not_found`, as `archive_artifact` does. A delete
+found after the re-PUT has landed is a failure after the re-PUT, and R13 applies instead: a
+failure-log entry, then `partial_write`.
 
 Source: FR-14, FR-68; ADR-017 `### 2. Lifecycle`, `### 8. Tool surface`
 
@@ -316,6 +318,12 @@ The cycle, `archive_artifact` and `set_artifact_status` SHALL NOT name any annot
 Adding an annotation to the set changes none of them. The carried set is fixed by name in
 `annotations.py` and never discovered.
 
+The set has an order, fixed in `annotations.py` beside it, and the restore writes the annotations in
+that order. `revision_history` is the last member, so on an object its presence says the restore
+finished, as it does after the store migration (T90 R27, R31). A member added later goes before it.
+The cycle names none of them: it follows the order the set defines. A crash between two restore
+writes then leaves `revision_history` absent, never present with another annotation missing.
+
 **Example**
 
 - Given an artifact carrying every annotation in the carried set, when its status is changed or it
@@ -385,7 +393,11 @@ Source: none
 ### R16 — `server.py` registers `set_artifact_status`; `archive_artifact` does not change and no name is removed
 
 `server.py` SHALL register `set_artifact_status` in `register_tools()`. `archive_artifact`'s
-signature, response and observable behaviour do not change. No name is removed, so this task adds
+signature, response and observable behaviour do not change from what its contract states. Where
+`archive.py` returns `not_found` or `conflict` after one of its own re-PUTs has landed, which its
+contract does not allow, the shared cycle returns what R13 gives: a failure-log entry, then
+`partial_write` (or the causing `credential_error` / `annotation_unavailable`). A test pins both
+cases through `archive_artifact`. No name is removed, so this task adds
 no removed-name row (AC-80 does not apply).
 
 Source: none
@@ -396,7 +408,9 @@ WHEN adding or changing `status` would make the object metadata, or the metadata
 would write, breach a budget that `check_metadata_budgets` (`s3.artifact`) enforces, THE SYSTEM SHALL
 return `validation_error` naming the budget, and write nothing to either store. The check runs on the
 dicts the call would store, after it has read the object and its vectors and before its re-PUT. A
-change that removes `status`, or leaves the stored value as it is (R6), never fails this check.
+change that removes `status`, or leaves the stored value as it is (R6), never fails this check. A
+breach found on a retry after this call's own re-PUT has landed is a failure after the re-PUT: R13
+applies, with `failure_step` `lifecycle_cas_reread`, and the call returns `partial_write`.
 
 **Example**
 
@@ -477,7 +491,9 @@ Amend these before writing tests (plan.md `## Phase 15`, the TDD rule):
 **TDD order.** Each test file below is written red before the implementation file it gates.
 
 1. `tests/unit/test_annotations.py`, then `annotations.py`. Cases:
-   - the carried-set read returns every annotation in the set;
+   - the carried-set read returns every annotation in the set, in the set's order, with
+     `revision_history` last, and the restore writes in that order (the `put_object_annotation`
+     calls show it);
    - absent reads as empty, a failed read raises, and an unreadable payload raises naming the
      annotation;
    - restore writes each non-empty annotation under `if_match`, and absent stays absent;
@@ -509,7 +525,9 @@ Amend these before writing tests (plan.md `## Phase 15`, the TDD rule):
      collision of namespace `team-a` against `team-abc/…` (FR-68).
    - These values give `validation_error` naming `archive_artifact`, with nothing read: `active`,
      `inactive`, `""`, `Stable`, `all`.
-   - `not_found`.
+   - `not_found`, for a missing object and for a delete between a retry's re-read and a re-PUT that
+     has not yet landed. A delete found on a retry after this call's re-PUT landed gives a failure-log
+     entry with step `lifecycle_cas_reread` and `partial_write` (R13).
    - A stored `status: "inactive"`, or any other invalid value, gives `corrupt_metadata`, with the
      `put_object` spy not called.
    - No-op: S3 and the vectors already agree, so `already_set` is returned and nothing is put. When

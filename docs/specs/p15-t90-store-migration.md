@@ -2,7 +2,7 @@
 type: Spec
 id: p15-t90-store-migration
 title: T90 — Store Migration Skill and Command
-description: Adds an operator-run console command, arkeology-migrate-store, run outside the MCP server with servers stopped, and a migrating-arkeology-store skill that bring an existing deployment's own namespace (never another team's prefix) from the pre-Phase-15 shape to the OKF v0.2 shape — archived, display-name types, generated/revised provenance, the links annotation, a seeded revision history — in S3 object metadata, annotations and vector metadata, and re-keys every own-namespace vector to its numbered key (T92) by copy, without re-embedding. A dry run reports every change and prints a bucket-policy write fence; changes happen only on --apply after the operator confirms and the command has proved the fence applied, so an install still on an earlier release, whose object writes carry no store-schema tag, can neither overwrite a migrated artifact nor start; every object write by this release carries that tag; a local journal written before each re-PUT makes a crash between the re-PUT and the annotation restore recoverable, with the object's revision history written last so that the store itself, not the journal, says whether a restore finished, and every annotation but the converted references annotation carried across the re-PUT; a second run reports nothing to change. Adds a ninth startup check (FR-07) that refuses to start while the own namespace is unmigrated, and has startup check 2 prove the write fence again at every start.
+description: Adds an operator-run console command, arkeology-migrate-store, run outside the MCP server with servers stopped, and a migrating-arkeology-store skill that bring an existing deployment's own namespace (never another team's prefix) from the pre-Phase-15 shape to the OKF v0.2 shape — archived, display-name types, generated/revised provenance, the links annotation, a seeded revision history — in S3 object metadata, annotations and vector metadata, and re-keys every own-namespace vector to its numbered key (T92) by copy, without re-embedding. A dry run reports every change and prints a bucket-policy write fence; changes happen only on --apply after the operator confirms and the command has proved the fence applied, so an install still on an earlier release, whose object writes carry no store-schema tag, can neither overwrite a migrated artifact nor start; every object write by this release carries that tag; a local journal written before each re-PUT makes a crash between the re-PUT and the annotation restore recoverable, with the object's revision history written last so that the store itself, not the journal, says whether a restore finished, and every member of the carried set carried across the re-PUT, with the references annotation converted; a second run reports nothing to change. Adds a ninth startup check (FR-07) that refuses to start while the own namespace is unmigrated, and has startup check 2 prove the write fence again at every start.
 tags: []
 status: stable
 okf_version: "0.2"
@@ -161,8 +161,8 @@ generated:
   by: "axians-architect/claude-opus-5.5"
   at: 2026-10-13T21:13:59Z
 revised:
-  by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T13:29:49Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T21:27:35Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
@@ -292,7 +292,7 @@ The fix for each reason R24 lists, made with the earlier release before step 5:
 | no usable archive marker | rewrite so the stored marker is valid; or delete |
 | no valid ISO `date` while lacking `generated_at` | rewrite so the stored `date` is valid; or delete |
 | an entry that fails T84's validation | rewrite with the entry corrected or removed; or delete |
-| an annotation that cannot be read, or a `links` or `revision_history` that cannot be parsed | run the dry run again, because a read can fail once and succeed next time; where it fails again, rewrite — the earlier release's overwrite removes every annotation of the object — or delete |
+| an annotation that cannot be read, or any carried annotation that cannot be parsed | run the dry run again, because a read can fail once and succeed next time; where it fails again, rewrite — the earlier release's overwrite removes every annotation of the object — or delete |
 | migrated metadata over a budget | rewrite with fewer or shorter values; or delete |
 | content the S3 client cannot return | rewrite with the content supplied again; or delete |
 
@@ -475,7 +475,7 @@ and these are why step 2 of the sequence stays required:
   keys, which no by-key path of this release reads. The next run migrates them again (R12, R13,
   R44); until it does, a vector left without `archived` makes every upgraded server of that team
   fail check 9. A `references` annotation written that way is converted by the next run, which
-  keeps every other annotation of the object, `verified` included (R27).
+  keeps every other member of the carried set, `verified` included (R27).
 
 The skill states both consequences when it asks for the servers to be stopped.
 
@@ -637,14 +637,18 @@ Source: NFR-16, FR-07; adr-2026-09-25-okf-v02-adoption § 9; the fence proved at
 
 When the command runs without `--apply`, the system makes no write call to S3 or S3 Vectors, and no
 Bedrock call. It reports: each artifact to migrate with its changes, each vector's move from its
-current key to its numbered key (R44) among them; each artifact it cannot
+current key to its numbered key (R44) among them; an object whose restore did not finish and for
+which the journal holds the record to finish it from (R31) is one of them, with the change "restore
+annotations from the journal"; each artifact it cannot
 migrate with the reason; each legacy-shaped vector whose S3 object does not exist; each object whose
 restore did not finish and for which the journal holds no record to finish it from (R49); each
 vector whose `scope` names the write prefix and whose key lies outside it (R5); each converted
-source left without a baseline because its team has not migrated (R48); counts of already-migrated
+source left without a baseline because its team has not migrated (R48); each journal record whose
+object is gone (R31), under `restore_object_gone`; counts of already-migrated
 artifacts; and `nothing_to_change`, true exactly when the lists of artifacts to migrate, artifacts
 that cannot migrate, dangling vectors, interrupted objects and vectors outside the write prefix are
-all empty. An artifact to migrate also carries `unconverted_references`, the legacy `references`
+all empty; the list of journal records whose object is gone is not among them. A dry run records
+nothing in the journal. An artifact to migrate also carries `unconverted_references`, the legacy `references`
 elements the migration will not convert (R19), omitted when there are none.
 
 Example (Story 1, see every change before anything changes):
@@ -919,8 +923,8 @@ Source: C-01
 ### R24 — An artifact that cannot be migrated is reported with the reason, nothing is written for it, and the run continues
 
 When an artifact has no usable archive marker, no valid ISO `date` while lacking `generated_at`, an
-entry that fails T84's validation, an annotation that cannot be read, a `links` or
-`revision_history` that cannot be parsed, migrated metadata over a `check_metadata_budgets` budget,
+entry that fails T84's validation, an annotation that cannot be read, any carried
+annotation that cannot be parsed, migrated metadata over a `check_metadata_budgets` budget,
 content the S3 client cannot return, or more vectors still needing a numbered key than the 100
 numbered keys hold (T92 R2), the system reports it with the reason and writes nothing for it. The
 run continues with the next artifact. The vectors still needing a numbered key are counted after
@@ -1024,9 +1028,42 @@ Source: FR-74, C-07, AC-87; the re-PUT carries every annotation but `references`
 ### R28 — A failing step after step 3 has landed stops the whole run; at most one artifact is ever between its re-PUT and its restore
 
 When any step after step 3 has landed fails, the system stops the whole run and reports the
-artifact and the step. At most one artifact is ever between its re-PUT and its restore.
+artifact and the step. At most one artifact is ever between its re-PUT and its restore. A stopped
+run makes no verification scan (R50).
 
 Source: FR-74, C-07
+
+### R50 — A sweep failure exits 2 with no report; a failure in one artifact before its re-PUT is listed as failed and the run continues; a credential failure or a failed journal append stops the run
+
+WHEN a credential or AWS failure stops the planning sweep (R46), in a dry run or in `--apply`, THE
+SYSTEM SHALL log the failure on stderr, print no report and exit with the prerequisite-failure code
+(2). A partial plan would report `nothing_to_change` for a store it did not read.
+
+WHEN, in `--apply`, a step fails for one artifact before its re-PUT, in a vector-only re-key (R29) or
+in the delete of a dangling vector (R30), THE SYSTEM SHALL list the artifact under `failed` with the
+step and the cause, continue with the next artifact, and exit 1 at the end. Nothing is half-done for
+such an artifact, so continuing is safe, as it is for an artifact that cannot migrate (R24).
+
+WHEN a credential failure occurs, or a journal append fails (R27 step 2, the flush before the
+re-PUT), THE SYSTEM SHALL stop the run, print the report with the failure under `failed`, and exit 1.
+A credential failure would fail every later call too, and a run must not re-PUT an artifact whose
+`start` record it could not flush.
+
+WHEN a run stops, here or under R28, THE SYSTEM SHALL make no verification scan (R33), and the report
+carries `verification_run: false`. The next `--apply` resumes from the journal (R31). WHEN an AWS or
+credential failure stops the verification scan itself, THE SYSTEM SHALL print the report of the run
+with `verification_run: false` and the failure under `failed`, and exit 1: the run's changes are
+already made and recorded, and only the check of them is missing.
+
+Exit codes: 2 means this call changed nothing and could not proceed (a configuration or prerequisite
+failure, a sweep failure, an unparseable journal line); 1 means a report with entries the operator
+must act on.
+
+**Why:** a verification scan after a stop would describe a store with one artifact deliberately
+mid-restore, and the journal, not a scan, is what finishes it. Stopping on every failure would let
+one throttled delete halt a whole-corpus run, which is stricter than R24.
+
+Source: FR-74, C-07; the failure handling (Operator, 2026-12-22)
 
 ### R29 — An already-migrated object with unmigrated vectors gets only those vectors re-keyed, with no journal record
 
@@ -1051,7 +1088,8 @@ Source: FR-74, C-07
 ### R31 — On resume, an artifact whose last journal record for this bucket is `start` is finished from the journal only while its object lacks `revision_history`; the store, not the journal, says whether the restore finished
 
 Resume: when `--apply` starts and the journal holds, for the configured bucket, an artifact whose
-last record is `start`, the system reads its object before scanning:
+last record is `start`, the system first completes the planning sweep (R46), so that a sweep failure
+(R50) has changed nothing, and then, before any other change, reads its object:
 
 - object migrated and its `revision_history` annotation absent: the restore did not finish. Apply
   steps 4 and 6 from the journal record — restore the annotations, `revision_history` last, and
@@ -1062,7 +1100,10 @@ last record is `start`, the system reads its object before scanning:
   writer has added to the object since. Record `done` and write nothing: the record's annotations
   would overwrite live ones;
 - object still legacy: do nothing, because the scan migrates it as usual;
-- object gone: record `done` and report it.
+- object gone: record `done` and list the artifact id in the report under `restore_object_gone`.
+  That list is informational: it never changes `nothing_to_change` or the exit code (R33), because
+  nothing remains to repair and the object was removed on purpose. A dry run lists it the same way
+  and records nothing.
 
 A record for another bucket is ignored, as one for another prefix is (R5).
 
@@ -1126,17 +1167,32 @@ with `--journal` to override. Each record names the bucket it was written agains
 and its kind, `start` or `done`. No server path reads it. A later run ignores completed records,
 and records for another bucket (R31).
 
+WHEN the command reads the journal and a line does not parse, it treats the last line and every
+other line differently. An unparseable last line is a cut-short append: the command ignores it with
+a warning on stderr, and `--apply` truncates it away before its first append so the next record
+starts on its own line. Any other unparseable line stops the run before any write to either store,
+with the prerequisite-failure exit code (2) and a message that names the journal and the line number
+and never prints the line, because a record holds the bucket name and annotation payloads.
+
+**Why:** the `start` record is flushed before the re-PUT (R27). A cut-short last line is a `start`
+whose re-PUT never ran, so the artifact is untouched and the scan migrates it as usual, or a `done`,
+which the store makes harmless (R31). An unparseable line earlier in the file could be a `start`
+that is the only copy of an artifact's links and history, and skipping it would lose them silently.
+Stopping on the last line too would force a hand edit after every ordinary crash, which the journal
+exists to avoid.
+
 Source: FR-74, C-07
 
-### R33 — After `--apply`, a verification scan reports what is still unmigrated, and the exit code is non-zero when either verification list, the cannot-migrate list, the failed list, the interrupted list or the list of vectors outside the write prefix is non-empty
+### R33 — After `--apply`, a verification scan reports what is still unmigrated, and the exit code is non-zero when either verification list, the cannot-migrate list, the failed list, the conflict list, the interrupted list or the list of vectors outside the write prefix is non-empty
 
 Verification (brainstorming-2026-09-17-okf-v02-adoption D50 case 3): when `--apply` finishes, the
 system scans the own namespace again and reports every vector without a native boolean `archived` or not
 at a numbered key (T92 R1), and every artifact still needing a change. It exits non-zero when either
-list, the cannot-migrate list, the failed list, the interrupted-without-journal list (R49) or the
+list, the cannot-migrate list, the failed list, the conflict list, the interrupted-without-journal list (R49) or the
 list of vectors whose key lies outside the write prefix (R5) is non-empty. The lists of
-`unconverted_references` (R19) and of sources left without a baseline (R48) never change the exit
-code.
+`unconverted_references` (R19), of sources left without a baseline (R48) and of journal records
+whose object is gone (R31) never change the exit code. A run that stopped makes no verification
+scan (R50).
 
 Source: FR-74, C-07; brainstorming-2026-09-17-okf-v02-adoption D50 case 3
 
@@ -1340,9 +1396,9 @@ AC-80 does not apply: T90 removes no name.
 |---|---|---|
 | `src/arkeology/store_migration.py` | Create | `main()`: argument parsing (`--apply`, `--journal`), logging as `__main__.configure_logging`, settings via `load_settings`, S3 and S3 Vectors clients only. Scan (one own-namespace sweep, R46), plan, report, resume, apply, verify. The vector re-key and its resume (R44, R45), reading by key through T92's key helper. Constants: the actor `process:arkeology-store-migration`, the relationship type `references`, the default journal path. The read of the carried set and of the legacy `references` annotation (R27 step 1); the `start` record with its bucket name and carried annotations (R27, R32); the store-judged resume and the interrupted-without-journal list (R31, R49); the own-namespace vector test, key as well as `scope` (R5); the list of sources left without a baseline (R48); the refusal of a write prefix containing `*` or `?` (R39). The `write_fence` report field (R39); the fence proof is check 2's, run among the prerequisite checks (R26, R47) |
 | `pyproject.toml` | Modify | `[project.scripts]`: `arkeology-migrate-store = "arkeology.store_migration:main"` |
-| `src/arkeology/clients/s3.py` | Modify | `S3ClientImpl.put_object` sends the R38 tag (`Tagging`) on every call — plain, `if_none_match` and `if_match` — with one keyword that omits it, used only by the fence probe, which is check 2's untagged probe (R47). Every object write (create, update, archive, lifecycle change, `migrate_artifacts`, the re-PUT, the startup and health probes) already goes through this method, so none of their call sites changes. `S3ClientInterface.put_object` in `clients/interfaces.py` gains the same keyword |
+| `src/arkeology/clients/s3.py` | Modify | `S3ClientImpl.put_object` sends the R38 tag (`Tagging`) on every call — plain, `if_none_match` and `if_match` — with one keyword that omits it, `schema_tag: bool = True`, used only by the fence probe, which is check 2's untagged probe (R47). Every object write (create, update, archive, lifecycle change, `migrate_artifacts`, the re-PUT, the startup and health probes) already goes through this method, so none of their call sites changes. `S3ClientInterface.put_object` in `clients/interfaces.py` gains the same keyword |
 | `src/arkeology/constants.py` | Modify | The tag key `arkeology-store-schema`, its value `2`, and the statement `Sid` `ArkeologyStoreSchemaFence`, imported by `clients/s3.py` and `store_migration.py` |
-| `src/arkeology/startup.py` | Modify | Add check 9 (`_check_store_shape`), taking check 4's index info. Add one public function that runs checks 1, 2, 4 and 8 only, for the command. Module docstring and log lines: nine checks. In `_check_write_prefix`, map a refused probe write to check `write_prefix` naming `s3:PutObject` and `s3:PutObjectTagging` (R41): `wrap_credential_errors` raises S3's `AccessDenied` as a `CredentialError`, so the check tells that case apart by the original error code and still re-raises every other credential error. After its tagged probe, `_check_write_prefix` makes one untagged probe write through the put keyword that omits the tag, which must be refused; when it lands it deletes the probe and fails the check naming the statement, and any failure other than a refusal fails it too (R47). The command's `--apply` gets this proof by running check 2 |
+| `src/arkeology/startup.py` | Modify | Add check 9 (`_check_store_shape`), taking check 4's index info. Add one public function, `validate_migration_startup(settings, s3, vectors)`, that runs checks 1, 2, 4 and 8 only, for the command. Module docstring and log lines: nine checks. In `_check_write_prefix`, map a refused probe write to check `write_prefix` naming `s3:PutObject` and `s3:PutObjectTagging` (R41): `wrap_credential_errors` raises S3's `AccessDenied` as a `CredentialError`, so the check tells that case apart by the original error code and still re-raises every other credential error. After its tagged probe, `_check_write_prefix` makes one untagged probe write through the put keyword that omits the tag, which must be refused; when it lands it deletes the probe and fails the check naming the statement, and any failure other than a refusal fails it too (R47). The command's `--apply` gets this proof by running check 2 |
 | `plugins/arkeology/skills/setting-up-arkeology/SKILL.md` | Modify | Names `s3:PutObjectTagging` on the write prefix as a required IAM action beside the core S3 ones; without it a new deployment fails check 2 (R41). Step 2's annotation probe sends the R38 tag on its object write — `--tagging 'arkeology-store-schema=2'` on the aws-cli path, `Tagging` on the boto3 path — or a fenced prefix refuses it and setup stops at Step 2 (T31a R29, which also adds the drift test holding both to `constants.py`). For a new deployment, Step 2 first gives the Admin the R39 statement for the configured bucket and write prefix and waits until it is applied (T31a R30) |
 | `src/arkeology/annotations.py` | Modify | A public read of the legacy `references` annotation, through the single-annotation read that T84's `commit_refs` reader is built on (absent gives `[]`, everything else raises), under a constant of its own: T84 splits the reader into one for `commit_refs` and one for links and retires `REFERENCES_ANNOTATION`. Beside it, the migration calls the shared read of the carried set (T82) and adds none of its own, under R25's semantics (R27 step 1). It is the durable link-field invariant, so it stays in the mutation scope |
 | `plugins/arkeology/skills/migrating-arkeology-store/SKILL.md` | Create | The skill as specified in Requirements, "Delivery": the eight steps (R3), including step 4's stop while the cannot-migrate list is non-empty with the fix for each reason and the one statement of the way out after the fence, step 4's confirmation sentences (no revert, the earlier release unusable from step 5, the report as the only record of a dropped `references` element), the instruction to put the statement into the code that owns the bucket policy, and the sentence on restoring an object by hand under the fence with the tag; the fence statement it shows and the merge into an existing `Sid` (R39); what the fence does not refuse (R9); the message that marks an install still on the old version (R40); what an interrupted-without-journal entry shows and where the journal is (R49); and the index-mode read and switch before the servers start (R43). Its description sends documentation imports to `migrating-to-arkeology` |
@@ -1363,7 +1419,7 @@ Make these after the T76–T87 amendments and before the tests:
   of sources left without a baseline (R48) and a migrating artifact's `unconverted_references` (R19)
   among them, the last two never affecting the exit code; the journal record shapes, a `start`
   record holding the bucket name, the target `commit_refs`, `links` and `revision_history`, every
-  other annotation read except `references`, `unconverted_references` and the unbaselined sources
+  other member of the carried set read in R27 step 1, `unconverted_references` and the unbaselined sources
   (R27, R32); the invariants of no Bedrock client, no dry-run write, no change before the fence is
   proved, at most one artifact between re-PUT and restore, and that the object's
   `revision_history`, not the journal alone, says whether a restore finished (R31, R49).
@@ -1463,9 +1519,10 @@ seeding helper in the test file writes it directly through the moto clients.
      separately.
    - Annotations carried (R27): a migrated object holding `verified` entries that gains a
      `references` annotation keeps its `verified` entries after `--apply`, and its `references`
-     entry is converted; an object holding an annotation no code knows by name keeps it, and the
-     journal's `start` record holds it; `revision_history` is the last annotation written, shown by
-     the order of the `put_object_annotation` calls.
+     entry is converted; a stand-in annotation added to the carried set with `monkeypatch` is carried
+     and the journal's `start` record holds it, which is how a later task's annotation joins the
+     migration; `revision_history` is the last annotation written, shown by the order of the
+     `put_object_annotation` calls.
    - Cross-team sources with no baseline (R48): a synthesis citing a foreign tier-3 source whose
      vectors sit only under earlier keys is listed in the dry run and in the `--apply` report with
      the synthesis, the source's key and the reason `source's team not migrated`, its source gets no
@@ -1495,6 +1552,29 @@ seeding helper in the test file writes it directly through the moto clients.
        present; `--apply` records `done` and writes no annotation, and the added link survives;
      - another bucket: a `start` record that names another bucket, for an artifact id under this
        write prefix, is ignored on resume.
+   - Dry run over an interrupted restore: with the journal's `start` record present and the object
+     migrated without `revision_history`, a dry run lists the artifact among those to migrate with
+     the change "restore annotations from the journal", `nothing_to_change` is false, the exit code
+     is 0, and neither the journal nor any store is written. An artifact with no vectors is listed
+     the same way.
+   - Object gone on resume: a `start` record whose object no longer exists is recorded `done` by
+     `--apply` and listed under `restore_object_gone`; the exit code and `nothing_to_change` are as
+     if it were absent. A dry run lists it and records nothing.
+   - Unparseable journal line: a journal whose last line is cut short mid-record is read with a
+     warning, the artifact it concerns is migrated as usual, and `--apply` truncates the fragment
+     before appending; a journal with a bad line in the middle stops the run with exit code 2 before
+     any write (the `put_object`, `put_vectors` and `put_object_annotation` spies not called), and
+     the message names the journal and the line number and contains no part of the line.
+   - Run-level failures (R50): a credential error raised by the planning sweep gives exit 2, a
+     message on stderr and no stdout report, in a dry run too. A `put_object_annotation` that raises
+     after the re-PUT stops the run with exit 1 and `verification_run: false`. A failing journal
+     append stops the run before the re-PUT. A throttling error on one artifact's vector-only
+     re-key lists it under `failed`, the next artifact is migrated, and the exit code is 1. A
+     credential error after planning stops the run and prints the report. A failure inside the
+     verification scan itself gives the report of the run, `verification_run: false`, the failure
+     under `failed` and exit 1. With a finishable `start` record in the journal and a sweep that
+     fails, the exit code is 2 and the object is not touched, because the sweep runs before the
+     resume.
    - Conflict: an ETag change between the read and the re-PUT is retried, then reported as
      `conflict`.
    - Late write (Story 7): a legacy artifact seeded after the scan, through a hook on the first

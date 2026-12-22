@@ -8,16 +8,16 @@ okf_version: "0.2"
 sources:
   - resource: docs/specs/p12-t55-metadata-validation.md
     title: T55 — Write-Path Metadata Size + Charset Validation
-    last_modified: 2026-08-17T00:00:00Z
+    last_modified: 2026-11-15T20:35:38Z
   - resource: docs/specs/p12-t58-commit-refs-cap-references-removal.md
     title: T58 — commit_refs Vector-Metadata Cap (20) + references Vector-Metadata Removal + propose_commit_links Multi-Section Fix
-    last_modified: 2026-08-17T00:00:00Z
+    last_modified: 2026-12-22T16:47:59Z
   - resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-12-17T09:13:38Z
+    last_modified: 2026-12-22T21:05:25Z
   - resource: docs/architecture-decisions/adr-2026-05-29-aws-backend-selection.md
     title: AWS S3 + S3 Vectors + Bedrock as the Storage and Embedding Backend
-    last_modified: 2026-11-12T14:38:17Z
+    last_modified: 2026-12-16T09:40:02Z
   - resource: docs/specs/p10-t35-filter-range-operators.md
     title: T35 — Filter Range Operators ($gte / $lte)
   - resource: docs/learnings.md
@@ -31,37 +31,37 @@ sources:
     title: Amazon S3 Vectors raises the filterable metadata limit to 40 KB per vector (What's New, 20 November 2026)
   - resource: docs/specs/p15-t76-archived-boolean.md
     title: T76 — Archive Marker status → archived (bool)
-    last_modified: 2026-11-16T10:34:57Z
+    last_modified: 2026-12-22T16:28:38Z
   - resource: docs/specs/p15-t77-open-type-list.md
     title: T77 — Open Type List
     last_modified: 2026-11-15T19:58:25Z
   - resource: docs/specs/p15-t79-provenance.md
     title: "T79 — Provenance: generated / revised; Drop date, author_role, timestamp"
-    last_modified: 2026-12-15T13:33:21Z
+    last_modified: 2026-12-22T14:46:52Z
   - resource: docs/specs/p15-t81-lifecycle-status-in-force.md
     title: T81 — OKF Lifecycle status and the In-Force Default View
-    last_modified: 2026-11-29T14:56:56Z
+    last_modified: 2026-12-22T13:29:49Z
   - resource: docs/specs/p15-t82-lifecycle-change.md
     title: T82 — Change Lifecycle status Without Re-Embedding
-    last_modified: 2026-11-16T10:34:57Z
+    last_modified: 2026-12-22T21:05:46Z
   - resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-22T12:48:55Z
+    last_modified: 2026-12-22T21:27:35Z
   - resource: docs/specs/p15-t88-migration-frontmatter.md
     title: T88 — Migration Skill for OKF v0.2 Frontmatter
-    last_modified: 2026-12-22T12:18:33Z
+    last_modified: 2026-12-22T14:57:13Z
   - resource: docs/specs/p15-t90-store-migration.md
     title: T90 — Store Migration Skill and Command
-    last_modified: 2026-12-15T14:54:24Z
+    last_modified: 2026-12-22T21:27:35Z
   - resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-22T12:48:55Z
+    last_modified: 2026-12-22T21:09:16Z
 generated:
   by: "axians-tech-writer/claude-opus-5"
   at: 2026-09-04T00:00:00Z
 revised:
-  by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T13:30:05Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T21:27:35Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -180,8 +180,8 @@ and counts against the filterable budget.
 | `VECTOR_FILTERABLE_METADATA_MAX_BYTES` | 2048 | UTF-8 JSON serialization of the keys *not* in `NON_FILTERABLE_METADATA_KEYS` |
 | `VECTOR_TOTAL_METADATA_MAX_BYTES` | 40960 | UTF-8 JSON serialization of the full dict |
 
-A create, an update, a link backfill, a reconcile re-index and the store migration write no dict that is
-over either one.
+A create, an update, a lifecycle change, a link backfill, a reconcile re-index and the store migration write no
+dict that is over either one.
 
 The two are the guard's own thresholds, not the index's limits. The index the server requires runs in
 `ENHANCED` mode, where AWS documents up to 40 KB of filterable and 100 KB of total metadata per vector,

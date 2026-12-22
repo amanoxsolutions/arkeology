@@ -170,7 +170,7 @@ generated:
   at: 2026-10-13T18:53:42Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T12:18:33Z
+  at: 2026-12-22T14:57:13Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-14T16:24:52Z
@@ -604,6 +604,13 @@ no requirement text. It does amend T80 R4 and R7, which leave exactly `[generate
 **Note:** A `skipped_existing` artifact is never re-imported, so its stored `revised` is never
 touched. This follows from the `migrate_artifacts` contract line "No pre-existing artifact …
 modified", and the test that a re-run leaves `revised` unchanged is under step 5 of Testing Approach.
+
+**Order and dry run:** the validation of `revised` runs before the existence check, which is a
+storage call, and in both `dry_run` modes. A descriptor with an invalid `revised` therefore fails its
+entry with `validation_error` naming `revised`, in the place and shape R17 gives, whether or not the
+artifact already exists, and a dry run reports that failure as the live call does. A valid descriptor
+for an existing artifact is `skipped_existing`, as before. The existing artifact is untouched in
+every case.
 
 **Why (Decision 1 — A create carries `revised`, T79 hand-off):** The alternative is to accept
 `generated` only. A source's effective time would then be its first authorship, earlier than every
@@ -1094,7 +1101,11 @@ and its flag stay, and the question is revisited when a use for it appears.
 
 **Note:** A `skipped_existing` artifact is never re-imported, so its `verified` list is never
 touched, whatever a later descriptor declares. This follows from the `migrate_artifacts` contract
-line "No pre-existing artifact … modified", as the note under R8 says of `revised`.
+line "No pre-existing artifact … modified", as the note under R8 says of `revised`. That note's
+order rule applies to `verified` too: its validation runs before the existence check and in both
+`dry_run` modes, so a descriptor with an invalid `verified` fails its entry, naming `verified`,
+whether or not the artifact exists, and a dry run reports it. A valid one for an existing artifact is
+`skipped_existing`.
 
 Example (Story 4, a producer's verifications arrive with the create):
 
@@ -1650,6 +1661,9 @@ run on the skill and the tool it leaves.
      fails the `create_artifact` call, and only that `create_artifacts` entry, with
      `validation_error` naming `revised`. No artifact is created for it, and the other entries in
      the batch are written.
+   - The same invalid `revised` or `verified` in a `migrate_artifacts` descriptor fails that entry
+     in a dry run too, and fails it when the artifact already exists (no `skipped_existing`), with
+     the existence check not called and the stored artifact unchanged.
    - Import create, with `allow_import=True`: the artifact's `verified` annotation holds the list in
      file order, a repeated event once. A `verified` given as one `{by, at}` mapping is stored as a
      list of one; a mapping or an element with no `at`, and a `verified` that is a string, fail the

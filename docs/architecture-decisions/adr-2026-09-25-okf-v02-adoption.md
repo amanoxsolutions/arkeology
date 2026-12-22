@@ -81,8 +81,8 @@ generated:
   by: "axians-architect/claude-opus-5.5"
   at: 2026-09-25T00:00:00Z
 revised:
-  by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T16:02:46Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T21:05:25Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -446,8 +446,8 @@ convenience beyond OKF, kept **for syntheses only** because the `type` filter bo
 candidates: list own-namespace syntheses, read each one's `sources` annotation, warn if the target is
 cited. It does not reach a spec citing a brainstorming document, nor relationship targets —
 deliberately, since neither is the source's obligation. `REFERENCE_FIELDS`, a filterability-driven
-query builder, loses its purpose. Because this warning and the freshness check's malformed-synthesis
-delete now read the annotation to *decide*, the raise-never-degrade rule of the annotations
+query builder, loses its purpose. Because this warning and the purge cascade
+now read the annotation to *decide*, the raise-never-degrade rule of the annotations
 contract applies to them with full force: a failed read must never present as "no sources".
 
 **A dangling relationship target is not an error** (FR-51). #22, revised 2026-09-14, rules that an

@@ -180,8 +180,8 @@ generated:
   by: "axians-architect/claude-opus-5.5"
   at: 2026-10-13T17:23:06Z
 revised:
-  by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T13:29:49Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T21:27:35Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-14T16:24:52Z
@@ -648,6 +648,27 @@ the update replaces it.
 
 Source: FR-01, FR-51, FR-55, FR-75, FR-76, C-07; brainstorming-2026-09-17-okf-v02-adoption D51; AC-60
 
+### R42 — A `Synthesis` is created or updated only with at least one `sources` entry
+
+IF a create names the type `Synthesis`, or an update addresses an artifact whose stored type is
+`Synthesis`, and `sources` is omitted or empty, THE SYSTEM SHALL return `validation_error` naming
+`sources` and write nothing. Any entry counts, an external resource included. Bulk creates, bulk
+updates and `migrate_artifacts` inherit the rule per entry. A synthesis already stored without a
+source is left as it is: the store migration and `reconcile_index` neither refuse nor change it, and
+`check_synthesis_freshness` reports it (R35).
+
+**Example**
+
+- Given `create_artifact` with type `Synthesis` and no `sources`, then `validation_error` and no
+  object, vector or annotation is written.
+- Given a stored synthesis, when `update_artifact` omits `sources`, then `validation_error` and the
+  artifact is unchanged.
+
+**Why:** a synthesis that cites nothing cannot be traced to what it summarises (Operator,
+2026-12-22).
+
+Source: FR-77
+
 ### R16 — `links` is written in the same post-PUT annotation step as `commit_refs` and `revision_history`, and every re-PUT restores it
 
 THE SYSTEM SHALL write `links` in the same post-PUT annotation step as `commit_refs` and
@@ -702,6 +723,14 @@ WHEN the target has no vectors, is not readable, or has unreadable provenance TH
 leave `last_modified` absent and report nothing. A different outcome for each case would reveal
 whether a foreign artifact exists.
 
+WHEN the lookup itself fails (throttling, a credential fault or any other storage error, as
+distinct from one of those three results) THE SYSTEM SHALL fail the call before any write, with
+`credential_error` for a credential fault and `internal_error` otherwise, and write nothing. A
+failed lookup is not one of the three cases, which are answers the index gave, so it is not treated
+as an absent baseline: the baseline cannot be refilled later, so a write that proceeded without it
+would lose it for good and report nothing. In a bulk call, which makes one batched lookup, the whole
+call fails, as it does for any other storage fault before the first write.
+
 Source: FR-51; brainstorming-2026-09-17-okf-v02-adoption D19, D40
 
 ### R20 — The fill runs once per call before any write, retries reuse it, and it applies to create, update, both bulk tools, migration and entries `add_artifact_links` adds
@@ -735,7 +764,16 @@ failure and stops the call the same way. Progress on other artifacts is kept, ne
 `linked_ids`, the `linked` and `skipped` counts beside it, and `vector_write_failed` with
 `failure_logged` are included only when non-empty and non-zero. A malformed supplied element rejects the whole call before any artifact is touched, and
 that response carries none of these keys. `credential_error` and `internal_error` keep the shape
-they have today.
+they have today, apart from the unclassified not-found below.
+
+**A gone object is a skip.** WHEN an id in the own namespace has indexed vectors and S3 answers that
+its object is gone, at the first read or on a retry (a missing-key answer to an annotation read, or a
+404 from a read of the object itself), THE SYSTEM SHALL count it in `skipped` and continue with the
+next id. WHEN a read fails with a not-found whose cause the client cannot classify, THE SYSTEM SHALL
+stop the call with `internal_error`, naming the failing artifact and listing `linked_ids` as for the
+other stopping errors. A deleted artifact cannot be linked and must not block the rest, as
+`propose_commit_links` drops a gone candidate; an unclassified not-found is not proof of deletion
+(`s3-annotations.artifact`, Not-Found Semantics). (Operator, 2026-12-22.)
 
 The module and contract keep their names: the tool is renamed in `server.py` and in the public
 function, while `tools/link_metadata.py` and the contract id `arkeology.tools.link_metadata` stay.
@@ -783,8 +821,11 @@ entries first, keeping the first entry seen for each key. The keys are: a `commi
 source's `resource`, after R37's expansion, so a bare and a full-key spelling of one target are one
 entry; a relationship's resolved target key (R12) together with its `type`, so `{to: x}` and
 `{to: x, namespace: <the artifact's own namespace>}` are one entry, and the same `to` in another
-namespace is a second one. Existing entries are never changed or removed. A field the call does not
-supply is written back as it was read (FR-53).
+namespace is a second one. Existing entries are never changed or removed. THE SYSTEM SHALL write only
+the annotations the call supplies values for: with no `commit_refs` the commit references are
+neither written nor deleted, and with neither `sources` nor `relationships` the `links` annotation
+is neither written nor deleted (FR-53). Writing back a value that was only read could erase what
+another writer added in between, which C-06 does not accept (Operator, 2026-12-22).
 
 Source: FR-53, C-06; brainstorming-2026-09-17-okf-v02-adoption D46; `### 10`, brainstorming-2026-09-17-okf-v02-adoption D50 case 1
 
@@ -795,10 +836,10 @@ with `corrupt_metadata` and write nothing (brainstorming-2026-09-17-okf-v02-adop
 
 Source: FR-53, C-06; brainstorming-2026-09-17-okf-v02-adoption D46; `### 10`, brainstorming-2026-09-17-okf-v02-adoption D50 case 1
 
-### R24 — `add_artifact_links` keeps its own object-ETag compare-and-swap cycle over both annotations, and rewrites vector metadata only when `commit_refs` is supplied
+### R24 — `add_artifact_links` keeps its own object-ETag compare-and-swap cycle, and rewrites vector metadata only when `commit_refs` is supplied
 
-THE SYSTEM SHALL keep today's object-ETag compare-and-swap cycle, which reads and writes both
-annotations under one ETag. It SHALL rewrite vector metadata only when `commit_refs` was supplied.
+THE SYSTEM SHALL keep today's object-ETag compare-and-swap cycle, which reads and writes the
+annotations under one ETag, writing only those R22 names. It SHALL rewrite vector metadata only when `commit_refs` was supplied.
 A failure-log entry from a failed vector write carries `commit_refs` only, and every response
 carrying `vector_write_failed` carries `failure_logged` (T15 R11).
 
@@ -956,8 +997,9 @@ A failure-log entry written after an object PUT SHALL carry the `links` value be
 optional `links` object in the annotation's shape, replacing `references`. `reconcile_index` SHALL
 restore it under today's `references` token rule: tokened entries count only while their
 `last_edited_ulid` equals the artifact's current one, tokenless entries always count, and both
-merge with the current annotation by R22's merge keys. An entry's legacy `references` key is
-ignored.
+merge with the current annotation by R22's merge keys, the current annotation's entries first. An entry's legacy `references` key is
+ignored. The replay writes the annotations in the carried set's order with `revision_history` last
+(T82 R10).
 
 **Example**
 
@@ -1052,8 +1094,8 @@ Source: FR-20, FR-21, FR-22, FR-56; brainstorming-2026-09-17-okf-v02-adoption D1
 ### R33 — Delete and archive add `unchecked_referrers` when non-empty, and every response that ran the check carries `referrer_check_scope`
 
 On success, `delete_artifact` and `archive_artifact` SHALL add `unchecked_referrers` when that list
-is non-empty. Every response that ran the check SHALL carry `referrer_check_scope`, a fixed
-sentence: only own-namespace, non-archived syntheses that list the artifact as a source were checked;
+is non-empty. Every response returned after the
+check completed, an error included, SHALL carry `referrer_check_scope`, a fixed sentence: only own-namespace, non-archived syntheses that list the artifact as a source were checked;
 relationships and non-synthesis sources were not (FR-56).
 
 **Example**
@@ -1079,19 +1121,24 @@ same task.
 
 Source: FR-20, FR-21, FR-22, FR-56; brainstorming-2026-09-17-okf-v02-adoption D13, D20, D29; brainstorming-2026-09-17-okf-v02-adoption D50 case 2
 
-### R35 — `check_synthesis_freshness` reads each synthesis's source list from `links`; "malformed" means no `sources` entries
+### R35 — `check_synthesis_freshness` reads each synthesis's source list from `links`, and only reports; "malformed" means no `sources` entries
 
-`check_synthesis_freshness` SHALL read each synthesis's source list from `links`. "Malformed" now
-means no `sources` entries. An unreadable payload is counted under `skipped_malformed_count` and is
-never a deletion candidate. A gone synthesis is counted under a new conditional
+`check_synthesis_freshness` SHALL read each synthesis's source list from `links`. It SHALL write and
+delete nothing: the `confirm` parameter, the deletion of malformed syntheses and the
+`deleted_malformed` and `delete_failed` response keys are removed. "Malformed" now means no
+`sources` entries, and `malformed` lists every such synthesis. An unreadable payload is counted
+under `skipped_malformed_count`. A gone synthesis is counted under a new conditional
 `skipped_deleted_count`, which does not affect `all_fresh`. Only sources that resolve to an
 Arkeology key are compared. The comparison itself stays as T79 leaves it until T86.
 
 **Why:** Freshness and purge change here, not in T86. Deleting the projection would make every
-synthesis look like it has no sources. Freshness would then call every synthesis malformed, and
-with `confirm=True` it would delete them all. Both must read `links` in the same task. T86 still
-owns the per-source comparison. `skipped_deleted_count` is the name the malformed-data ADR revision
-leaves to "the spec", and it follows `list_artifacts`' precedent.
+synthesis look like it has no sources, so both must read `links` in the same task. The deletion is
+removed rather than guarded (Operator, 2026-12-22): every write of an artifact briefly clears its
+annotations, so "no sources" read from a healthy synthesis cannot be told apart reliably from a
+synthesis that has none, and no requirement asks the audit to delete. A wrong reading now costs one
+wrong line in a report. The caller repairs a listed synthesis with `add_artifact_links` or removes it
+with `delete_artifact`. `skipped_deleted_count` is the name the malformed-data ADR revision leaves to
+"the spec", and it follows `list_artifacts`' precedent. T86 still owns the per-source comparison.
 
 Source: FR-20, FR-21, FR-22, FR-56; brainstorming-2026-09-17-okf-v02-adoption D13, D20, D29; brainstorming-2026-09-17-okf-v02-adoption D50 case 2; T79, T86
 
@@ -1106,6 +1153,7 @@ T84 SHALL add rows to T78's removed-name table in `server.py`:
 | `link_metadata` (tool) | — | `add_artifact_links` |
 | `create_artifact`, `update_artifact`, `add_artifact_links` | `source_artifacts` | `sources` |
 | `create_artifact`, `update_artifact`, `add_artifact_links` | `references` | `relationships` |
+| `check_synthesis_freshness` | `confirm` | `delete_artifact` |
 
 WHEN a `create_artifacts` or `update_artifacts` descriptor carries `source_artifacts` or
 `references` THE SYSTEM SHALL fail that entry with the same `validation_error`.
@@ -1339,7 +1387,9 @@ Make these before the tests, on top of the T76–T81 and T87 amendments:
      naming `sources`, on create and on update, with no `put_object`, no embedder call (spies) and
      no failure-log entry, and a stored artifact is untouched by the failed update.
    - Baseline fill: own `revised`, `generated` fallback, foreign tier-2 not filled, URL not
-     filled, one vector call (spy), same value on a CAS retry.
+     filled, one vector call (spy), same value on a CAS retry. A lookup that raises (throttling)
+     returns `internal_error` and a credential fault returns `credential_error`, each with no object,
+     vector or annotation written (R19).
    - Over the limit writes nothing.
    - A corrupt stored `links` does not block an update.
    - The failure entry carries `links`.
@@ -1360,8 +1410,13 @@ Make these before the tests, on top of the T76–T81 and T87 amendments:
    - A bare source is expanded before the merge, so it and its full-key spelling are one entry.
      The call makes no `put_object`, so it rewrites no content. A
      relationship with the same `to` and `type` in another namespace is a second entry.
+   - A commit-only call neither puts nor deletes `links`, and a sources-only call neither puts nor
+     deletes `commit_refs` (spies), including when the unsupplied annotation reads as absent.
    - Corrupt `links` gives `corrupt_metadata` and no put.
    - Foreign ids are skipped.
+   - An own id whose object is gone (at the first read, and on a retry) is counted in `skipped` and
+     the next id is linked. An unclassified not-found from the annotation read stops the call with
+     `internal_error` naming that id.
    - **No cursor (R41).** A successful response's keys are exactly `linked` and `skipped`, plus
      `vector_write_failed` and `failure_logged` after a failed vector write. The existing test that
      asserts `next_since_ulid` is present, and the one that asserts two successive cursors do not
@@ -1398,12 +1453,17 @@ Make these before the tests, on top of the T76–T81 and T87 amendments:
      non-synthesis citers give no warning. `referrer_check_scope` is always present. No foreign id.
    - A corrupt synthesis payload gives `unchecked_referrers`, and the operation completes.
    - A read raising `CredentialError` gives an error and nothing deleted or archived.
+   - An `internal_error` raised after the check completed carries `referrer_check_scope`; one raised by
+     the check itself does not.
    - Archive carries `links` byte-for-byte equal in value. A corrupt `links` writes nothing.
 10. `tests/unit/test_tools_purge.py`, `test_tools_freshness.py` → `purge.py`, `freshness.py`.
     - Cascade by `links`, and URL-only syntheses never cascade.
     - Unreadable → `skipped_malformed_count`.
-    - Freshness: no-sources is malformed, unreadable is skipped and never deleted with
-      `confirm=True`, gone is `skipped_deleted_count`.
+    - Freshness: a synthesis with no `sources` is in `malformed`, with or without
+      `revision_history`; unreadable is skipped, gone is `skipped_deleted_count`. No run calls
+      `delete_vectors` or `delete_object` (spy), and `confirm` is rejected naming `delete_artifact`.
+    - R42: a `Synthesis` create and update with no or empty `sources` is refused with nothing
+      written, one external source is accepted, and a bulk and a migration entry fail alone.
 11. `tests/unit/test_tools_reconcile.py` → `reconcile.py`.
     - **AC-68**.
     - The tokenless entry unions.
@@ -1484,8 +1544,10 @@ decode and filter code against the equivalence classes.
 - `test_tools_reconcile.py`: the backfill uses `relationships`. Assert that no `source_artifacts`,
   `sources` or `relationships` key is in rebuilt vector metadata.
 - `test_tools_freshness.py`, `test_tools_purge.py`, `test_tools_delete.py`: `source_artifacts`
-  fixtures become `sources: [{"resource": f"arkeology://artifact/{source_id}"}]`. The empty-source
-  malformed cases become "no sources". The delete test also asserts `referrer_check_scope`.
+  fixtures become `sources: [{"resource": f"arkeology://artifact/{source_id}"}]`. In the freshness
+  tests the deletion case is removed, and the no-sources case is seeded by deleting the `links`
+  annotation, since a create without a source is refused (R42). The delete test also asserts
+  `referrer_check_scope`.
 - **Add** to `test_tools_write.py`: a real-AWS **AC-56** round trip with a non-ASCII title and an
   unknown source key, plus the baseline fill against a real `revised.at`, and a bare body link
   stored as a full key (R38).

@@ -8,28 +8,28 @@ okf_version: "0.2"
 sources:
   - resource: docs/specs/p12-t45-s3-annotation-client.md
     title: T45 — S3 Object Annotation Client Support + moto Self-Mock Extension
-    last_modified: 2026-07-03T00:00:00Z
+    last_modified: 2026-11-15T20:35:38Z
   - resource: docs/specs/p12-t47-annotation-dual-write.md
     title: T47 — Annotation Dual-Write in the Write Path + Tier-3 Overwrite Preservation
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-11-15T20:35:38Z
   - resource: docs/specs/p12-t48-reconcile-from-annotations.md
     title: T48 — reconcile_index Rebuilds commit_refs + references from Annotations
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-11-15T20:35:38Z
   - resource: docs/specs/p12-t52-annotation-availability-graceful.md
     title: T52 — Annotation Availability + IAM Probe, Runtime Graceful Handling, README + AGENTS.md
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-11-15T16:04:49Z
   - resource: docs/specs/p12-t58-commit-refs-cap-references-removal.md
     title: T58 — commit_refs Vector-Metadata Cap (20) + references Vector-Metadata Removal + propose_commit_links Multi-Section Fix
-    last_modified: 2026-08-17T00:00:00Z
+    last_modified: 2026-12-22T16:47:59Z
   - resource: docs/architecture-decisions/adr-2026-07-03-annotation-backed-link-storage.md
     title: Annotation-Backed Durable Storage for Mutable Link Fields (commit_refs + references)
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-11-15T19:56:23Z
   - resource: docs/architecture-decisions/adr-2026-09-14-malformed-persisted-data-policy.md
     title: How Arkeology Treats Malformed and Ambiguous Persisted Data
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-11-15T19:56:23Z
   - resource: docs/specs/p3-t15-partial-write-failure-log.md
     title: T15 — Partial Write Failure Log
-    last_modified: 2026-11-10T16:24:49Z
+    last_modified: 2026-11-12T21:20:24Z
   - resource: .docs/reviews/architecture-review-2026-11-10-arkeology.md
     title: Architecture review — Arkeology (whole design record)
     last_modified: 2026-11-10T11:21:17Z
@@ -43,37 +43,37 @@ sources:
     title: Amazon S3 User Guide — S3 Vectors limitations and restrictions
   - resource: docs/specs/p15-t78-create-update-split.md
     title: T78 — Split Writing into create_artifact / update_artifact; Drop overwrite
-    last_modified: 2026-12-22T12:18:33Z
+    last_modified: 2026-12-22T14:58:42Z
   - resource: docs/specs/p15-t80-revision-history.md
     title: "T80 — Revision-History Annotation + Shared Compare-and-Swap Append Helper"
-    last_modified: 2026-12-17T09:13:38Z
+    last_modified: 2026-12-22T16:28:38Z
   - resource: docs/specs/p15-t82-lifecycle-change.md
     title: T82 — Change Lifecycle status Without Re-Embedding
-    last_modified: 2026-11-16T10:34:57Z
+    last_modified: 2026-12-22T21:05:46Z
   - resource: docs/specs/p15-t83-verified.md
     title: "T83 — verified Annotation, add_artifact_verification, and the \"Unverified Since Revised\" Flag"
     last_modified: 2026-12-15T11:27:43Z
   - resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-22T12:48:55Z
+    last_modified: 2026-12-22T21:27:35Z
   - resource: docs/specs/p15-t85-link-gate-withheld.md
     title: "T85 — Cross-Namespace Gate on sources and relationships, with the {withheld: n} Marker"
     last_modified: 2026-12-16T12:04:53Z
   - resource: docs/specs/p15-t88-migration-frontmatter.md
     title: T88 — Migration Skill for OKF v0.2 Frontmatter
-    last_modified: 2026-12-22T12:18:33Z
+    last_modified: 2026-12-22T14:57:13Z
   - resource: docs/specs/p15-t90-store-migration.md
     title: T90 — Store Migration Skill and Command
-    last_modified: 2026-12-15T14:54:24Z
+    last_modified: 2026-12-22T21:27:35Z
   - resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-22T12:48:55Z
+    last_modified: 2026-12-22T21:09:16Z
 generated:
   by: "axians-tech-writer/claude-opus-5"
   at: 2026-09-04T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-6"
-  at: 2026-12-22T13:17:23Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T21:27:35Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -269,7 +269,7 @@ def apply_link_annotations(
     s3: S3ClientInterface,
     key: str,
     *,
-    commit_refs: list[str],
+    commit_refs: list[str] | None,
     sources: list[dict[str, Any]] | None,
     relationships: list[dict[str, Any]] | None,
     if_match: str | None = None,
@@ -288,12 +288,14 @@ def apply_link_annotations(
 
 **Invariants**
 
-- Writes two annotations: `commit_refs`, and `links` holding both `sources` and `relationships`.
+- Writes at most two annotations: `commit_refs`, and `links` holding both `sources` and `relationships`.
+- `commit_refs` `None` leaves its annotation untouched: neither written nor deleted. It is the form for a
+  caller that adds no commit reference.
 - An empty `commit_refs` **deletes** its annotation. `links` is deleted when both of its lists are
   empty, and is written with both lists when either is non-empty.
 - `sources` and `relationships` both `None` leaves `links` untouched: neither written nor deleted. It is
-  the form for a caller that has only `commit_refs` to write and has not read `links`, so an unreadable
-  `links` never blocks it.
+  the form for a caller that has only `commit_refs` to write, so it cannot overwrite or delete links it was
+  not asked to change.
 - `delete_object_annotation` is a silent no-op when the annotation is already absent, so a deletion
   is safe on every write.
 - All values are written **full and uncapped**. The 20-entry `commit_refs` cap applies to the
@@ -308,6 +310,8 @@ def apply_link_annotations(
   reads the current state first, via `read_commit_refs` and `read_links`.
 - `sources` and `relationships` are both lists or both `None`. They share one annotation, so a caller
   changing one passes the other as it read it.
+- A caller that adds to one annotation only passes `None` for the other, and never writes back a value it
+  only read.
 - The object at `key` must exist.
 - On any read-modify-write cycle, `if_match` must carry the ETag captured at read time. Omitting it
   reverts to unconditional behaviour and drops the guard against object-body writes.
@@ -624,7 +628,8 @@ None.
 **Invariants**
 
 - The normative list of the annotations a server re-PUT must preserve: `commit_refs`, `links`,
-  `revision_history` and `verified`. It is fixed by name and never discovered from the object.
+  `verified` and `revision_history`. It is fixed by name and never discovered from the object.
+- The set is ordered, and `revision_history` is its last member; a member added later goes before it.
 - Each member holds its annotation's name, its decoder, its encoder and its rule for merging one
   attempt's read into the next.
 - Adding an annotation to this tuple is all it takes for the shared re-PUT cycle to preserve it. An
@@ -720,6 +725,8 @@ def restore_carried_annotations(
 
 - Writes each non-empty value to its annotation. An empty value writes nothing, so an annotation that
   was absent before the re-PUT stays absent.
+- Writes in the order of `CARRIED_ANNOTATIONS`, so a crash between two writes never leaves
+  `revision_history` present with another annotation missing, and its presence says the restore finished.
 - Adds no entry of its own to either log.
 
 **Preconditions**
@@ -957,7 +964,8 @@ not block the update that replaces it.
   adds a value of its own:
   - `commit_refs`, `revision_history` and `verified` are restored unconditionally, by ordered union: the
     entries' copies in log order, then any stored values not already present;
-  - `links` is restored by `merge_links` with the stored value. A copy whose entry records a
+  - `links` is restored by `merge_links`, the stored value as `existing` and the entry's copy as
+    `supplied`. A copy whose entry records a
     `last_edited_ulid` counts only while that token equals the object's own; a copy with no token always
     counts. A later update's replacement is therefore never undone;
   - a legacy `references` key on an entry is ignored.

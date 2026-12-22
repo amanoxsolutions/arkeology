@@ -74,8 +74,8 @@ generated:
   by: "axians-architect/claude-opus-5.5"
   at: 2026-10-13T18:19:14Z
 revised:
-  by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T13:29:49Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T21:05:25Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-14T16:24:52Z
@@ -363,14 +363,14 @@ Source: FR-20, AC-18, brainstorming-2026-09-17-okf-v02-adoption D19, D50 case 4
 
 ## 5. Rules — Response
 
-### R12 — Every successful call returns `unchecked_sources`, one entry per synthesis with at least one unchecked source, and nine always-present keys
+### R12 — Every successful call returns `unchecked_sources`, one entry per synthesis with at least one unchecked source, and seven always-present keys
 
 The system must return `unchecked_sources` on every successful call, the early no-synthesis return
 included. It is a list of `{"artifact_id": <synthesis>, "unchecked_sources": [{"artifact_id":
 <source key>, "reason": "no_baseline" | "unreadable_timestamp"}]}`. There is one entry per
-synthesis with at least one unchecked source. The always-present keys become nine: `stale`,
-`archived_sources`, `missing_sources`, `unchecked_sources`, `malformed`, `deleted_malformed`,
-`delete_failed`, `total_checked`, `all_fresh`. The conditional `skipped_malformed_count` and
+synthesis with at least one unchecked source. The always-present keys become seven: `stale`,
+`archived_sources`, `missing_sources`, `unchecked_sources`, `malformed`, `total_checked`,
+`all_fresh`. The conditional `skipped_malformed_count` and
 T84's `skipped_deleted_count` are unchanged.
 
 Source: FR-20, adr-2026-09-14-malformed-persisted-data-policy D3
@@ -401,15 +401,14 @@ categories. A run that could not judge a source has not shown that everything is
 
 Source: FR-20, adr-2026-09-14-malformed-persisted-data-policy D3
 
-## 6. Rules — Deletion
+## 6. Rules — Read-only
 
-### R15 — `confirm=True` keeps deleting only syntheses T84 classes as malformed; `confirm=False` writes nothing
+### R15 — The audit writes and deletes nothing
 
-`confirm=True` must keep deleting only syntheses that T84 classes as malformed (no `sources`
-entries). A stale, archived, missing or unchecked source never makes a synthesis a deletion
-candidate, at any `confirm` value. With `confirm=False` the audit writes nothing.
+The audit must write and delete nothing, whatever it finds. A stale, archived, missing or unchecked
+source, and a synthesis with no source, are reported only (T84 R35).
 
-Source: FR-20, T22 Story 5
+Source: FR-20
 
 ## 7. Rules — Unchanged
 
@@ -446,7 +445,7 @@ Source: T76, T77
   category.
 - Look up or report a source that resolves to no key.
 - Write during the audit. Refreshing a baseline is the caller's update.
-- Delete a synthesis for anything but T84's malformed rule.
+- Delete or modify a synthesis.
 
 ## 9. For the developer agent
 
@@ -474,12 +473,11 @@ Contract amendments. Make these before the tests, on top of the T76, T77, T79 an
     vector; compared as parsed offset-aware instants; stale only when strictly later. The
     synthesis's own provenance and ULID are never compared.
   - New invariant: an unchecked verdict (`no_baseline` or `unreadable_timestamp`) marks one entry.
-    It never skips the synthesis, is never a deletion candidate, and is never given to a
-    gate-denied source.
+    It never skips the synthesis and is never given to a gate-denied source.
   - New invariant: an entry that resolves to no key is neither looked up nor reported. A source's
     lifecycle `status` and the synthesis's `relationships` are never read.
   - Gate invariant: add that `missing_sources` is decided before every other category.
-  - `**Postconditions**`: the always-present keys become nine, with `unchecked_sources` and its
+  - `**Postconditions**`: the always-present keys become seven, with `unchecked_sources` and its
     item shape. Sources are identified by resolved key, and each appears once per list per
     synthesis. A non-empty `unchecked_sources` forces `all_fresh` to `false`. The "eight keys"
     wording and the `skipped_malformed_count` paragraph are updated to match.
@@ -541,10 +539,10 @@ several vectors is audited once".
   whichever namespace the synthesis is in. Two entries naming one key appear once. An
   `arkeology://artifact/` remainder with no `/` is not looked up and not reported.
 - **Deprecated.** A source with `status: deprecated` is in no list and leaves `all_fresh` `true`.
-- **Response.** All nine keys are present, the empty-store early return included. A non-empty
+- **Response.** All seven keys are present, the empty-store early return included. A non-empty
   `unchecked_sources` alone makes `all_fresh` `false`.
-- **Deletion.** With `confirm=True`, syntheses with stale or unchecked sources are not deleted
-  (spy on `delete_vectors` and `delete_object`). A malformed synthesis in the same run is deleted.
+- **Read-only.** A run over stale, unchecked and source-less syntheses calls neither
+  `delete_vectors` nor `delete_object` (spy).
 - **Batching.** Two syntheses citing one source cause one lookup that contains that key once, as
   today.
 
@@ -569,8 +567,8 @@ already uses `create_artifact`/`update_artifact`, `generated`/`revised` and `sou
   vector-metadata round trip of `revised_at`.
 - `test_freshness_all_fresh`: not broken. Update its docstring from dates to baselines, and also
   assert that the synthesis is absent from `unchecked_sources`.
-- `test_freshness_archived_source_detected`, `test_freshness_missing_source_detected` and both
-  malformed tests: not broken. The missing-source case reaches `missing_sources` through the
+- `test_freshness_archived_source_detected`, `test_freshness_missing_source_detected` and the
+  report-only malformed test: not broken. The missing-source case reaches `missing_sources` through the
   precedence rule, although T84's fill left its baseline absent.
 
 **Mutation.** T86 changes no file in `only_mutate`. The gate stays `is_cross_scope_readable`, and

@@ -10,7 +10,7 @@ generated:
   at: 2026-05-29T10:46:28Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T12:18:33Z
+  at: 2026-12-22T16:28:38Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -548,8 +548,8 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
     count increment a group's counter and are recorded beside it, so a throttled replay and an annotation
     failure leave it as it was (the shipped code counts every failure but a credential error, and records
     no `reconcile_error`); a group at its bound is resolved by one `head_object` and one `GetVectors` of
-    `{artifact_id}#0`, as obsolete (`failure_log_superseded`) with its saved `commit_refs` and `links`
-    re-applied (T84 R22 and R26), or reported in `stuck_failures`. This is the B-20 reconcile `error`
+    `{artifact_id}#0`, as obsolete (`failure_log_obsolete`) or superseded (`failure_log_superseded`), the
+    latter with its saved annotations re-applied (T84 R22 and R26, T80 R13, T83 R5), or reported in `stuck_failures`. This is the B-20 reconcile `error`
     item. No Phase 15 spec of its own: its scope of record is that rule and this entry. Done: R12's cases
     pass; a throttled replay and an annotation failure leave a group's counter as it was; a counted
     failure is recorded and reported by a later run. Blocked by 92 and 84.
@@ -582,9 +582,9 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
     needs the new IAM action `s3:PutObjectTagging` on the write prefix);
     changes only on operator confirmation, once the Admin has applied the fence and `--apply` has
     proved it, and the skill does not go on to the fence while the dry run lists an artifact it
-    cannot migrate; no re-embedding, idempotent, and survives a crash: the re-PUT carries every
-    annotation but `references`, and the object's revision history, written last, tells the store
-    whether a restore finished. A ninth startup check refuses to
+    cannot migrate; no re-embedding, idempotent, and survives a crash: the re-PUT carries the
+    server's carried annotation set and converts `references`, and the object's revision history,
+    written last, tells the store whether a restore finished. A ninth startup check refuses to
     start while the own namespace is unmigrated, and startup check 2 proves the fence again at
     every server start with an untagged probe write that must be refused. The report also lists
     each source left without a baseline because its team has not yet migrated. The `generated.at` it

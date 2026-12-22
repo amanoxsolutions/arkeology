@@ -103,8 +103,8 @@ generated:
   by: "axians-architect/claude-opus-5-5"
   at: 2026-11-12T13:11:40Z
 revised:
-  by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-17T09:13:38Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T21:05:25Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
@@ -293,11 +293,10 @@ choice is the operator's.
 
 Source: adr-2026-05-29-aws-backend-selection; NFR-17; https://docs.aws.amazon.com/AmazonS3/latest/API/API_S3VectorBuckets_GetVectors.html; calibration of 2026-11-12; the mixed-key observation of 2026-12-15 (`tests/integration/test_calibration_getvectors_mixed_keys.py`)
 
-### R5 — Delete, purge and the freshness clean-up delete only the keys that read returned, and make no delete call when it returned none
+### R5 — Delete and purge delete only the keys that read returned, and make no delete call when it returned none
 
-WHEN `delete_artifact` deletes an artifact's vectors, `purge_archived` deletes each purged or
-cascade-deleted artifact's vectors, or `check_synthesis_freshness` with `confirm=True` deletes a
-malformed synthesis's vectors, THE SYSTEM SHALL read them by R4 and delete exactly the keys that
+WHEN `delete_artifact` deletes an artifact's vectors, or `purge_archived` deletes each purged or
+cascade-deleted artifact's vectors, THE SYSTEM SHALL read them by R4 and delete exactly the keys that
 read returned, in one `DeleteVectors` call; WHEN it returned no key THE SYSTEM SHALL make no
 `DeleteVectors` call. Ordering, error codes and the `vectors_deleted` field are unchanged
 (`arkeology.tools.delete`): a failed read returns its existing error before anything is deleted.
@@ -405,13 +404,24 @@ R10) whose `reconcile_attempts` has reached `CAS_MAX_ATTEMPTS`, THE SYSTEM SHALL
 - The check's read of `{artifact_id}#0` is one `GetVectors` by key with metadata, which exists once R1
   numbers the vectors; with the one `head_object` it is all the check does: no embedding call, no
   vector put, never a scan (R11).
-- A superseded group's saved link fields that are re-applied are `commit_refs` and `links`, by the
-  union of T84 R22's merge keys, never clearing a field. The `links` are those of the group's
-  tokenless members, by T84 R26's token rule: a tokened member's copy never counts here, because its
-  token is the ulid of its own failed write and the superseding write's is later.
+- A superseded group's saved annotations that are re-applied are every member of the carried set its
+  entries recorded, each by its own restore rule, never clearing one: `commit_refs` and `links` by the
+  union of T84 R22's merge keys, and `revision_history` and `verified` by the ordered union of T80
+  R13 and T83 R5. They are written in the carried set's order with `revision_history` last (T82 R10).
+  The `links` are those of the group's tokenless members, by T84 R26's token rule: a tokened member's
+  copy never counts here, because its token is the ulid of its own failed write and the superseding
+  write's is later. Pruning the group discards the only copy of a history entry or a verification
+  that a later write could not have recorded, so none of them is left out.
 - When that annotation read or write fails, the group is not pruned: it is reported in
   `stuck_failures` with that failure's code as `error`, its counter and its recorded `reconcile_error`
   unchanged, and checked again on the next run (`p12-t62-bounded-reconcile-retry` R2).
+- A rebuild or repair that fails an artifact for an unreadable stored `archived`, `generated`,
+  `revised` or `status` (T76 R18 and R19, T79 R14, T81 R17), or for a vector at a key written by an
+  earlier release (T76 R19), carries `error: "corrupt_metadata"`, and the earlier-key `reason` still
+  names `arkeology-migrate-store`. Neither counts toward the bound: the failure precedes any
+  embedding call, so a retry costs one read, and the first run after the value is repaired or the
+  store migrated resolves it. A counted failure would leave the group at its bound, never attempted
+  again, after the repair (Operator, 2026-12-22).
 
 **Example**
 
@@ -556,7 +566,7 @@ Source: adr-2026-05-29-aws-backend-selection; calibration of 2026-11-12
 | `src/arkeology/artifact.py` | Modify | Delete `section_slug` once no caller remains after the line above (R3) |
 | `src/arkeology/tools/write.py` | Modify | Step 7 keys `#0..#k-1` and `#0` for the document vector (R1); Step 8's `list_vectors_by_metadata` becomes R6's read of `#k..#99`. Delete `_delete_orphan_vectors_with_retry` and its three constants, `_ORPHAN_DELETE_RETRY_ATTEMPTS`, `_ORPHAN_DELETE_RETRY_SLEEP_SECONDS` and `_ORPHAN_DELETE_TRANSIENT_ERROR_CODES`, with any import that leaves unused (`time`, `random`). Step 8 calls `vectors.delete_vectors` once through `asyncio.to_thread` and, on any exception, writes the failure-log entry at once, with no retry, sleep or jitter (R6; `p12-t67-orphan-vector-retry-and-selfheal` R2 to R4 and its Files row) |
 | `src/arkeology/tools/delete.py`, `purge.py` | Modify | The per-artifact `list_vectors_by_metadata` becomes R4's read; delete only what it returned (R5). Purge's two discovery steps unchanged |
-| `src/arkeology/tools/freshness.py` | Modify | Malformed-synthesis delete per R5; source resolution through the R9 helper. Synthesis enumeration unchanged |
+| `src/arkeology/tools/freshness.py` | Modify | Source resolution through the R9 helper. Synthesis enumeration unchanged |
 | `src/arkeology/tools/_reput.py` (T82), `archive.py`, `lifecycle.py` | Modify | The vector read of the re-PUT cycle and of the already-archived check per R7. The rule holds wherever T82 left each lookup: after this task `list_vectors_by_metadata` with an `artifact_id` filter has no caller in `src/arkeology/tools/`, which one test checks (Testing Approach, step 3) |
 | `src/arkeology/tools/link_metadata.py` | Modify | `add_artifact_links`' per-id vector read per R7 |
 | `src/arkeology/tools/reconcile.py` | Modify | Re-index keys and prune per R8; the orphan-cleanup replay reads its recorded keys by key; drop `disambiguate_section_slugs`. The sweep is unchanged; its split of a key on `#` becomes a split on the last `#` (R3). The check of a group at `CAS_MAX_ATTEMPTS`, the counting rule and the `error` code on every `failed` and `stuck_failures` entry (R12) are built by task 96 in this same file, after this task and T84; this task does not touch them |
@@ -650,13 +660,18 @@ keep any key.
      no `put_vectors`.
    - The object gone: pruned, `failure_log_obsolete`.
    - The object's and `#0`'s `last_edited_ulid` equal and later than the newest member's
-     `timestamp`: pruned, `failure_log_superseded`, with the group's `commit_refs` and tokenless
-     `links` on the annotations before the prune, and a tokened `links` copy not applied. With no
-     link field recorded, no annotation put is made.
+     `timestamp`: pruned, `failure_log_superseded`, with the group's `commit_refs`, tokenless
+     `links`, `revision_history` entries and `verified` entries on the annotations before the prune
+     (the last two by ordered union, `revision_history` written last), and a tokened `links` copy not
+     applied. With none of them recorded, no annotation put is made.
    - The same with the annotation write failing: not pruned, in `stuck_failures` with
      `error: "annotation_unavailable"` and the counter unchanged.
    - `#0` carrying an older `last_edited_ulid` than the object's, an object with no token, or no
      `#0` at all: in `stuck_failures`, its `reason` ending with `settings.failure_log_path`.
+   - A group whose artifact has an unreadable stored `archived`, `generated`, `revised` or `status`,
+     or a vector at an earlier release's key, is in `failed` with `error: "corrupt_metadata"`; after
+     `CAS_MAX_ATTEMPTS` runs it is still attempted and its counter unchanged, and the run after the
+     value is repaired reconciles it.
    - Every `failed` and `stuck_failures` entry carries `error`, asserted on the code and never on
      `reason`: a throttling `ClientError` and an `AnnotationUnavailableError` give `internal_error`
      and `annotation_unavailable`, and a group not attempted this run gives its recorded

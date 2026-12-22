@@ -8,19 +8,28 @@ okf_version: "0.2"
 sources:
   - resource: docs/specs/p11-t43-mcp-app-infrastructure.md
     title: T43 — MCP App Infrastructure and arkeology_studio Tool
-    last_modified: 2026-06-24T00:00:00Z
+    last_modified: 2026-11-09T18:17:40Z
   - resource: docs/specs/p11-t44-browser-ui.md
     title: T44 — Browser UI (HTML/JS)
-    last_modified: 2026-08-12T00:00:00Z
+    last_modified: 2026-11-09T18:17:40Z
   - resource: docs/specs/p10-t42-mcp-data-resources.md
     title: T42 — MCP Data Resources
-    last_modified: 2026-07-04T00:00:00Z
+    last_modified: 2026-11-15T20:19:59Z
+  - resource: docs/specs/p15-t79-provenance.md
+    title: "T79 — Provenance: generated / revised; Drop date, author_role, timestamp"
+    last_modified: 2026-12-22T14:46:52Z
+  - resource: docs/specs/p15-t80-revision-history.md
+    title: "T80 — Revision-History Annotation + Shared Compare-and-Swap Append Helper"
+    last_modified: 2026-12-22T16:28:38Z
+  - resource: docs/contracts/modules/arkeology.tools.list.md
+    title: arkeology.tools.list
+    last_modified: 2026-12-22T16:16:03Z
 generated:
   by: "axians-tech-writer/claude-opus-5"
   at: 2026-09-04T00:00:00Z
 revised:
-  by: "axians-tech-writer/claude-opus-5"
-  at: 2026-09-06T00:00:00Z
+  by: "axians-architect/claude-opus-5-6"
+  at: 2026-12-22T16:47:28Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -62,21 +71,23 @@ Never raises. A failure is returned as a structured error `ToolResult` with `is_
   and `total_count`, so the client gets a usable listing without a second `list_artifacts` call.
 - The fallback listing is **bounded** by `FALLBACK_LISTING_CAP` (50), because it is destined for an
   agent's context window and an unbounded store would fill it.
-- The cap keeps the **50 most recent** artifacts, not an arbitrary 50. The listing is ordered
-  `date` **descending**, tie-broken by `artifact_id` **ascending**, and the cap slices the head of
-  that order. Both halves are required: the date ordering is what makes "most recent" true, and
-  the `artifact_id` tie-break is what makes the result **stable** — without it, two artifacts
-  sharing a `date` could swap places between identical calls, so which one survived the cap would
-  vary run to run. An implementation satisfying every other clause here while returning an
-  arbitrary 50 would be wrong, and `total_count` would still report the correct pre-cap total, so
-  nothing else in this contract would catch it.
+- The cap keeps the **50 most recently revised** artifacts, not an arbitrary 50. The listing is ordered by
+  effective revision time **descending**, tie-broken by `artifact_id` **ascending**, and the cap slices
+  the head of that order. The effective revision time is `revised.at`, or `generated.at` for an artifact
+  never revised. Times are compared as parsed instants, never as text, because a stored value may carry
+  any UTC offset, and a value that does not parse sorts last. The tie-break is what makes the result
+  **stable**: without it, two artifacts sharing a time could swap places between identical calls, and
+  which one survived the cap would vary run to run. `total_count` is right whatever the order, so it does
+  not reveal a wrong one.
+- The fallback calls `list_artifacts` with no filter, view or option, so the listing is that tool's
+  default view, its entries carry no link field and no revision history, and the call reads no
+  annotation.
 - `total_count` carries the full **pre-cap** match count, so a truncated listing can never be
-  mistaken for a complete one. Reporting the post-cap length here would silently misrepresent the
-  store's size.
+  mistaken for a complete one. Reporting the post-cap length here would hide that the cap applied.
 - A failure of the inner `list_artifacts` call is surfaced as a structured error — **never** coerced
   into an empty listing, and never capped or reordered. An empty listing and a broken listing must
   remain distinguishable.
-- The underlying cross-scope gate is inherited from `list_artifacts`; this tool adds no access
+- The underlying cross-namespace gate is inherited from `list_artifacts`; this tool adds no access
   control of its own and must not weaken it.
 - When this tool is active and the browser UI triggers `read_artifact`, `list_artifacts`, or
   `search_artifacts` on a user's behalf, the calling agent must not summarize, reformat, or
@@ -99,4 +110,4 @@ Never raises. A failure is returned as a structured error `ToolResult` with `is_
   `structured_content` at all. A host that reads errors only from `structured_content` sees
   nothing on this path, so error detection must key on `is_error`, with `content` as the fallback
   message source. The four shapes together are exhaustive.
-- The returned listing, when present, reflects only artifacts the caller's scope may read.
+- The returned listing, when present, reflects only artifacts the caller's namespace may read.

@@ -74,7 +74,7 @@ generated:
   at: 2026-10-13T13:02:46Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T12:18:33Z
+  at: 2026-12-22T14:58:42Z
 verified:
   - by: "human:mlnrt"
     at: 2026-11-16T10:34:57Z
@@ -197,7 +197,9 @@ Source: FR-75, AC-82, AC-83, brainstorming-2026-09-17-okf-v02-adoption D51
 
 Every object write of an update is conditional (`If-Match`) on the ETag read in the same attempt.
 When S3 reports the object gone, whether on a re-read or as a 404 from the conditional write, the
-call returns `not_found` and never recreates the object.
+call returns `not_found` and never recreates the object. If this call's own object write has
+already landed, an object found gone on a later attempt's re-read is a failure after the write, and
+R14's path applies instead.
 
 Source: FR-75, AC-82, AC-83, brainstorming-2026-09-17-okf-v02-adoption D51
 
@@ -222,7 +224,9 @@ Source: FR-55, FR-69, FR-75, AC-84, C-07, brainstorming-2026-09-17-okf-v02-adopt
 When the call supplies `type`, `team`, `project` or `tier` and the value differs from the one
 stored, the call returns `validation_error` naming the field and changes nothing. An omitted
 value, or one equal to the stored value, is accepted. Either way the stored value is the one
-written. The comparison runs on every attempt's re-read.
+written. The comparison runs on every attempt's re-read, unless this call's own object write has
+already landed: a mismatch found after that is a failure after the write, and R14's path applies
+instead of `validation_error`.
 
 **Example**
 
@@ -260,6 +264,8 @@ Source: FR-55, FR-69, FR-75, AC-84, C-07, brainstorming-2026-09-17-okf-v02-adopt
 
 When the stored `tier` cannot be read, the call returns `corrupt_metadata` and writes nothing
 (brainstorming-2026-09-17-okf-v02-adoption D50: a write never proceeds over a value it cannot read).
+If this call's own object write has already landed, a `tier` that cannot be read on a later
+attempt's re-read is a failure after the write, and R14's path applies instead.
 
 Source: FR-55, FR-69, FR-75, AC-84, C-07, brainstorming-2026-09-17-okf-v02-adoption D50
 
@@ -283,10 +289,17 @@ Source: FR-55, FR-69, FR-75, AC-84, C-07, brainstorming-2026-09-17-okf-v02-adopt
 
 When the ETag changes between read and write, the whole cycle (read, merge, conditional write,
 conditional annotation write) is retried up to `CAS_MAX_ATTEMPTS` times, re-merging the caller's
-original values each time. On exhaustion the call returns `conflict` if nothing landed and
-`partial_write` if the final attempt's object write landed. This is today's overwrite cycle.
-Without `if_match`, racing updates are last-writer-wins. Every response returned after an attempt's
-object write landed carries `failure_logged`, exactly as T15 R11 defines it.
+original values each time. On exhaustion the call returns `conflict` if no attempt's object write landed and
+`partial_write` if any attempt's object write landed. This is today's overwrite cycle.
+Without `if_match`, racing updates are last-writer-wins.
+
+WHEN any step fails after an attempt's object write has landed, whether the annotation restore, a
+later attempt's re-read that finds the object gone, a mismatched `type`, `team`, `project` or `tier`
+(R9), or an unreadable `tier` (R11) or `generated` (T79 R10), THE SYSTEM SHALL append a failure-log
+entry and then return `partial_write`, or `credential_error` / `annotation_unavailable` when that is
+the cause. Every such response carries `failure_logged`, exactly as T15 R11 defines it. No other
+response follows an object write that landed, so no `validation_error`, `corrupt_metadata` or
+`not_found` is returned after one.
 
 Source: C-05, FR-75, AC-86, brainstorming-2026-09-17-okf-v02-adoption D51; T15 R11
 

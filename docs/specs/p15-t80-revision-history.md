@@ -104,7 +104,7 @@ generated:
   at: 2026-10-13T16:40:30Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-17T09:13:38Z
+  at: 2026-12-22T16:28:38Z
 verified:
   - by: "human:mlnrt"
     at: 2026-11-16T12:50:09Z
@@ -197,7 +197,9 @@ Source: FR-54, FR-72, C-07, C-08; brainstorming-2026-09-17-okf-v02-adoption D26,
 When `create_artifact` succeeds, the system must write `revision_history` as `[generated]`, in the
 same post-PUT annotation step as the link fields and unconditionally like them (T78). Where no link
 field is supplied, the link-field call stays skipped. The one exception is a create that carries the
-document's own `revised`: it writes `[generated, revised]`, as T88 R8 specifies, in the same step. Every create now writes an annotation, so if
+document's own `revised`: it writes `[generated, revised]`, as T88 R8 specifies, in the same step. That step writes the
+annotations in the carried set's order, with `revision_history` last (T82 R10), so a create that
+dies mid-step never leaves a history without its links. Every create now writes an annotation, so if
 annotation permissions drift after setup, a create fails after its object write, with today's
 failure-log entry and `annotation_unavailable` (C-08).
 
@@ -217,7 +219,7 @@ When `update_artifact` runs, in every compare-and-swap attempt, the system must:
 - append the resolved `revised` block, which is the same entry on every retry because T79 resolves
   the block once per call;
 - after the object write, restore the result with the link fields, under `if_match` on the new
-  ETag.
+  ETag, in the carried set's order with `revision_history` last (T82 R10).
 
 **Example**
 
@@ -234,10 +236,18 @@ Source: FR-55, FR-69, FR-72; brainstorming-2026-09-17-okf-v02-adoption D30, D35
 
 The system must carry the history from one attempt to the next the way `commit_refs` is carried
 today. The base list is the first attempt's read plus, from each later read, any entries not already
-in it. The new entry is then appended.
+in it, except an entry equal to this call's own entry, with the same `by` and the same `at`: that
+one is not added, because an earlier attempt of this call restored it. The first attempt's read is
+never altered, even when it holds an entry equal to the new one, because that entry belongs to an
+earlier write and R2 never deduplicates. The new entry is then appended, so it is last and equal to
+`revised` whichever attempt lands, and the history gains exactly one entry per update.
 
 **Why:** If another writer restores only what it read while this call's annotations were wiped, a
-retry that discarded the first read would lose all earlier history.
+retry that discarded the first read would lose all earlier history. The entry is the same on every
+attempt (T79 resolves the block once per call). Without the exception, a retry that follows an
+attempt whose restore landed would read this call's entry in the history, add it to the base as a
+later read's entry, and append it again. The first read cannot hold this call's entry, because it is
+taken before this call has written anything, so no entry that an earlier write left is ever lost.
 
 Source: FR-55, FR-69, FR-72; brainstorming-2026-09-17-okf-v02-adoption D30, D35
 
@@ -307,7 +317,9 @@ Source: FR-17, FR-54; annotation-backed link storage ADR `## Revision — 2026-0
 
 When `reconcile_index` replays a group of entries that carry a history, the system must restore it
 unconditionally, as it restores `commit_refs`. The restored list is the entries' copies in log
-order, followed by any entries in the current annotation that are not already present.
+order, followed by any entries in the current annotation that are not already present. The replay
+writes the annotations in the carried set's order with `revision_history` last (T82 R10), as every
+restore does, so a crash in the middle of a replay never leaves a history without its links.
 
 **Example**
 
@@ -644,6 +656,10 @@ so no AC-80 test applies.
      create with no link fields issues no annotation delete still passes.
    - Carry across attempts: after this call's PUT, inject a competing re-PUT that restores only
      `[b]`. The final history is H, b, e, and `e` keeps the same `at` on every attempt.
+   - One entry per update: after an attempt whose restore landed but which reported a collision, the
+     retry reads a history that already ends in `e`. The final history is H, e, with `e` once and last.
+   - No loss: given a create by X at time t and an update by X resolved to the same instant t, the
+     history is `[t-entry, t-entry]`, two equal entries, and a retry of that update leaves it so.
    - Over the limit returns `validation_error` and the object is unchanged. A corrupt stored history
      returns `corrupt_metadata` with no PUT (spy).
    - An annotation restore that raises after the PUT records the full history in the failure-log

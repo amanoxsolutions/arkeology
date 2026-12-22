@@ -10,8 +10,8 @@ generated:
   by: "axians-architect/unknown"
   at: 2026-05-31T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-09T12:05:23Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T21:05:25Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -121,6 +121,10 @@ source appears in `missing_sources` for that synthesis.
 Source: none
 
 ## 4. Rules — Malformed syntheses
+
+**Replaced:** `p15-t84-sources-relationships` R35 makes the check report-only. The deletion in R9,
+the `confirm` parameter and every test of them no longer apply, and R42 of that spec refuses a
+synthesis written without a source.
 
 ### R8 — A synthesis with no `source_artifacts` is reported as malformed regardless of `confirm`
 
