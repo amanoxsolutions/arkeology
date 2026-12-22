@@ -75,7 +75,7 @@ generated:
   at: 2026-10-13T18:19:14Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T10:01:27Z
+  at: 2026-12-22T13:29:49Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-14T16:24:52Z
@@ -208,6 +208,11 @@ metadata for sources. T79 writes all four provenance keys there, and T84's fill 
 vector by the same newest-write rule. Reading S3 object metadata would cost one request per
 source, and it could disagree with the value the fill copied. The vector copy lags S3 only after a
 failed vector write, which the failure log and `reconcile_index` already repair.
+
+**T92 replaces the choice.** `p15-t92` R9 makes the lookup read each source's `#0` vector, because every
+vector of an artifact carries the same artifact-level metadata, so no choice among several vectors
+remains and neither does the newest-write rule of this one. That task follows this one; the rule above
+stands until it lands.
 
 Source: brainstorming-2026-09-17-okf-v02-adoption D19, D40, ADR-017 `### 3. Provenance`
 

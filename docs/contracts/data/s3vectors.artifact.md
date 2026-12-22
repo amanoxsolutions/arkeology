@@ -2,7 +2,7 @@
 type: Contract
 id: s3vectors.artifact
 title: s3vectors.artifact
-description: The per-artifact S3 Vectors shape — the numbered vector key {artifact_id}#{n} under a 100-vector ceiling, the searchable, filterable metadata projection of an artifact, its three byte budgets, and the deliberate ways it differs from the S3 object-metadata and annotation copies.
+description: The vectors an artifact holds in S3 Vectors — the numbered key {artifact_id}#{n} under a 100-vector ceiling, the embedding, the searchable metadata dict with its filterable and non-filterable keys, the capped commit_refs filter index, the two byte thresholds, what a rebuild derives them from, and how vectors written by an earlier release reach this shape.
 tags: []
 okf_version: "0.2"
 sources:
@@ -14,7 +14,7 @@ sources:
     last_modified: 2026-08-17T00:00:00Z
   - resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-11-12T14:38:17Z
+    last_modified: 2026-12-17T09:13:38Z
   - resource: docs/architecture-decisions/adr-2026-05-29-aws-backend-selection.md
     title: AWS S3 + S3 Vectors + Bedrock as the Storage and Embedding Backend
     last_modified: 2026-11-12T14:38:17Z
@@ -29,12 +29,39 @@ sources:
     title: Amazon S3 User Guide — S3 Vectors limitations and restrictions
   - resource: https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-s3-vectors-raises-filterable-metadata-40kb-per-vector/
     title: Amazon S3 Vectors raises the filterable metadata limit to 40 KB per vector (What's New, 20 November 2026)
+  - resource: docs/specs/p15-t76-archived-boolean.md
+    title: T76 — Archive Marker status → archived (bool)
+    last_modified: 2026-11-16T10:34:57Z
+  - resource: docs/specs/p15-t77-open-type-list.md
+    title: T77 — Open Type List
+    last_modified: 2026-11-15T19:58:25Z
+  - resource: docs/specs/p15-t79-provenance.md
+    title: "T79 — Provenance: generated / revised; Drop date, author_role, timestamp"
+    last_modified: 2026-12-15T13:33:21Z
+  - resource: docs/specs/p15-t81-lifecycle-status-in-force.md
+    title: T81 — OKF Lifecycle status and the In-Force Default View
+    last_modified: 2026-11-29T14:56:56Z
+  - resource: docs/specs/p15-t82-lifecycle-change.md
+    title: T82 — Change Lifecycle status Without Re-Embedding
+    last_modified: 2026-11-16T10:34:57Z
+  - resource: docs/specs/p15-t84-sources-relationships.md
+    title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
+    last_modified: 2026-12-22T12:48:55Z
+  - resource: docs/specs/p15-t88-migration-frontmatter.md
+    title: T88 — Migration Skill for OKF v0.2 Frontmatter
+    last_modified: 2026-12-22T12:18:33Z
+  - resource: docs/specs/p15-t90-store-migration.md
+    title: T90 — Store Migration Skill and Command
+    last_modified: 2026-12-15T14:54:24Z
+  - resource: docs/planning-artifacts/requirements.md
+    title: "Arkeology — Requirements"
+    last_modified: 2026-12-22T12:48:55Z
 generated:
   by: "axians-tech-writer/claude-opus-5"
   at: 2026-09-04T00:00:00Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-29T14:56:56Z
+  at: 2026-12-22T13:30:05Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -46,11 +73,12 @@ verified:
 
 ## Scope
 
-The metadata dict written alongside each artifact's embedding vector in S3 Vectors, and the
-validation layer in front of it. This is the artifact's *searchable* representation: it exists to
-be filtered on, not to be authoritative. Artifact content lives only in S3, and the
-`commit_refs` / `references` values live only in the S3 object annotation copy — this store's
-`commit_refs` is a derived index of that copy, written but never read back.
+The vectors an artifact holds in S3 Vectors: their keys, their embeddings and the metadata dict written
+beside each embedding, with the size thresholds that dict must meet. This is the artifact's
+*searchable* representation. It exists to be found and filtered on, and it is derived: every value in it
+can be rebuilt from the artifact's durable stores, and none of it is authoritative. It never holds the
+artifact's content or its links, and of what accumulates on an artifact after a write it holds only a
+capped index of `commit_refs`.
 
 ## Symbols
 
@@ -69,10 +97,11 @@ None. Total over its input type.
 - Returns the **last** `COMMIT_REFS_VECTOR_METADATA_MAX_ENTRIES` (20) elements — the
   most-recently-appended window, never the first 20, never the full list.
 - Never returns fewer than `min(len(commit_refs), 20)` entries.
-- The cap applies to the vector-metadata representation only. It is never applied to a value on
-  its way to the annotation store.
-- It is the single shared helper for this cap. The three write paths (`write.py`,
-  `link_metadata.py`, `reconcile.py`) all call it rather than each slicing independently.
+- The cap applies to the vector-metadata representation only. It is never applied to a value on its way
+  to a durable store.
+- It is the single shared helper for this cap. Every path that sets `commit_refs` on a vector — a create,
+  an update, a link backfill, a reconcile re-index and the store migration — calls it, and none slices
+  the list itself.
 
 **Preconditions**
 
@@ -81,123 +110,203 @@ None. Total over its input type.
 **Postconditions**
 
 - The returned list is a suffix of the input, in the input's order.
-- The result is **not** a completeness guarantee. A consumer that needs the complete
-  `commit_refs` list must read the annotation-backed copy.
+- The result is **not** a completeness guarantee. A consumer that needs the complete `commit_refs` list
+  must read the durable copy.
 
 ## Storage Shape
 
-Each vector of an artifact is keyed `{artifact_id}#{n}`, `n` in decimal without padding. An artifact
-holds at most 100 vectors, `#0` to `#99` — the maximum of `EMBED_MAX_SECTIONS` and the `GetVectors`
-per-call limit — and every indexed artifact holds `#0`. A write numbers the vectors from 0 in the
-document order of the artifact's embedded sections, and an artifact with nothing to embed has its
-one document vector at `#0`. The order carries no meaning: nothing reads a section from its key, so
-an artifact the store migration re-keyed keeps the migration's numbering until its next update or
-re-index. No key is derived from a section heading, and no vector is written at the bare
-`artifact_id`. Every vector of one artifact carries the same metadata dict below.
+**Key** — `{artifact_id}#{n}`, `n` in decimal with no padding and no sign.
 
-The metadata is written as `VectorMetadata = dict[str, str | int | float | list[str]]`.
+- An artifact holds at most 100 vectors, `#0` to `#99`. The ceiling is both the maximum of
+  `EMBED_MAX_SECTIONS` and the number of keys one `GetVectors` call accepts.
+- A create, an update and a reconcile re-index number the vectors from 0 in the document order of the
+  sections that survive the section pipeline (minimum length, section cap, truncation). An artifact with
+  nothing to embed has one document vector, at `#0`. Every indexed artifact therefore holds `#0`.
+- The number carries no meaning. Nothing reads a section from a key, so an artifact the store migration
+  re-keyed keeps the migration's numbering until its next update or re-index.
+- No key is derived from a section heading, and no vector is written at the bare `artifact_id`.
+- The artifact id is everything before the **last** `#`. An id may itself contain a `#`, through its file
+  extension, so a split on the first one is wrong.
+
+**Embedding** — one per embedded section, or one for the whole document, in the index's fixed dimension.
+Only a create, an update and a reconcile re-index compute one. Every other write puts back the stored
+embedding unchanged and makes no embedding call.
+
+**Metadata** — one dict, `VectorMetadata = dict[str, str | int | float | bool | list[str]]`. A write puts
+the same dict on every vector it writes for an artifact, in one `PutVectors` call.
 
 Always present:
 
-| Key | Type | Notes |
-|---|---|---|
-| `artifact_id` | `str` | The full S3 key. Identifies the artifact across both stores. |
-| `scope` | `str` | The writing server's `write_prefix`. |
-| `type` | `str` | One of `ARTIFACT_TYPES`. |
-| `team` | `str` | |
-| `project` | `str` | |
-| `tier` | `int` | Stored as an integer, not a string, for filter compatibility. |
-| `date` | `str` | |
-| `status` | `str` | `active` or `inactive`. |
-| `title` | `str` | Raw UTF-8. Non-filterable. |
-| `visibility` | `str` | |
-| `author_role` | `str` | Empty string when unset, never absent. Non-filterable. |
-| `description` | `str` | Non-filterable. |
-| `last_edited_ulid` | `str` | |
+| Key | Type | Filterable | Notes |
+|---|---|---|---|
+| `artifact_id` | `str` | Yes | The full S3 key. Identifies the artifact across every store |
+| `scope` | `str` | Yes | The writing server's `write_prefix` |
+| `type` | `str` | Yes | Free-form, exactly as supplied. `$eq` matches it exactly, case included |
+| `team` | `str` | Yes | |
+| `project` | `str` | Yes | |
+| `tier` | `int` | Yes | An integer, not a string |
+| `archived` | `bool` | Yes | A native boolean. A string, a number (`0` and `1` included) or no value at all is malformed |
+| `title` | `str` | No | Raw UTF-8 |
+| `visibility` | `str` | Yes | |
+| `description` | `str` | No | |
+| `generated_by` | `str` | Yes | First authorship: the stored actor string, verbatim |
+| `generated_at` | `str` | Yes | First authorship: the stored timestamp string, verbatim |
+| `last_edited_ulid` | `str` | Yes | The token of the last content write. Empty string when the artifact's object carries none |
 
-Present only when non-empty — S3 Vectors rejects empty arrays, so an empty list means the key is
-omitted rather than written as `[]`:
+Present only when there is a value. The key is otherwise omitted, never written as an empty string, a
+default or `[]` (S3 Vectors rejects an empty array):
 
-| Key | Type | Notes |
-|---|---|---|
-| `tags` | `list[str]` | Stored as a list so `$eq` matches an individual element. |
-| `source_artifacts` | `list[str]` | Non-filterable. |
-| `commit_refs` | `list[str]` | Capped to the most-recent 20 entries. A **derived filter index**: written so the index can answer "which artifacts carry commit ref X" as a server-side filter clause, never read back as a source of truth. |
+| Key | Type | Filterable | Notes |
+|---|---|---|---|
+| `status` | `str` | Yes | The document's lifecycle status, and nothing else: exactly `draft`, `stable` or `deprecated`. No key means no lifecycle status, which is a real state and never hides the artifact. Any other value is malformed |
+| `revised_by` | `str` | Yes | Latest revision: the stored actor string, verbatim. Present exactly when `revised_at` is |
+| `revised_at` | `str` | Yes | Latest revision: the stored timestamp string, verbatim. Both keys are absent until the first update, unless the create carried the document's own `revised` |
+| `tags` | `list[str]` | Yes | A list, so `$eq` matches an individual element |
+| `commit_refs` | `list[str]` | Yes | The most recent 20 entries. A **derived filter index**: it lets a filter answer "which artifacts carry commit ref X", and is never read back as a source of truth |
 
-Never present: `references`. The field was removed from this representation entirely; the
-annotation copy is its sole durable store and sole read surface.
+Never written: `date`, `author_role`, `timestamp`, `source_artifacts`, `references`, `sources`,
+`relationships`, a revision history, a verification event, a section heading, or artifact content.
 
-Non-filterable keys are exactly `NON_FILTERABLE_METADATA_KEYS` — `description`,
-`source_artifacts`, `title`, `author_role`. This tuple must match the externally-created S3
-Vectors index's declared non-filterable slots exactly. Every other key counts against the
-filterable budget.
+**Non-filterable keys** — exactly `NON_FILTERABLE_METADATA_KEYS`: `description`, `source_artifacts`,
+`title`, `author_role`. The tuple must equal the non-filterable slots the externally created index
+declares. `source_artifacts` and `author_role` are declared and never written: they stay in the tuple
+because a declared slot cannot be withdrawn without re-creating the index. Every other key is filterable
+and counts against the filterable budget.
 
-Three byte budgets apply, all validated by `check_metadata_budgets` against the actual serialized
-dicts about to be written, before any `head_object` / `put_object` / `put_vectors_batch` call and
-before any failure-log append:
+**Budgets** — two thresholds, measured on the dict about to be written:
 
 | Budget | Limit | Measured over |
 |---|---|---|
-| `S3_USER_METADATA_MAX_BYTES` | 2048 | Sum of UTF-8 key + transport-encoded value bytes in the S3 user-metadata dict |
-| `VECTOR_FILTERABLE_METADATA_MAX_BYTES` | 2048 | JSON serialization of the keys *not* in `NON_FILTERABLE_METADATA_KEYS` |
-| `VECTOR_TOTAL_METADATA_MAX_BYTES` | 40960 | JSON serialization of the full dict |
+| `VECTOR_FILTERABLE_METADATA_MAX_BYTES` | 2048 | UTF-8 JSON serialization of the keys *not* in `NON_FILTERABLE_METADATA_KEYS` |
+| `VECTOR_TOTAL_METADATA_MAX_BYTES` | 40960 | UTF-8 JSON serialization of the full dict |
 
-The two vector budgets are the guard's own thresholds, not the index's limits. The index the server
-requires runs in `ENHANCED` mode, where AWS documents up to 40 KB of filterable and 100 KB of total
-metadata per vector, at most 50 keys, and at most 2 KB for any one filterable string value, a list
-element included; a `CLASSIC` index allows 2 KB and 40 KB. The local JSON byte count under-measures
-what the index counts, so a guard threshold sits below the limit it protects and changes only with a
-calibration against the real index, for the then-current filterable key set, that measures in local
-bytes where AWS starts rejecting (see the 20-entry guarantee below).
-`S3_USER_METADATA_MAX_BYTES` is S3's own limit on user-defined object metadata and is independent of
-the index.
+A create, an update, a link backfill, a reconcile re-index and the store migration write no dict that is
+over either one.
+
+The two are the guard's own thresholds, not the index's limits. The index the server requires runs in
+`ENHANCED` mode, where AWS documents up to 40 KB of filterable and 100 KB of total metadata per vector,
+at most 50 keys, and at most 2 KB for any one filterable string value, a list element included; a
+`CLASSIC` index allows 2 KB and 40 KB. The local JSON byte count under-measures what the index counts, so
+a threshold sits below the limit it protects. It changes only by an operator decision that rests on a
+calibration against the real index, for the filterable key set above, measuring in local bytes where AWS
+starts rejecting. The total threshold stays at or above the filterable one plus the largest
+non-filterable content a write can carry; below that it would refuse writes the filterable threshold
+admits.
 
 ## Compatibility Guarantees
 
-- The key shape `{artifact_id}#{n}`, `n` from 0 to 99, may not change without a store migration. A
-  consumer may rely on reading all of one artifact's vectors with one `GetVectors` over `#0` to
-  `#99`, and one artifact's metadata from `#0`. It must never derive the key range from the live
-  `EMBED_MAX_SECTIONS`: an artifact written under a higher setting keeps vectors above a lowered one.
-- No path writes a vector at an earlier key shape — `{artifact_id}#{heading slug}` or the bare
-  `{artifact_id}` — and no per-artifact path reads by one, with two exceptions: the store migration
-  reads them to re-key them, and reconcile's orphan-cleanup replay reads the keys an entry recorded,
-  which an entry from an old failure log may give in an earlier shape (the replay finds them gone and
-  deletes nothing). An enumeration of a scope may still meet
-  a vector at an earlier key, from a scope its team has not yet migrated; the store migration moves
-  the own scope's to numbered keys, and a repair that meets one at an earlier key leaves it to that
-  migration rather than rewriting it in place.
-- `artifact_id` may never be removed, renamed, or retyped. It is the join key between this store,
-  S3, and the annotation store.
-- `tier` stays an `int` here. A consumer may rely on numeric comparison; it must not expect the
-  string form used in S3 object metadata.
-- `tags` stays a `list[str]` here. A consumer may rely on `$eq` element-in-list filtering; it must
-  not expect the comma-joined string form used in S3 object metadata. Both representations are
-  correct and intentionally different — neither is being migrated toward the other.
-- A reader must tolerate a `references` key on vectors written before its removal shipped, but no
-  path reads or writes it. The union-of-both-durable-stores read model that once read it back is
-  retired; the annotation copy is the sole source of truth for both link fields.
-- A reader must tolerate `tags`, `source_artifacts`, and `commit_refs` being absent rather than
-  empty.
-- **A range on a string value is evaluated in process, never by the index.** The index accepts the
-  range operators on numeric values only and rejects a range on a string value — `last_edited_ulid`,
-  `date`, or any other `str` key above — with a `ValidationException`, as the integration suite's
-  filter-semantics test pins against the real service. A string range is therefore applied by the
-  server after the vectors are fetched and is never placed in a filter expression sent to the
-  index; a time bound the index itself must apply needs a numeric field. That the in-process filter
-  evaluator accepts a string range proves nothing about the index: the unit suite's query double
-  evaluates filters with that same evaluator, so a string range sent to the index passes every unit
-  test and fails only against the real service.
-- `commit_refs` here is a bounded, most-recent-N **derived** view. A consumer may never treat its
-  contents as the complete set, may never derive a count of an artifact's total commit references
-  from it, and may never read it back as the current link-field state. Its one job is serving the
-  server-side filter clause; the complete value lives in the annotation copy. The cap is therefore
-  a property of the index, not a limit on stored data.
-- The 20-entry cap is calibrated against real AWS write-rejection behaviour for the current
-  filterable-key mix, not derived from the byte budget above — the local approximation
-  under-measures what AWS actually rejects. Changing the set of filterable vector-metadata keys, or
-  the per-vector filterable limit the index applies, invalidates the calibration and requires a
-  fresh calibration run before the cap is trusted.
-- The index dimension is immutable once created. A change to the configured embedding dimensions
-  requires deleting and recreating the index, losing every vector; content in S3 survives and
-  `reconcile_index` can rebuild from it.
+### Keys and access
+
+- The key shape, its separator and the 100-vector ceiling may not change without a store migration.
+- One `GetVectors` over `#0` to `#99` returns exactly the vectors an artifact holds: a stored key comes
+  back, and a missing one is omitted without an error. The keys returned are the complete set, even
+  without `#0` among them. The range is always the full 100 and never derived from the live
+  `EMBED_MAX_SECTIONS`, because an artifact written under a higher setting keeps vectors above a lowered
+  one.
+- An artifact's metadata is read from its `#0`. An artifact whose `#0` is not returned has no indexed
+  vector.
+- One artifact's vectors, or its metadata, are never looked for by a `ListVectors` scan or a filtered
+  `QueryVectors`, not even when a read by key fails or returns nothing. A filtered query omits vectors of
+  an artifact that holds more than 10, with no error and nothing to show it.
+- Only keys a read returned are deleted. How the index treats the deletion of a missing key is not relied
+  on.
+- An update and a re-index put the new vectors at `#0` to `#{k-1}` first, then read `#k` to `#99` and
+  delete what is left over, so the artifact is never without vectors in between. When that deletion
+  fails, vectors of an earlier version stay above `#{k-1}`, searchable and carrying that version's
+  metadata. A reader that meets several vectors of one artifact must tolerate their disagreeing.
+
+### Fields
+
+- `artifact_id` may never be removed, renamed or retyped. It is the join key across the stores.
+- `scope` is a label any writer with access to the shared index can set, so it is not proof of ownership.
+  The store migration treats a vector as its own only when `scope` equals the write prefix **and** the
+  key starts with the write prefix and `/`.
+- `tier` stays an `int` and `tags` a `list[str]`. A consumer may rely on numeric comparison and on `$eq`
+  element-in-list filtering.
+- `archived` is on every vector this shape allows, `false` from creation, and `true` only after an
+  archive. No path may create a vector without it: the startup store-shape check refuses to start the
+  server when a vector whose `scope` is the write prefix has no `archived` key. `archived $eq false` and
+  `$eq true` match native booleans only, so a filter on either value leaves a malformed vector out.
+- `type` is never folded, trimmed, normalised or checked against a list, on write or in a filter. A
+  synthesis is a vector whose `type` is exactly `Synthesis`.
+- The provenance strings are the ones the object holds, byte for byte. No path stamps, reformats or
+  derives one while writing a vector. They are compared as parsed times, never as text.
+- Only an update moves `revised_by`, `revised_at` and `last_edited_ulid`. An archive, a lifecycle change,
+  a link backfill and a reconcile leave them, and `generated_by` and `generated_at`, as they are.
+- **Three operations rewrite metadata in place**: an archive sets `archived`, a lifecycle change sets or
+  removes `status`, and a link backfill that adds commit references sets `commit_refs`. Each puts back
+  every vector it read under the same key, with the same embedding and every other metadata key
+  unchanged. A backfill of sources or relationships alone writes no vector.
+- An update sets `status` in every vector to the value the call supplies, removes the key from every
+  vector when the call supplies `null`, and carries the stored value, or its absence, forward when the
+  call omits it.
+- **A malformed value is never defaulted.** A vector whose `archived` is not a boolean, whose `status` is
+  present and not one of the three values, or whose provenance is missing, half present or unreadable is
+  left out of a listing or search result and counted as malformed. No reader derives `archived` from
+  `status`.
+- `commit_refs` is a bounded, most-recent-N view. A consumer may never treat it as the complete set,
+  derive a count of an artifact's commit references from it, or read it back as the link's state. A filter
+  on it therefore misses an artifact's older references. The cap is a property of the index, not a limit
+  on stored data.
+- The 20-entry cap rests on a measurement, not on the byte thresholds: an `ENHANCED` index must accept at
+  least 20 entries beside a worst-plausible payload of the filterable keys above. Changing the set of
+  filterable keys, or the per-vector filterable limit the index applies, voids that measurement and
+  requires a new one before the cap is trusted.
 - Artifact content may never be stored here.
+
+### Filters
+
+- **A range on a string value is evaluated in process, never by the index.** The index accepts the range
+  operators on numeric values only and rejects a range on a string — `last_edited_ulid`, `generated_at`,
+  `revised_at` or any other `str` key — with a `ValidationException`. A string range is therefore applied
+  by the server after the vectors are fetched and never placed in a filter expression sent to the index;
+  a time bound the index itself must apply needs a numeric field. That the in-process filter evaluator
+  accepts a string range proves nothing about the index: the unit suite's query double uses that same
+  evaluator, so a string range sent to the index passes every unit test and fails only against the real
+  service.
+- **A filter on a key that may be absent states the missing case with `$exists`.** AWS does not document
+  whether `$ne` or `$nin` matches a vector without the key, so no filter may depend on it. "Not
+  deprecated" is `status` absent, or `status $nin ["deprecated"]`.
+
+### Rebuild
+
+- `reconcile_index` can rebuild every vector of an artifact from its S3 object and the `commit_refs`
+  annotation. It never carries a value over from the vector it replaces, never invents one, and reads no
+  clock.
+- A rebuild writes no vector for an artifact whose stored `archived`, `generated`, `revised` or `status`
+  is present but unreadable, or whose `archived` or `generated` is missing. An absent `status` or
+  `revised` is legitimate and gives no key.
+- `reconcile_index` also repairs in place a vector whose `archived` is missing or not a boolean, from the
+  object's value when that is readable, keeping its embedding and every other key. It does so only when
+  all such vectors of the artifact are at numbered keys. There is no such repair for `status`, whose
+  absence is legitimate.
+- The index dimension is immutable once created. A change to the configured embedding dimensions requires
+  deleting and re-creating the index, losing every vector; `reconcile_index` rebuilds them from S3.
+
+### Vectors written by an earlier release
+
+- An earlier release keyed vectors `{artifact_id}#{heading slug}` or by the bare `{artifact_id}`, and
+  wrote `date`, `author_role`, `source_artifacts`, `references`, an archive marker `active` / `inactive`
+  in `status`, and legacy `type` values. **Such a vector reaches this shape only through the store
+  migration**, `arkeology-migrate-store`. The server never writes at an earlier key or translates a legacy
+  value.
+- The migration moves every own-namespace vector whose artifact it can migrate to a numbered key by copy:
+  it puts the copy, with the stored embedding and the migrated metadata, before it deletes the earlier
+  key. It makes no embedding call. The migrated metadata is written at numbered keys only, so a vector
+  still at an earlier key keeps its legacy metadata, and an interrupted migration stays visible to the
+  store-shape check.
+- On a migrated vector, `archived`, `type`, the provenance keys and `status` come from the migrated object,
+  `commit_refs` is the merged list, capped, the legacy keys are gone, and every other key is as it was.
+  The migration adds no `last_edited_ulid`, so a reader treats an absent one as the empty string.
+- A vector left over from an earlier version of the artifact is re-keyed like the others and stays
+  searchable until the artifact's next update or re-index removes it.
+- An artifact with more vectors to re-key than the free numbers from 0 to 99 is not migrated, and nothing
+  is written for it. A legacy vector whose S3 object is confirmed gone is deleted.
+- No per-artifact path reads a vector by an earlier key, except the store migration, to re-key it, and
+  reconcile's orphan-cleanup replay, which reads the keys a failure-log entry recorded and treats a
+  missing one as already gone.
+- An enumeration may still meet such vectors, in another team's prefix that has not been migrated or
+  wherever a server of the earlier release wrote after the migration. They are malformed: a filter on
+  `archived` leaves them out, and a read by key finds no `#0`, so their artifact counts as having no
+  indexed vector. Reconcile leaves a vector it meets at an earlier key as it is and reports the artifact
+  for the store migration.

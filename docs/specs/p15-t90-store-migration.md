@@ -162,7 +162,7 @@ generated:
   at: 2026-10-13T21:13:59Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T14:54:24Z
+  at: 2026-12-22T13:29:49Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
@@ -292,7 +292,7 @@ The fix for each reason R24 lists, made with the earlier release before step 5:
 | no usable archive marker | rewrite so the stored marker is valid; or delete |
 | no valid ISO `date` while lacking `generated_at` | rewrite so the stored `date` is valid; or delete |
 | an entry that fails T84's validation | rewrite with the entry corrected or removed; or delete |
-| an annotation that cannot be listed or read, or a `links` or `revision_history` that cannot be parsed | run the dry run again, because a read can fail once and succeed next time; where it fails again, rewrite — the earlier release's overwrite removes every annotation of the object — or delete |
+| an annotation that cannot be read, or a `links` or `revision_history` that cannot be parsed | run the dry run again, because a read can fail once and succeed next time; where it fails again, rewrite — the earlier release's overwrite removes every annotation of the object — or delete |
 | migrated metadata over a budget | rewrite with fewer or shorter values; or delete |
 | content the S3 client cannot return | rewrite with the content supplied again; or delete |
 
@@ -673,8 +673,8 @@ An artifact needs an object migration when its S3 object metadata has no `archiv
 `"true"` or `"false"`, OR no `generated_at`, OR it carries `date`, `author_role`,
 `source_artifacts` or `commit_refs`, OR its `status` is `active` or `inactive`, OR its `type` is a
 legacy value in T77's display-name table, OR the object carries a `references` annotation. The scan
-lists each object's annotation names, which gives this last condition and the `revision_history`
-test of R49.
+reads, for each object, the legacy `references` annotation, which gives this last condition, and
+`revision_history`, for the test of R49; an annotation that is absent reads as empty (R25).
 
 Source: AC-79; brainstorming-2026-09-17-okf-v02-adoption D21, D29, D35, D37
 
@@ -919,7 +919,7 @@ Source: C-01
 ### R24 — An artifact that cannot be migrated is reported with the reason, nothing is written for it, and the run continues
 
 When an artifact has no usable archive marker, no valid ISO `date` while lacking `generated_at`, an
-entry that fails T84's validation, an annotation that cannot be listed or read, a `links` or
+entry that fails T84's validation, an annotation that cannot be read, a `links` or
 `revision_history` that cannot be parsed, migrated metadata over a `check_metadata_budgets` budget,
 content the S3 client cannot return, or more vectors still needing a numbered key than the 100
 numbered keys hold (T92 R2), the system reports it with the reason and writes nothing for it. The
@@ -933,8 +933,7 @@ Source: malformed-data ADR; brainstorming-2026-09-17-okf-v02-adoption D50 case 1
 ### R25 — An annotation read treats only `NoSuchAnnotation` as empty; every other failure fails the artifact
 
 Any annotation read treats only `NoSuchAnnotation` as empty. Every other failure fails the artifact
-(`s3-annotations.artifact` `## Not-Found Semantics`). So does a failure to list the object's
-annotations (R27 step 1).
+(`s3-annotations.artifact` `## Not-Found Semantics`), the reads of R27 step 1 included.
 
 Source: malformed-data ADR; brainstorming-2026-09-17-okf-v02-adoption D50 case 1
 
@@ -962,20 +961,20 @@ Source: FR-74, NFR-16, C-07
 
 For each artifact needing an object migration, the system, in order:
 
-1. reads the object metadata and ETag and the content, lists the object's annotations, and reads
-   every annotation the list returns, whatever its name — `commit_refs`, `references`, `links`,
-   `revision_history`, `verified` and any a later task adds — then computes the target and checks
-   budgets;
+1. reads the object metadata and ETag and the content, and reads the annotations by name: every
+   member of the carried set that the shared re-PUT cycle preserves (`commit_refs`, `links`,
+   `revision_history` and `verified`; T82, `s3-annotations.artifact`) and the legacy `references` —
+   then computes the target and checks budgets;
 2. appends a `start` record to the journal, holding the bucket name, the artifact id, the target
-   `commit_refs`, `links` and `revision_history`, every other annotation read in step 1 except
-   `references`, unchanged, and the artifact's `unconverted_references` (R19) and unbaselined
+   `commit_refs`, `links` and `revision_history`, every other member of the carried set read in
+   step 1, unchanged, and the artifact's `unconverted_references` (R19) and unbaselined
    sources (R48), and flushes it to disk. When the append fails, the system stops the run before
    any write;
 3. re-PUTs the same content bytes with the target object metadata, conditional on the ETag from
    step 1. When the ETag no longer matches, it starts again at step 1, at most
    `CAS_MAX_ATTEMPTS` times, then reports the artifact as `conflict` and continues;
 4. writes the target annotations, each conditional on the new ETag, with `revision_history` last:
-   `commit_refs`, `links`, every other annotation unchanged, then `revision_history`. The condition
+   `commit_refs`, `links`, every other member of the carried set unchanged, then `revision_history`. The condition
    is on the object's ETag and guards the object only (R9). The legacy `references` annotation is
    the one annotation not restored, because it is converted into `links` and the re-PUT already
    removed it;
@@ -990,7 +989,7 @@ Example (Story 2, migrate on confirmation):
   artifact in the new shape, and no embedding call is made. A second run reports nothing to change
   (AC-79).
 
-Example (every annotation but `references` survives the re-PUT):
+Example (every member of the carried set survives the re-PUT, and `references` is converted):
 
 - Given a migrated object that holds `verified` entries and gains a `references` annotation from a
   server of the earlier release that was missed at step 2 (R9), when `--apply` runs, then the
@@ -1009,14 +1008,18 @@ defines. The migration must restore a different set: `references` becomes `links
 is seeded. It must also journal before the re-PUT. Widening T82's cycle for one caller would change
 its contract.
 
-**Why (Every annotation the store lists is carried, `revision_history` last):** the re-PUT removes
-all of an object's annotations, so one that is neither read nor journaled is lost with no second
-copy. Naming four of them would lose `verified` and break again at the next annotation a later task
-adds, so the migration carries whatever the store lists and drops only the one it converts.
+**Why (The migration carries the set the server carries, `revision_history` last):** the re-PUT
+removes all of an object's annotations, so one that is neither read nor journaled is lost with no
+second copy. The server's own re-PUTs preserve a set fixed by name, and an annotation outside it is
+lost there too. The migration uses that same set, so a task that adds an annotation adds it in one
+place and both the server and the migration carry it, and `verified` is not lost. Listing the
+object's annotations instead would need the list operation and its IAM action, which the plan's
+removal of the fourth annotation operation takes out (the operator approved the fixed set on
+2026-12-22). Cost: an annotation outside the set is not carried, as on any server re-PUT.
 `revision_history` goes last because every object holds it once step 4 is complete (R18 seeds it
 whenever it is absent), which makes it the store's own record that a restore finished (R31, R49).
 
-Source: FR-74, C-07, AC-87; the re-PUT carries every annotation but `references` (Operator, 2026-12-15)
+Source: FR-74, C-07, AC-87; the re-PUT carries every annotation but `references` (Operator, 2026-12-15); the fixed set in place of a list (Operator, 2026-12-22)
 
 ### R28 — A failing step after step 3 has landed stops the whole run; at most one artifact is ever between its re-PUT and its restore
 
@@ -1082,7 +1085,7 @@ is the only copy of the artifact's links, history seed and other annotations, an
 local file. A resume that trusted it alone would overwrite live annotations with a stale record, or,
 without the file, read the unrestored object as migrated. `revision_history` is the one annotation
 every complete migration leaves (R27), so reading its presence costs no extra request, because the
-scan already lists each object's annotations (R12).
+scan already reads it for each object (R12).
 
 Source: FR-74, C-07; the store judges an interrupted restore (Operator, 2026-12-15)
 
@@ -1289,7 +1292,7 @@ Source: FR-07; adr-2026-05-29-aws-backend-selection; brainstorming-2026-09-17-ok
 **Always:**
 - Write a flushed journal `start` record before every re-PUT, and re-PUT the content bytes read,
   conditional on their ETag.
-- Carry every annotation the object lists across the re-PUT except `references`, and write
+- Carry every member of the carried set across the re-PUT, convert `references`, and write
   `revision_history` last (R27).
 - Judge whether a restore finished by the object's `revision_history`, not by the journal alone
   (R31, R49).
@@ -1335,13 +1338,13 @@ AC-80 does not apply: T90 removes no name.
 
 | File | Action | Notes |
 |---|---|---|
-| `src/arkeology/store_migration.py` | Create | `main()`: argument parsing (`--apply`, `--journal`), logging as `__main__.configure_logging`, settings via `load_settings`, S3 and S3 Vectors clients only. Scan (one own-namespace sweep, R46), plan, report, resume, apply, verify. The vector re-key and its resume (R44, R45), reading by key through T92's key helper. Constants: the actor `process:arkeology-store-migration`, the relationship type `references`, the default journal path. The annotation listing and the read of every annotation (R27 step 1); the `start` record with its bucket name and carried annotations (R27, R32); the store-judged resume and the interrupted-without-journal list (R31, R49); the own-namespace vector test, key as well as `scope` (R5); the list of sources left without a baseline (R48); the refusal of a write prefix containing `*` or `?` (R39). The `write_fence` report field (R39); the fence proof is check 2's, run among the prerequisite checks (R26, R47) |
+| `src/arkeology/store_migration.py` | Create | `main()`: argument parsing (`--apply`, `--journal`), logging as `__main__.configure_logging`, settings via `load_settings`, S3 and S3 Vectors clients only. Scan (one own-namespace sweep, R46), plan, report, resume, apply, verify. The vector re-key and its resume (R44, R45), reading by key through T92's key helper. Constants: the actor `process:arkeology-store-migration`, the relationship type `references`, the default journal path. The read of the carried set and of the legacy `references` annotation (R27 step 1); the `start` record with its bucket name and carried annotations (R27, R32); the store-judged resume and the interrupted-without-journal list (R31, R49); the own-namespace vector test, key as well as `scope` (R5); the list of sources left without a baseline (R48); the refusal of a write prefix containing `*` or `?` (R39). The `write_fence` report field (R39); the fence proof is check 2's, run among the prerequisite checks (R26, R47) |
 | `pyproject.toml` | Modify | `[project.scripts]`: `arkeology-migrate-store = "arkeology.store_migration:main"` |
 | `src/arkeology/clients/s3.py` | Modify | `S3ClientImpl.put_object` sends the R38 tag (`Tagging`) on every call — plain, `if_none_match` and `if_match` — with one keyword that omits it, used only by the fence probe, which is check 2's untagged probe (R47). Every object write (create, update, archive, lifecycle change, `migrate_artifacts`, the re-PUT, the startup and health probes) already goes through this method, so none of their call sites changes. `S3ClientInterface.put_object` in `clients/interfaces.py` gains the same keyword |
 | `src/arkeology/constants.py` | Modify | The tag key `arkeology-store-schema`, its value `2`, and the statement `Sid` `ArkeologyStoreSchemaFence`, imported by `clients/s3.py` and `store_migration.py` |
 | `src/arkeology/startup.py` | Modify | Add check 9 (`_check_store_shape`), taking check 4's index info. Add one public function that runs checks 1, 2, 4 and 8 only, for the command. Module docstring and log lines: nine checks. In `_check_write_prefix`, map a refused probe write to check `write_prefix` naming `s3:PutObject` and `s3:PutObjectTagging` (R41): `wrap_credential_errors` raises S3's `AccessDenied` as a `CredentialError`, so the check tells that case apart by the original error code and still re-raises every other credential error. After its tagged probe, `_check_write_prefix` makes one untagged probe write through the put keyword that omits the tag, which must be refused; when it lands it deletes the probe and fails the check naming the statement, and any failure other than a refusal fails it too (R47). The command's `--apply` gets this proof by running check 2 |
 | `plugins/arkeology/skills/setting-up-arkeology/SKILL.md` | Modify | Names `s3:PutObjectTagging` on the write prefix as a required IAM action beside the core S3 ones; without it a new deployment fails check 2 (R41). Step 2's annotation probe sends the R38 tag on its object write — `--tagging 'arkeology-store-schema=2'` on the aws-cli path, `Tagging` on the boto3 path — or a fenced prefix refuses it and setup stops at Step 2 (T31a R29, which also adds the drift test holding both to `constants.py`). For a new deployment, Step 2 first gives the Admin the R39 statement for the configured bucket and write prefix and waits until it is applied (T31a R30) |
-| `src/arkeology/annotations.py` | Modify | A public read of the legacy `references` annotation, through the single-annotation read that T84's `commit_refs` reader is built on (absent gives `[]`, everything else raises), under a constant of its own: T84 splits the reader into one for `commit_refs` and one for links and retires `REFERENCES_ANNOTATION`. Beside it, a read of every annotation the object lists, by name, returning each payload unchanged, under R25's semantics (R27 step 1). It is the durable link-field invariant, so it stays in the mutation scope |
+| `src/arkeology/annotations.py` | Modify | A public read of the legacy `references` annotation, through the single-annotation read that T84's `commit_refs` reader is built on (absent gives `[]`, everything else raises), under a constant of its own: T84 splits the reader into one for `commit_refs` and one for links and retires `REFERENCES_ANNOTATION`. Beside it, the migration calls the shared read of the carried set (T82) and adds none of its own, under R25's semantics (R27 step 1). It is the durable link-field invariant, so it stays in the mutation scope |
 | `plugins/arkeology/skills/migrating-arkeology-store/SKILL.md` | Create | The skill as specified in Requirements, "Delivery": the eight steps (R3), including step 4's stop while the cannot-migrate list is non-empty with the fix for each reason and the one statement of the way out after the fence, step 4's confirmation sentences (no revert, the earlier release unusable from step 5, the report as the only record of a dropped `references` element), the instruction to put the statement into the code that owns the bucket policy, and the sentence on restoring an object by hand under the fence with the tag; the fence statement it shows and the merge into an existing `Sid` (R39); what the fence does not refuse (R9); the message that marks an install still on the old version (R40); what an interrupted-without-journal entry shows and where the journal is (R49); and the index-mode read and switch before the servers start (R43). Its description sends documentation imports to `migrating-to-arkeology` |
 | `plugins/arkeology/.claude-plugin/plugin.json` | Modify | The description names store migration |
 | `.gitignore` | Modify | `.arkeology_store_migration.jsonl` |
@@ -1378,8 +1381,8 @@ Make these after the T76–T87 amendments and before the tests:
 - **`data/s3-annotations.artifact.md`**: the legacy `references` read and its not-found semantics.
   A migrated object's `revision_history` starts with its `generated` entry, and is the last
   annotation the migration writes, so its presence says the restore finished. The migration restores
-  from its journal, not from a failure-log entry, and its re-PUT carries every annotation the object
-  lists except `references`. A migrated `links` annotation holds each legacy
+  from its journal, not from a failure-log entry, and its re-PUT carries every member of the carried
+  set, and `references` is converted. A migrated `links` annotation holds each legacy
   `source_artifacts` entry as a full-key URI and each legacy `references` entry as a relationship
   with a bare id in `to` and `namespace` only for another team's namespace (R19); a non-`.md`
   `references` entry is in no annotation afterwards.
@@ -1396,9 +1399,9 @@ pre-Phase-15 fixture shape is taken from the `## Storage Shape` tables of `s3.ar
 seeding helper in the test file writes it directly through the moto clients.
 
 1. `tests/unit/test_annotations.py` → `annotations.py`. Legacy `references` read: absent gives
-   `[]`; `ObjectNotFoundError`, a bare `KeyError` and `CredentialError` propagate. The read of every
-   listed annotation returns each payload by name, unchanged, for a name no code knows as well as
-   for `verified`; a failure to list, or to read one, propagates (R25).
+   `[]`; `ObjectNotFoundError`, a bare `KeyError` and `CredentialError` propagate. The read of the
+   carried set returns each member's payload by name, unchanged, `verified` included; a failure to
+   read one propagates (R25).
 2. `tests/unit/clients/test_s3.py` → `clients/s3.py`, `constants.py` (R38): a plain, an
    `if_none_match` and an `if_match` `put_object` each store exactly the tag
    `arkeology-store-schema=2`, read back with moto's `get_object_tagging`; the omitting keyword
@@ -1440,7 +1443,7 @@ seeding helper in the test file writes it directly through the moto clients.
      active, `author_role` both actor and role name, `source_artifacts`, `references` and
      `commit_refs`, plus a synthesis. Run `--apply` with `BedrockClientImpl` patched to raise on
      construction. Then:
-     - no legacy key in either store or among annotation names;
+     - no legacy key in either store and no `references` annotation;
      - embeddings and content are byte-identical;
      - `read_artifact`, `list_artifacts` and `search_artifacts` return every artifact with
        `archived`, display-name `type`, `generated`, `sources` and `relationships`;

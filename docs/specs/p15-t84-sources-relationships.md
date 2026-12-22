@@ -181,7 +181,7 @@ generated:
   at: 2026-10-13T17:23:06Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T12:48:55Z
+  at: 2026-12-22T13:29:49Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-14T16:24:52Z
@@ -680,8 +680,11 @@ WHEN a written `sources` entry resolves to an Arkeology key (after R37's expansi
 lookup per call, through the chunked `$in` helper, and none when no entry needs it. Only a target
 the writer may read is used: own namespace by prefix, or foreign tier 3 `shared`, through the
 existing gate functions. The entry then gets the target's stored `revised.at`, or its
-`generated.at` when it was never revised, copied verbatim. When sections disagree, the newest write
-wins, as freshness already decides.
+`generated.at` when it was never revised, copied verbatim. The lookup reads each target's `#0` vector
+(`p15-t92` R9), since every vector of an artifact carries the same artifact-level metadata, so there
+is no choice among several vectors. That task follows this one: until it lands, the lookup is the
+chunked `$in` helper and the newest write wins when sections disagree, as freshness decides today, and
+`p15-t92` R9 replaces both.
 
 **Example**
 
@@ -1215,8 +1218,7 @@ Make these before the tests, on top of the T76–T81 and T87 amendments:
   - `## Compatibility Guarantees`: the "references never in vector metadata" rule now names both
     fields. The re-PUT carry-forward and failure-log bullets name `links`. The CAS boundary states
     that sources-only and relationships-only writers race on one annotation (Open Question 1).
-- **`data/s3.artifact.md`**: delete the `source_artifacts` object-metadata row. The failure-log
-  entry shape gets `links` in place of `references`.
+- **`data/s3.artifact.md`**: delete the `source_artifacts` object-metadata row.
 - **`data/s3vectors.artifact.md`**: `source_artifacts` is declared and never written (C-01).
 - **`modules/arkeology.tools.link_metadata.md`**: `### add_artifact_links` replaces
   `### link_metadata`. Merge keys (R22), bare-source expansion, baseline fill, `corrupt_metadata`,

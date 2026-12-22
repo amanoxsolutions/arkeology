@@ -106,7 +106,7 @@ generated:
   at: 2026-10-13T17:40:25Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-16T10:34:57Z
+  at: 2026-12-22T13:29:49Z
 verified:
   - by: "human:mlnrt"
     at: 2026-11-18T16:29:34Z
@@ -390,6 +390,26 @@ no removed-name row (AC-80 does not apply).
 
 Source: none
 
+### R17 — A change that would take the stored metadata over a budget is refused with `validation_error`, and nothing is written
+
+WHEN adding or changing `status` would make the object metadata, or the metadata of a vector it
+would write, breach a budget that `check_metadata_budgets` (`s3.artifact`) enforces, THE SYSTEM SHALL
+return `validation_error` naming the budget, and write nothing to either store. The check runs on the
+dicts the call would store, after it has read the object and its vectors and before its re-PUT. A
+change that removes `status`, or leaves the stored value as it is (R6), never fails this check.
+
+**Example**
+
+- Given an object whose metadata sits a few bytes under the S3 budget, when `set_artifact_status` adds
+  a `status` that takes it over, then it returns `validation_error` naming that budget, makes no
+  re-PUT and changes no vector.
+
+**Why:** `status` is object metadata and vector metadata, and every other writer measures what it is
+about to store (`check_metadata_budgets`). Without this rule the call would reach the re-PUT and fail
+there with an error no caller can tell from a storage fault, after the cycle had begun.
+
+Source: FR-59, AC-67; the `check_metadata_budgets` precondition of `s3.artifact`
+
 ## 8. Boundaries
 
 **Always:**
@@ -432,15 +452,17 @@ Amend these before writing tests (plan.md `## Phase 15`, the TDD rule):
 
 - **`modules/arkeology.tools.lifecycle.md`** — New (`writing-contracts`). `set_artifact_status`:
   signature, the error list (`access_denied`, `validation_error`, `not_found`, `corrupt_metadata`,
-  `conflict`, `partial_write`, `credential_error`, `annotation_unavailable`, `internal_error`),
+  `conflict`, `partial_write`, `credential_error`, `annotation_unavailable`, `internal_error`;
+  `validation_error` also for a budget breach, R17),
   `failure_logged` on every response after the re-PUT landed (T15 R11), and the invariants and
   postconditions from the rules above.
 - **`modules/arkeology.tools.archive.md`** — State the carry invariant over the carried set, not
   per field, and note that the cycle is shared with `set_artifact_status`. Archive's step names and
   behaviour are unchanged.
 - **`data/s3-annotations.artifact.md`** — `## Compatibility Guarantees`: name the carried set as
-  normative and say that every re-PUT (update, archive, lifecycle change) carries all of it. A new
-  annotation joins the set or is lost on the next re-PUT.
+  normative and say that every re-PUT by an archive or a lifecycle change carries all of it, and an
+  update carries every member but `links`, which the update replaces with the lists it supplies
+  (T84 R15). A new annotation joins the set or is lost on the next re-PUT.
 - **`data/s3.artifact.md`** — `status` is also changed in place by `set_artifact_status`. The
   `last_edited_ulid` row adds the lifecycle change to the operations that never add or move it. The
   wipe bullet names the lifecycle change.
@@ -474,6 +496,9 @@ Amend these before writing tests (plan.md `## Phase 15`, the TDD rule):
    The existing `tests/unit/test_tools_archive.py` must pass unchanged, which proves the extraction
    kept archive's behaviour. Add one test to it: the stand-in annotation survives an archive.
 3. `tests/unit/test_tools_lifecycle.py` (new), then `lifecycle.py`:
+   - **R17**: an object whose metadata sits just under a budget and a `status` that takes it over give
+     `validation_error` naming the budget, with the `put_object` spy and the vector writes not
+     called; a clear to null on the same object succeeds.
    - **AC-71**: an artifact with `commit_refs`, link fields, two history entries and `revised` is
      set to `deprecated`. No embed call is made. Content, `generated`, `revised`,
      `last_edited_ulid`, `archived`, link fields, history and embeddings are unchanged. S3 and every

@@ -129,7 +129,7 @@ generated:
   at: 2026-10-13T16:19:13Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-29T14:56:56Z
+  at: 2026-12-22T13:29:49Z
 verified:
   - by: "human:mlnrt"
     at: 2026-11-16T12:50:09Z
@@ -222,17 +222,18 @@ and must write nothing. In `create_artifacts` / `update_artifacts` only that ent
 
 Source: FR-01, FR-09, FR-75; brainstorming-2026-09-17-okf-v02-adoption D22
 
-### R5 — `update_artifact` replaces `status` with exactly what the call supplies; an omitted `status` removes the key from both stores
+### R5 — `status` is the one optional field an update does not reset to its create default when the call omits it
 
-When `update_artifact` runs, the system must replace `status` with exactly what the call supplies.
-An omitted `status` removes the key from both stores. It is not carried forward the way the archive
-marker is.
+When `update_artifact` runs, the system must set `status` as R3 states: a supplied value replaces the
+stored one, `null` removes the key from both stores, and an omitted `status` leaves the stored value,
+or its absence, as it was in both stores.
 
-**Why:** Update replaces `status`; it does not carry it forward. T78 rules out partial patches: an
-omitted optional field takes its create default, and for `status` that default is "none". ADR-017 §2
-names the document's writer as the owner of `status`, and the archive marker's owner as
-`archive_artifact`. That is why `archived` is carried forward and `status` is not. A status change
-without a content write is T82's job.
+**Why:** T78 rules out partial patches: an omitted optional field takes its create default, and for
+`status` that default would be "none". An update that merely omits the field would then silently
+return a deprecated artifact to the in-force view, which the operator ruled out on 2026-10-13 (R3).
+The document's writer owns `status`, and the writer exercises that ownership by supplying a value or
+`null`; an omission is not a decision. That is why `status` is carried forward as `archived` is, and
+clearing is always explicit. A status change without a content write is T82's job.
 
 Source: FR-01, FR-09, FR-75; brainstorming-2026-09-17-okf-v02-adoption D22
 
@@ -584,7 +585,7 @@ Source: none attached — stated in this spec
 | `src/arkeology/artifact.py` (thresholds) | Modify | `VECTOR_FILTERABLE_METADATA_MAX_BYTES` and `VECTOR_TOTAL_METADATA_MAX_BYTES` take the values the operator rules on from R23's run, or stay at 2048 and 40960. Their comment says they sit below the index's `ENHANCED` limits |
 | `src/arkeology/tools/_search_helper.py` (comment only) | Modify | The comment on `_NIN_EXCLUSION_BYTE_BUDGET` stops citing the vector filterable threshold: the budget bounds the filter expression (10,240 bytes per AWS's error message, adr-2026-05-29-aws-backend-selection), not a vector's metadata. Its value stays |
 | `tests/unit/test_artifact.py` | Modify | The threshold tests follow the ruled values |
-| `src/arkeology/tools/write.py` | Modify | Add `status` to create and update. Both metadata dicts get the key only when it is set. Update builds them without the stored `status`. If T78 has not landed, add it to the earlier write tool T78 splits, whose `overwrite` path replaces it |
+| `src/arkeology/tools/write.py` | Modify | Add `status` to create and update. Both metadata dicts get the key only when it is set. Update builds them with the supplied `status`, with the stored one when the call omits it, and without the key when the call passes `null` (R3). If T78 has not landed, add it to the earlier write tool T78 splits, whose `overwrite` path replaces it |
 | `src/arkeology/tools/write_artifacts.py` | Modify | Forward the descriptor's `status`. Remove T76's descriptor rejection |
 | `src/arkeology/tools/_search_helper.py` | Modify | Add the view-clause helper (raising `InvalidFilterValueError`, which every caller already maps to `validation_error`). `build_artifact_summary` adds `status` and returns `None` for a malformed one. `run_search_loop` takes a list of view clauses in place of its single status/archived clause argument |
 | `src/arkeology/tools/list.py`, `search.py`, `synthesise.py` | Modify | Add `status` and `exclude_drafts`; synthesise also gains `archived`. All go through the helper |
@@ -604,8 +605,10 @@ Amend these before writing tests (plan.md `## Phase 15`, the TDD rule):
 
 - **`data/s3.artifact.md`** — In `## Storage Shape`, add an optional scalar `status` that is exactly
   `draft`, `stable` or `deprecated`. Absence means no lifecycle status; any other value is
-  uninterpretable and is never defaulted. In `## Compatibility Guarantees`: the archive and link
-  re-PUTs carry it forward, and an update replaces it.
+  uninterpretable and is never defaulted. In `## Compatibility Guarantees`: an archive
+  re-PUT carries it forward (a link backfill never re-PUTs the object), and an update takes the
+  supplied value, removes the key for `null` and carries the stored value forward when the call omits
+  it (R3).
 - **`data/s3vectors.artifact.md`** — Add `status` (`str`, filterable) to the present-only-when-set
   table, with the same values. Absence means in force; an invalid value is malformed and is skipped
   and counted. Note that the filterable key mix grew by at most 22 bytes (local approximation), and
@@ -623,7 +626,7 @@ Amend these before writing tests (plan.md `## Phase 15`, the TDD rule):
 - **`arkeology.tools.read.md`** — The response carries `status`, and `corrupt_metadata` now also
   covers an invalid `status`. The read applies no view.
 - **`arkeology.tools.write.md`, `arkeology.tools.write_artifacts.md`** — Add optional `status` to
-  create, update and the descriptors, with its validation. Update replaces it (omitted means removed).
+  create, update and the descriptors, with its validation. Update takes the supplied value, removes it for `null` and carries the stored one forward when the call omits it (R3).
   Delete T76's `status` rejection.
 - **`arkeology.tools.migrate_artifacts.md`** — A descriptor's `status` passes through to create.
 - **`arkeology.tools.reconcile.md`** — The rebuild carries `status` from S3, and an invalid value
