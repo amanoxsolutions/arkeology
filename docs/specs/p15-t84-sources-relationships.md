@@ -181,7 +181,7 @@ generated:
   at: 2026-10-13T17:23:06Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T11:42:56Z
+  at: 2026-12-22T12:48:55Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-14T16:24:52Z
@@ -246,7 +246,7 @@ R28), an update replaces both fields and carries `commit_refs` forward (R15), a 
 filled at write (R18), `add_artifact_links` adds, never removes, and never re-embeds (R21),
 replay never resurrects a replaced link (R26), the synthesis-only delete/archive warning (R32,
 R33), removed names are rejected, not aliased (R36), and post-commit discovery needs no commit
-identifier and leaves no artifact unproposed (R39 to R41).
+identifier and, within the limits R40 names, leaves no artifact unproposed (R39 to R41).
 
 **Where T85 and T86 hook in.** T85 replaces the cross-namespace reference filtering step in
 `read_artifact` and in `list_artifacts` with redaction plus the `{withheld: n}` marker. It extends
@@ -890,8 +890,8 @@ R3), and until then proposing it twice is the correct answer.
 **Why:** the cursor used to be minted by the link call, after its loop. An artifact written between
 the proposal and the link, the same agent's session summary or another of the developer's agents,
 sorts before a cursor minted that late and is never proposed again. A cursor minted before the scan
-sits at or below everything written after the proposal began, so no artifact falls into a gap
-between two calls. When a caller adopts the cursor is the caller's rule (`p15-t95` R5), not the
+sits at or below everything written after the proposal began, so, within the limits named below, no
+artifact falls into a gap between two calls. When a caller adopts the cursor is the caller's rule (`p15-t95` R5), not the
 server's.
 
 Nothing checked `since_ulid` before. The in-process bound is a string comparison, which is right for
@@ -901,12 +901,17 @@ cursor loses every unlinked artifact below it. A rejected value is visible; an e
 rule rejects and does not normalise, since a cursor a caller passes back is the text this server
 returned.
 
-Two limits remain, and this spec adds no mechanism for either. The comparison is between ULIDs
+Three limits remain, and this spec adds no mechanism for any of them. The comparison is between ULIDs
 minted on the hosts that run each server, so a host whose clock runs behind can write an artifact
 that sorts below a cursor another host minted, which is the limit `since_ulid` already has when it
 bounds a namespace several engineers write. And an entry the operator leaves out of the link falls
 below an adopted cursor and is found again only by a proposal with no `since_ulid`; `p15-t95` R5 states
-when a caller adopts the cursor and when it sends none.
+when a caller adopts the cursor and when it sends none. The third is a write still running when a
+proposal starts: it stamps `last_edited_ulid` before its embedding calls and its index write, so the
+artifact can reach the index after the proposal's scan with a ULID below that proposal's cursor, and a
+later proposal bounded by that cursor skips it. The window is one write, and the writing session still
+holds the artifact on its own list (`p15-t95` R4); a proposal with no `since_ulid` finds it. The
+operator accepted this on 2026-12-22 as not worth a mechanism.
 
 Source: FR-31, FR-53; p10-t37-propose-commit-links R1, R3; p12-t49-link-metadata R13; `p15-t95` R5 (the caller's half); the operator's ruling that this rework is folded into this task
 
@@ -1178,7 +1183,7 @@ after the spec of the snippet-slimming task is accepted (Hand-offs).
 | `src/arkeology/tools/write.py` | Modify | Create and update take the new fields, expand bare sources (R37), rewrite bare links in the content (R38) before sectioning and embedding, return an unsupported `sources:` shape as `validation_error` naming `sources` before any storage call, fill baselines once, check size before the PUT, write `links` post-PUT, return both fields, and record `links` in failure entries |
 | `src/arkeology/tools/write_artifacts.py` | Modify | Descriptor keys. Reject the removed keys per entry. Expand each descriptor's bare sources (R37) and rewrite its content (R38), failing only the entry whose frontmatter `sources:` shape cannot be edited, with `validation_error` naming `sources` |
 | `src/arkeology/tools/migrate_artifacts.py` | Modify | Forward `sources`/`relationships` only; bare sources and content links are expanded on the delegated create (R37, R38), and an unsupported `sources:` shape fails only that entry (R38). *Uncertain:* confirm nothing else threads `references` |
-| `src/arkeology/tools/link_metadata.py` | Modify | Public `add_artifact_links`. Three fields, expand supplied sources (R37) before the keyed merge, fill, corrupt handling, vector write only for `commit_refs`. Remove `next_since_ulid` and the ULID mint behind it from the success response (R41). A stopping error names the failing artifact in `artifact_id` and lists the ids the call linked in `linked_ids`, with the counts when non-zero, on `annotation_unavailable`, the size-budget `validation_error`, `conflict` and `corrupt_metadata` (R21). Today the first two branches carry neither key, `conflict` carries `artifact_id` alone, and no branch carries `linked_ids`. This tool also builds `failure_logged` beside `vector_write_failed` on any response that lists an id whose vector write failed (R21, R24, `p3-t15` R11), so it is, with `update_artifact` (`p15-t78` R14), one of the two tools that return the flag in this phase; `p3-t15` R11 for the create and archive tools is B-25 |
+| `src/arkeology/tools/link_metadata.py` | Modify | Public `add_artifact_links`. Three fields, expand supplied sources (R37) before the keyed merge, fill, corrupt handling, vector write only for `commit_refs`. Remove `next_since_ulid` and the ULID mint behind it from the success response (R41). A stopping error names the failing artifact in `artifact_id` and lists the ids the call linked in `linked_ids`, with the counts when non-zero, on `annotation_unavailable`, the size-budget `validation_error`, `conflict` and `corrupt_metadata` (R21). Today the first two branches carry neither key, `conflict` carries `artifact_id` alone, and no branch carries `linked_ids`. This tool also builds `failure_logged` beside `vector_write_failed` on any response that lists an id whose vector write failed (R21, R24, `p3-t15` R11), so it returns the flag in this phase together with `update_artifact` and each entry of `update_artifacts` (`p15-t78` R3, R14); `p3-t15` R11 for the create and archive tools is B-25 |
 | `src/arkeology/tools/archive.py` | Modify | Carry `links` under the `references` rule. Add `corrupt_metadata`, `unchecked_referrers` and `referrer_check_scope` |
 | `src/arkeology/tools/delete.py` | Modify | Add `unchecked_referrers` and `referrer_check_scope`. Update the docstring gap text |
 | `src/arkeology/tools/_search_helper.py` | Modify | Rewrite `find_referrers`. `build_artifact_summary` loses `source_artifacts` |
@@ -1445,7 +1450,9 @@ Make these before the tests, on top of the T76–T81 and T87 amendments:
     - The resource text names no removed field, no `commit_sha` on `propose_commit_links`, and
       no cursor from the link call. The query-strategy resource's commit-link section holds the
       content `p15-t95` R5 states: the list, `add_artifact_links` as the link tool, the cursor taken
-      from the proposal, and the partial-confirmation rule. No server text (resource or tool
+      from the proposal, the partial-confirmation rule, and that a caller that holds no cursor asks
+      the operator before it sends a call without `since_ulid` (text tokens `holds no cursor` and
+      `asks the operator`). No server text (resource or tool
       description) bounds a proposal by the last-edit identifier of a session's first write: the
       `last_edited_ulid` row of the artifact schema text says only that the field orders writes.
     - The tool descriptions carry R5's two sentences: the `add_artifact_links` description says that

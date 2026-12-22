@@ -79,7 +79,7 @@ generated:
   at: 2026-10-13T19:23:58Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T11:42:56Z
+  at: 2026-12-22T12:18:33Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
@@ -249,7 +249,7 @@ current.
 | `tier` | `2` means project-local and never readable from another namespace. `3` means permanent and shareable. Cannot change on update. This is Arkeology's access tier, not OKF's trust tier: a reader derives the trust tier from `verified`, and Arkeology never computes or changes it | None; distinct from the §5.3 trust tiers | FR-09, FR-10, brainstorming-2026-09-17-okf-v02-adoption D41 |
 | `visibility` | `shared` or `hidden`. Only a tier-3 `shared` artifact is readable from another namespace | None | FR-10 |
 | `title` | Required. May change on update; `artifact_id` stays the same | §4.1 `title` (recommended in OKF, required here) | FR-09, AC-83 |
-| `description` | Required, at most 280 characters (the value of `DESCRIPTION_MAX_LENGTH`, R4) | §4.1 `description` | FR-09 |
+| `description` | Required, at most 280 characters (the value of `DESCRIPTION_MAX_LENGTH`, R4). It is the primary search signal, so write it as a tweet in the present tense and concretely: name the key outcome, the technology involved and any named constraint. Bad: `"Notes from the session on 2024-11-15"`. Good: `"Evaluates three auth strategies for the payments API; recommends JWT with rotating keys; identifies Redis session cache as a dependency"` | §4.1 `description` | FR-09, T95 R1 |
 | `tags` | Optional list of strings. Filterable | §4.1 `tags` | FR-09 |
 | `archived` | Boolean, always present. Only `archive_artifact` sets it, and an update carries it forward. No tool unsets it, and `purge_archived` deletes archived artifacts. It is the store's archive marker, not a lifecycle state. Filter values: `false` (the default), `true`, `"all"` | None; kept apart from §5.4 | brainstorming-2026-09-17-okf-v02-adoption D21, FR-05, FR-14; T76 |
 | `status` | `draft`, `stable`, `deprecated`, or `null` when none was given. The writer sets it on create or update; an update replaces it when it passes `status`, keeps it when it omits `status`, and removes it when it passes `status: null`. `set_artifact_status` changes it alone, and `null` there clears it; this neither re-embeds nor moves `revised`. OKF reads `null` as `stable`, and a `null` artifact is in force, but the filter `status="stable"` matches only a stored `stable`. Never taken from the content's frontmatter | §5.4 `status` | brainstorming-2026-09-17-okf-v02-adoption D22–D24, FR-67, FR-68, FR-75, AC-69, AC-71; T81 R3, T82 |
@@ -261,7 +261,7 @@ current.
 | `sources` | What the artifact was built from (derivation). Each entry is `{resource, last_modified?, id?, title?}`, and any `author`, `usage_count` or `usage_window` is kept as supplied. Sub-keys: `resource` is either a full-key URI, `arkeology://artifact/<namespace>/<id>.<ext>`, or an external URL, an unresolved path or a scope descriptor, stored as given and never followed. A bare `arkeology://artifact/<id>` is accepted as input on every write path and the server expands it, at write, to the writer's own namespace and `.md`. It is never stored and never returned, so a source in another namespace, or under another extension, is cited by full key. The server rewrites bare `arkeology://artifact/` links inside the content it stores the same way. `last_modified` is a snapshot of the source's revision time when this artifact was written, not a live copy. When it is omitted for a readable Arkeology source, it is filled from that source's current `revised.at`, or `generated.at` if never revised. A source is stale when its current time is later than its `last_modified`. `check_synthesis_freshness` reports stale sources of own-namespace `Synthesis` artifacts, and reports a source it cannot judge under `unchecked_sources` with reason `no_baseline` or `unreadable_timestamp`. `id` is a footnote label that joins body citations (`[^label]`) to the entry. It is never an artifact id, so do not resolve it. `title` is a display label. An update replaces the whole list, and omitting it clears the list. `add_artifact_links` adds entries keyed by `resource`, after a bare one is expanded, and keeps the first one. Returned by `read_artifact` and the create and update responses, and by `list_artifacts` only when called with `include_links=true`. Never a filter. A foreign reader gets entries pointing at artifacts it cannot read removed, with one `{withheld: n}` entry appended that carries the count. That entry has no `resource` and is not a source | §5.1 `sources`; the marker follows the proposal on issue #32 of the deprecated `GoogleCloudPlatform/open-knowledge-format` repository | brainstorming-2026-09-17-okf-v02-adoption D17–D19, D40, D43, D47, D48, FR-20, FR-51, FR-53, AC-18, AC-56, AC-57, AC-78; T84–T86 |
 | `relationships` | Typed claims about other artifacts (association, not derivation). Each entry is `{to, type, namespace?}`, and any per-edge `generated` or `verified`, or unknown key, is kept as supplied. `to` is always an id, never a path or a full key, and contains no `/`. `namespace` is optional and names the namespace that holds `to`; when it is absent the target is in this artifact's own namespace. The server never adds `namespace` for an own-namespace target. A relationship into another namespace must carry it, and an agent writes one with `add_artifact_links`. The target is `<namespace, or this artifact's namespace>/<to>.md`, so a target stored under another extension cannot be named here and is cited as a source, by full key. `type` is a case-sensitive string, for example `supersedes`, `builds_on` or `amends`. Edges are outbound only. A missing target is not an error. `supersedes` records lineage only: it never removes its target from the in-force view, and only the target's own `status: deprecated` does that. The update, return, filter and `{withheld: n}` rules are the same as for `sources`, except that `add_artifact_links` keys entries on the resolved target key and `type` together, and that a withheld relationship is removed whole, its `namespace` included | Not an OKF v0.2 key; an extension key shaped by the typed-relationships proposal on issue #16 of the deprecated `GoogleCloudPlatform/open-knowledge-format` repository; `namespace` is proposed in a comment of 2026-12-15 on issue #11 of `open-knowledge-format/open-knowledge-format` | brainstorming-2026-09-17-okf-v02-adoption D13, D17, D25, D47, FR-51, AC-70, AC-78; T84, T85 |
 | `commit_refs` | Git commit SHAs. They accumulate and are never removed: an update and `add_artifact_links` both merge. `read_artifact` always returns the full list; `list_artifacts` returns it only when called with `include_links=true`. The `commit_refs` filter applies AND semantics, with or without `include_links`, and sees only each artifact's 20 most recent (the value of `COMMIT_REFS_VECTOR_METADATA_MAX_ENTRIES`, R4) | Outside OKF's scope | FR-09, AC-57, C-07; T84; p3-t10-list-artifacts R11 |
-| `content` | The markdown body as written, frontmatter included, stored as supplied except for `arkeology://artifact/` links. At write, each one (in the frontmatter `sources:` list, block or flow style, and in body links) is rewritten to a full key with no `#fragment` and no `?query`: a bare `arkeology://artifact/<id>` is expanded to its full key, and a full key keeps its key. A body link's fragment is not lost, because it moves to a note right after the link, ` ("<fragment>" section)`. A frontmatter value's fragment is dropped, and so is a query anywhere. A link inside code, fenced or inline, is left as written. Returned by `read_artifact`, `synthesise_artifacts` and `arkeology://artifact/{id*}`. Where frontmatter and a field disagree, the field is the store's record. A foreign reader gets the `sources:` and `relationships:` frontmatter blocks redacted with the same marker. An own-namespace reader gets the bytes as stored | §4 concept document | brainstorming-2026-09-17-okf-v02-adoption D49, FR-10, AC-78; T81, T83, T84, T85 |
+| `content` | The markdown body as written, frontmatter included, stored as supplied except for `arkeology://artifact/` links. At write, each one (in the frontmatter `sources:` list, block or flow style, and in body links) is rewritten to a full key with no `#fragment` and no `?query`: a bare `arkeology://artifact/<id>` is expanded to its full key, and a full key keeps its key. A body link's fragment is not lost, because it moves to a note right after the link, ` ("<fragment>" section)`. A frontmatter value's fragment is dropped, and so is a query anywhere. A link inside code, fenced or inline, is left as written. Returned by `read_artifact`, `synthesise_artifacts` and `arkeology://artifact/{id*}`. Where frontmatter and a field disagree, the field is the store's record. A foreign reader gets the `sources:` and `relationships:` frontmatter blocks redacted with the same marker. An own-namespace reader gets the bytes as stored. To refer to another artifact the content mentions, link it by its `arkeology://artifact/` URI, not by a file path | §4 concept document | brainstorming-2026-09-17-okf-v02-adoption D49, FR-10, AC-78; T81, T83, T84, T85 |
 | `last_edited_ulid` | Opaque server token that changes only on create and update. Pass it as `if_match` to `update_artifact`, which then fails with `conflict` if the artifact has changed since. It is not provenance and is not comparable with `revised.at` | None | brainstorming-2026-09-17-okf-v02-adoption D19, FR-75, AC-86; T78, T79 |
 | `last_edited_at` | On search, synthesise and `propose_commit_links` results: when Arkeology stored the latest create or update, derived from `last_edited_ulid` (`null` if it cannot be parsed). This is storage time, so for an imported document it is the import time. Judge recency by `revised.at` or `generated.at` instead | None | brainstorming-2026-09-17-okf-v02-adoption D19; T79 |
 
@@ -404,7 +404,8 @@ Source: FR-18
 
 None of the five resources names, as a code span, any name that AC-80 lists as removed:
 `references`, `source_artifacts`, `author_role`, `date`, `timestamp`, `link_metadata`, the names of
-the two write tools T78 replaces, `overwrite`, `active` or `inactive`. A name inside braces is the
+the two write tools T78 replaces, `overwrite`, `active`, `inactive` or `commit_sha`, the former
+parameter of `propose_commit_links`, which T84 removes from the commit-link text. A name inside braces is the
 placeholder of a key format, such as `{date}` in the tier-2 key, and does not name the removed
 field.
 
@@ -433,7 +434,7 @@ Source: FR-18
 **Never:**
 - State behaviour that T76–T88 do not define. The resource describes; it decides nothing.
 - Change any tool, response, contract-defined semantics or data resource.
-- Edit README, SERVER-REFERENCE, AGENTS.md or the setup skill's agents snippet (T91).
+- Edit README, SERVER-REFERENCE or AGENTS.md (T91), or the agents snippet and its shipped copy (T95).
 
 AC-80 does not apply to this task: T89 removes no parameter, field or tool name.
 
@@ -473,8 +474,9 @@ No other contract changes.
 ### Testing Approach
 
 TDD: contract amendment, then test file first and confirmed failing, then `resources.py`. No
-acceptance criterion cites FR-18, so the tests below, with the Done review, prove FR-18 and plan.md's
-T89 Done condition. No file in the mutation `only_mutate` scope is touched, so no mutation run is
+acceptance criterion cites FR-18 except AC-92, which covers only FR-18's static server statement and is
+built by T95, so the tests below, with the Done review, prove the rest of FR-18 and plan.md's T89 Done
+condition. No file in the mutation `only_mutate` scope is touched, so no mutation run is
 needed.
 
 **Matching.** A table marks each token as a name or as text.
@@ -515,9 +517,9 @@ in-force and conventions checks included, is made on its own section and not on 
      | `last_edited_ulid` | `if_match` | |
      | `last_edited_at` | `revised.at` | |
      | `type` | | every name in `RECOMMENDED_ARTIFACT_TYPES` |
-     | `description` | | `str(DESCRIPTION_MAX_LENGTH)` |
+     | `description` | | `str(DESCRIPTION_MAX_LENGTH)`, `primary search signal`, `present tense`, `Bad:`, `Good:` |
      | `commit_refs` | | `str(COMMIT_REFS_VECTOR_METADATA_MAX_ENTRIES)` |
-     | `content` | | `fragment` |
+     | `content` | | `fragment`, `not by a file path` |
 
    - **In-force view (Story 3).** The in-force section contains the names `exclude_drafts`, `"all"`,
      `deprecated`, `supersedes` and `null`.

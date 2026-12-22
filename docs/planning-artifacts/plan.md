@@ -10,7 +10,7 @@ generated:
   at: 2026-05-29T10:46:28Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T11:42:56Z
+  at: 2026-12-22T12:18:33Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -37,7 +37,7 @@ This project runs as a **single open phase**, not a pre-planned roadmap. Complet
 - **Status legend:** ⬜ pending · 🔄 in progress · 🔍 in review · ✅ done · 🔴 blocked
 - **Delivery model:** each **Phase** is a coherent slice of value delivered as a set of tasks. A phase ends when we judge it done.
 
-**Current state:** Phase 15 — OKF v0.2 Adoption is open (T76–T92). Phases 1–14 are complete, and the latest tag is v0.7.1.
+**Current state:** Phase 15 — OKF v0.2 Adoption is open (T76–T96). Phases 1–14 are complete, and the latest tag is v0.7.1.
 
 ---
 
@@ -233,9 +233,9 @@ This phase superseded Phase 10's vector-only `commit_refs` storage with annotati
 
 56. ✅ **Deterministic, server-side content reference rewrite (frontmatter + body)** — `migrate_artifacts` itself rewrites every occurrence of an already-resolved frontmatter reference path, in frontmatter and body link targets, to `arkeology://artifact/{id}`, reversing ADR-012's skill-only rewrite for this bounded case (FR-52; ADR-012).
 
-57. ✅ **Guard coverage in `link_metadata.py` and `reconcile.py`** — both paths run the metadata-budget check before their vector write, as the write path already did (ADR-2026-08-13 D1; also closes I-4).
+57. ✅ **Guard coverage in `link_metadata.py` and `reconcile.py`** — both paths run the metadata-budget check before their vector write, as the write path already did (ADR-2026-08-13 D1).
 
-58. ✅ **Split-store decision: `references` removed from S3 Vectors metadata, `commit_refs` capped at 20** — annotations became the sole store of `references`, and the vector copy of `commit_refs` keeps only the 20 most recent entries while annotations keep the full list (ADR-2026-08-13 D2; also closes I-2).
+58. ✅ **Split-store decision: `references` removed from S3 Vectors metadata, `commit_refs` capped at 20** — annotations became the sole store of `references`, and the vector copy of `commit_refs` keeps only the 20 most recent entries while annotations keep the full list (ADR-2026-08-13 D2).
 
 59. ✅ **Remove `references=` filter param from `list_artifacts`; `commit_refs=` unchanged** — a breaking removal, since `references` is no longer vector-filterable after T58 (ADR-2026-08-13 D6; OQ6).
 
@@ -243,21 +243,21 @@ This phase superseded Phase 10's vector-only `commit_refs` storage with annotati
 
 61. ✅ **Migration self-heal: `skipped_unindexed` classification** — migration reports a candidate that exists in S3 but is unindexed as `skipped_unindexed` and points it at `reconcile_index` (ADR-2026-08-13 D3; OQ3).
 
-62. ✅ **Bounded `reconcile_index` failure-log retry** — a failure-log entry stops auto-retrying after three failed replays and is reported once in a new `stuck_failures` field (ADR-2026-08-13 D4; OQ4; also closes H-2).
+62. ✅ **Bounded `reconcile_index` failure-log retry** — a failure-log entry stops auto-retrying after three failed replays and is reported once in a new `stuck_failures` field (ADR-2026-08-13 D4; OQ4).
 
-63. ✅ **Codebase-hygiene pass: shared namespace-check/cross-namespace/fetch helpers + bounded concurrency** — the shared `is_own_scope`, `is_cross_scope_readable`, and `fetch_vectors_by_metadata` helpers, plus bounded concurrency for the remaining sequential per-artifact loops (I-3, F-1, F-3, H-1).
+63. ✅ **Codebase-hygiene pass: shared namespace-check/cross-namespace/fetch helpers + bounded concurrency** — the shared `is_own_scope`, `is_cross_scope_readable`, and `fetch_vectors_by_metadata` helpers, plus bounded concurrency for the remaining sequential per-artifact loops.
 
-64. ✅ **I-6 — Validate `file_extension` starts with `.` in `migrate_artifacts.py`'s skip-existing pre-check** — rejected with the same validation error `write.py` uses.
+64. ✅ **Validate `file_extension` starts with `.` in `migrate_artifacts.py`'s skip-existing pre-check** — rejected with the same validation error `write.py` uses.
 
 65. ✅ **J-2 — `check_synthesis_freshness(confirm=True)`'s `all_fresh` must also require `delete_failed` empty** — a malformed synthesis whose S3 delete failed no longer lets `all_fresh` report true.
 
-66. ✅ **C-1 — Distinguish `VectorDistanceMissingError` (index corruption) from ordinary transient errors in `run_search_loop`** — index corruption gets a distinct log line and a response-level flag, without aborting the search or dropping partial results.
+66. ✅ **Distinguish `VectorDistanceMissingError` (index corruption) from ordinary transient errors in `run_search_loop`** — index corruption gets a distinct log line and a response-level flag, without aborting the search or dropping partial results.
 
 67. ✅ **J-1 — `write_artifact`'s orphan-vector cleanup: retry inline, fall back to a `reconcile_index` repair mechanism** — orphan-vector deletion retries inline and, once exhausted, logs a new failure-log entry kind that `reconcile_index` repairs under T62's bounded-retry rules.
 
-68. ✅ **Cleanup-hygiene batch 2: reuse/DRY findings F-2, F-4, F-5, F-6, G-1, G-3 + H-3 concurrency** *(no dedicated spec)* — seven small shared helpers and fixes, each closing one duplication or latency finding.
+68. ✅ **Cleanup-hygiene batch 2: reuse/DRY findings and a concurrency fix** *(no dedicated spec)* — seven small shared helpers and fixes, each closing one duplication or latency finding.
 
-69. ✅ **Convention-class cleanup: C-2, C-3, D-1, E-1, E-2, I-1** *(no dedicated spec)* — the six remaining convention-class findings from the 2026-08-13 full-codebase review, none a broken behaviour.
+69. ✅ **Convention-class cleanup** *(no dedicated spec)* — the six remaining convention-class findings from the 2026-08-13 full-codebase review, none a broken behaviour.
 
 ---
 
@@ -281,7 +281,7 @@ Goal: close the findings of the 2026-09-05 whole-repository consistency review, 
 
 74. ✅ **Fix the 2026-09-06 diff-review findings** *(no dedicated spec)* — closed the review of commits `35b04a8..88cc6e5`, correcting the affected contracts and requirements to the sole-source-of-truth model and adding AC-68 to pin the annotation restore rule (FR-17, FR-51, FR-54, FR-56, C-07, AC-57, AC-59, AC-60, AC-61, AC-68).
 
-75. ✅ **Minor-hygiene batch: startup/health robustness, sanitized error echoes, stale-comment cleanup, and shared-helper reuse** *(no dedicated spec)* — a structured startup error for unmapped `get_object` failures, per-invocation health probe keys, two stale comments corrected, shared error-helper reuse, and four cross-module private names made public; the MN-9 sanitized error echo was later reverted, so every surface again reports the underlying exception text (MN-1, MN-8, MN-9, MN-10, MN-14, MN-16, MN-20).
+75. ✅ **Minor-hygiene batch: startup/health robustness, sanitized error echoes, stale-comment cleanup, and shared-helper reuse** *(no dedicated spec)* — a structured startup error for unmapped `get_object` failures, per-invocation health probe keys, two stale comments corrected, shared error-helper reuse, and four cross-module private names made public; the sanitized error echo was later reverted, so every surface again reports the underlying exception text.
 
 ## Phase 15 — OKF v0.2 Adoption
 
@@ -291,8 +291,9 @@ open type list, and an in-force default view — as one breaking release, with a
 skill for deployments that already hold artifacts. Decisions:
 [`adr-2026-09-25-okf-v02-adoption.md`](../architecture-decisions/adr-2026-09-25-okf-v02-adoption.md),
 from [`brainstorming-2026-09-17-okf-v02-adoption.md`](../brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md).
-Requirements: FR-01, FR-04, FR-05, FR-08–FR-10, FR-14, FR-15, FR-17–FR-24, FR-26, FR-31,
-FR-35, FR-45, FR-46, FR-48, FR-51–FR-56, FR-59, FR-67–FR-74, NFR-12, NFR-18, C-01, C-06, C-07, C-08.
+Requirements: FR-01, FR-04, FR-05, FR-07–FR-10, FR-13–FR-15, FR-17–FR-26, FR-31,
+FR-35, FR-45, FR-46, FR-48, FR-51–FR-56, FR-59, FR-67–FR-76, NFR-03, NFR-12, NFR-13,
+NFR-16–NFR-18, C-01, C-06, C-07, C-08.
 
 **How each task runs (TDD).** Every task below changes behaviour, so each gets its own spec in
 `docs/specs/p15-t<n>-<slug>.md` before any code; tasks 91, 93, 94 and 96 are the exceptions: 91 is

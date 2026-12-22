@@ -50,10 +50,18 @@ sources:
     resource: docs/specs/p3-t15-partial-write-failure-log.md
     title: T15 — Partial Write Failure Log
     last_modified: 2026-11-10T16:24:49Z
+  - id: spec-t84
+    resource: docs/specs/p15-t84-sources-relationships.md
+    title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
+    last_modified: 2026-12-22T12:48:55Z
+  - id: spec-t88
+    resource: docs/specs/p15-t88-migration-frontmatter.md
+    title: T88 — Migration Skill for OKF v0.2 Frontmatter
+    last_modified: 2026-12-22T12:18:33Z
   - id: backlog
     resource: docs/planning-artifacts/backlog.md
     title: Backlog
-    last_modified: 2026-12-22T11:42:56Z
+    last_modified: 2026-12-22T12:18:33Z
   - id: review-2026-11-10
     resource: .docs/reviews/architecture-review-2026-11-10-arkeology.md
     title: Architecture review — Arkeology (whole design record)
@@ -66,7 +74,7 @@ generated:
   at: 2026-10-13T13:02:46Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T11:42:56Z
+  at: 2026-12-22T12:18:33Z
 verified:
   - by: "human:mlnrt"
     at: 2026-11-16T10:34:57Z
@@ -479,7 +487,7 @@ Source: None
 - Add a case-insensitive uniqueness lookup.
 - Touch the archive marker's rename (T76), the type list (T77), provenance (T79) or link-field
   storage (T84).
-- Edit the plugins' skills or agent snippets (T88, T91), README, SERVER-REFERENCE, CHANGELOG or
+- Edit the plugins' skills (T88, T91), the agents snippet (T95), README, SERVER-REFERENCE, CHANGELOG or
   AGENTS.md (T91).
 - Change `migrate_artifacts`' skip-existing semantics.
 

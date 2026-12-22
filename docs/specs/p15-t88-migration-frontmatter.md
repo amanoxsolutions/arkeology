@@ -122,10 +122,14 @@ sources:
     resource: docs/planning-artifacts/backlog.md
     title: Backlog
     last_modified: 2026-12-16T09:40:02Z
+  - id: spec-t31a
+    resource: docs/specs/p9-t31a-setting-up-arkeology-skill.md
+    title: T31a — Setting-Up-Arkeology Skill
+    last_modified: 2026-11-15T20:28:28Z
   - id: spec-t95
     resource: docs/specs/p15-t95-snippet-slimming.md
-    title: T95 — Snippet Slimming
-    last_modified: 2026-12-22T11:48:27Z
+    title: "T95 — Snippet Slimming: Behaviour Stays in the Project, Mechanics Move to the Server"
+    last_modified: 2026-12-22T12:18:33Z
   - id: skill
     resource: plugins/arkeology/skills/migrating-to-arkeology/SKILL.md
     title: Migrating to Arkeology (skill)
@@ -155,6 +159,8 @@ relationships:
     type: builds_on
   - to: p10-t39-caller-controlled-artifact-concurrency
     type: builds_on
+  - to: p9-t31a-setting-up-arkeology-skill
+    type: amends
   - to: p12-t51-migration-reference-rewrite
     type: amends
   - to: p12-t56-deterministic-content-reference-rewrite
@@ -164,7 +170,7 @@ generated:
   at: 2026-10-13T18:53:42Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T11:42:56Z
+  at: 2026-12-22T12:18:33Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-14T16:24:52Z
@@ -795,7 +801,7 @@ Source: FR-26, NFR-18; Operator, 2026-12-16
 
 The optional setting `MIGRATION_SOURCE_ROOT` names an absolute directory. The operator sets it in the
 server's environment: no tool takes it as a parameter, no descriptor carries it, and the model never
-sets it. It is set in the `arkeology` entry of the project's own client file and never in the `.env` of
+sets it. It is set in the `arkeology` entry of the project's own client file (a client with no project file, such as Claude Desktop, takes it in its own `arkeology` entry, by hand, R45) and never in the `.env` of
 the Arkeology installation, because that file reaches every client launched from the installation, the
 Claude Desktop entry and every project set up before this release included, and would give them a root
 that R45's stop is meant to make the operator choose (decided by the operator on 2026-12-22). The rule is
@@ -1871,8 +1877,7 @@ mutation scope, so whether to admit it is the operator's decision (Hand-offs).
 - **The operator, before dispatch.** Nothing is open on R39 to R45. NFR-18 (Must) and AC-91 were
   finalised on 2026-12-16, and so were the size bound, the extensions and the client files. On
   2026-12-22 the operator decided the last two: R41's one shared message with its `reason` code, and
-  R40's and R45's rule that the setting never goes in the Arkeology installation's `.env`. This spec
-  needs a fresh verification, because its `revised` has moved since its last one.
+  R40's and R45's rule that the setting never goes in the Arkeology installation's `.env`.
 - **T91 (documentation).** Document `MIGRATION_SOURCE_ROOT` in `README.md` and `SERVER-REFERENCE.md`: an
   optional absolute existing directory, validated at startup; the path form and its precondition that
   the server runs beside the files; that a refused path gives one message for the cases that depend on

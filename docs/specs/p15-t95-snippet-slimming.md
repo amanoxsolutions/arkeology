@@ -142,8 +142,6 @@ relationships:
     type: amends
   - to: p15-t78-create-update-split
     type: builds_on
-  - to: p15-t84-sources-relationships
-    type: builds_on
   - to: p15-t89-schema-resource
     type: builds_on
 generated:
@@ -151,7 +149,7 @@ generated:
   at: 2026-12-16T12:30:36Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T11:48:27Z
+  at: 2026-12-22T12:18:33Z
 verified:
   - by: "axians-architect/claude-sonnet-5-5"
     at: 2026-12-17T09:34:01Z
@@ -395,8 +393,8 @@ field, and with the required token of each step (R1):
    rest are linked once the cause is resolved.
 3. When the session no longer holds the list, ask Arkeology to propose the unlinked artifacts, starting
    from the point the session's last proposal reached when the session remembers one. When the session
-   remembers none, first ask the operator whether to propose from the beginning, saying that the answer
-   can be long when the namespace holds a migration or teammates' unlinked work, and ask Arkeology only
+   remembers none, first ask the operator whether to propose from the beginning
+   (`whether to propose from the beginning`), saying that the answer can be long when the namespace holds a migration or teammates' unlinked work, and ask Arkeology only
    on the operator's yes. When the operator asks which artifacts were never linked (`never linked`), ask
    for the proposal from the beginning at once, without that question and whatever the session
    remembers. Show each proposed artifact with its title, type and last-edit time, and link only those
@@ -463,7 +461,7 @@ section states, in this order:
 3. **The fallback.** For a list the session no longer holds, `propose_commit_links(since_ulid=<cursor>)`,
    which takes no `commit_sha`: a call that passes one fails with `validation_error` naming
    `add_artifact_links` (`p15-t84` R39). The bound is the cursor the caller holds; a caller that holds
-   none asks the operator before it sends a call without `since_ulid` (R4 item 3), because that call
+   no cursor asks the operator before it sends a call without `since_ulid` (R4 item 3), because that call
    proposes every unlinked artifact in the namespace and can be long. When the operator asks which
    artifacts were never linked, the call carries no `since_ulid` whatever cursor the caller holds, and no
    question comes first, because only an unbounded proposal reaches the entries the operator left out
@@ -628,7 +626,7 @@ needs only once.
 
 Source: FR-24; `p9-t31a` R36; B-18
 
-### R9 — A skill that finds a project's snippet out of date offers a refresh and replaces it only on the operator's yes; a copy with no markers counts as out of date
+### R9 — A skill that finds a project's snippet out of date offers a refresh and replaces it only on the operator's yes, except that a re-run of setup replaces it in place; a copy with no markers counts as out of date
 
 WHEN a skill compares a project's snippet with the shipped one THE SYSTEM SHALL apply `p9-t31a` R37's
 procedure with the revision as the stamp:
@@ -637,7 +635,7 @@ procedure with the revision as the stamp:
 |---|---|
 | Revision equal to the shipped one | Says in one line that it is current, and changes nothing |
 | Revision higher than the shipped one | Says in one line that the installed skills are older than the project's copy and should be synced, offers no replacement, and changes nothing |
-| Revision lower than the shipped one, or no markers | Names both revisions, or says the project's has none; says replacing discards any edit made between the markers; replaces in place only on the operator's yes (with the variant `adr_strategy` selects), and on no leaves `AGENTS.md` unchanged |
+| Revision lower than the shipped one, or no markers | Names both revisions, or says the project's has none; says replacing discards any edit made between the markers; replaces in place only on the operator's yes (with the variant `adr_strategy` selects), and on no leaves `AGENTS.md` unchanged. A re-run of setup is the exception: it replaces in place without asking, as `p9-t31a` R20 states, because the operator asked for the re-run |
 | Absent from `AGENTS.md`, or no `AGENTS.md` | Says nothing about it, and changes nothing |
 
 The three places that compare keep their rules otherwise: `p9-t31a` R20 (re-running setup replaces the
@@ -649,13 +647,14 @@ skill checks after the update action, and in OpenCode before the cache clear).
 
 The sync that installs this release runs the previous release's sync skill, which has no snippet check,
 and a Claude Code skill's new text applies only after `/reload-plugins`; so that sync offers no refresh,
-and the first run of any of the three skills afterwards does (T91's hand-off says so).
+and the first run of the sync or migration skill afterwards does, while a re-run of setup replaces the copy in place (T91's hand-off says so).
 
 **Example**
 
-- Given a project set up from release 0.7.1, whose copy has no markers, when any of the three skills of
-  this release runs, then it says the project's snippet has no revision and offers the refresh; on no,
-  `AGENTS.md` is byte for byte unchanged.
+- Given a project set up from release 0.7.1, whose copy has no markers, when the sync or the migration
+  skill of this release runs, then it says the project's snippet has no revision and offers the refresh;
+  on no, `AGENTS.md` is byte for byte unchanged. When the operator re-runs setup instead, the unmarked
+  copy is replaced in place with no question.
 - Given a project at revision 1 and a shipped snippet at revision 1, then no question is asked.
 - Given a project at revision 2, committed by a teammate, and skills that ship revision 1, then the skill
   says the installed skills are older and should be synced, and asks nothing about replacing the text.
@@ -921,8 +920,8 @@ touched, so no mutation run is needed.
    - R10 items 3 and 4, and R1's absences and the two ADR variants' labels.
    - R10 item 5, presence: the required tokens of R1's Stays blocks, including `arkeology:config`,
      `local_only_types` and `local_only_paths` for the never-write instruction (AC-28), and R4's
-     `not yet linked`, `after every commit`, `never linked` and `confirm`. Confirm that dropping each
-     one fails the test.
+     `not yet linked`, `after every commit`, `whether to propose from the beginning`, `never linked` and
+     `confirm`. Confirm that dropping each one fails the test.
 3. `tests/unit/test_resources.py` → `resources.py`: R7's length, the phrases `search before`,
    `later session` and `confirmation` and `AGENTS.md` in the first 512 characters, no name, every named
    URI registered or the `arkeology://schema/` prefix.
@@ -945,9 +944,9 @@ with the operator's approval.
 
 | To | Hand-off |
 |---|---|
-| The PM, before dispatch | Requirement rows (through `writing-requirements`, with the operator's confirmation): FR-24 (a copy is marked with the snippet revision it was taken from), FR-45 (the check names both revisions), NFR-12 (the snippet's content is R1's Stays rows; the rest is in the resources), FR-35 (withdrawn) and AC-47 (one prompt per sync, by R11) are done. The operator confirmed on 2026-12-17, and the architect applies in `requirements.md` in the same pass: FR-23 and AC-21 (compare the revision of the guidance, "an earlier revision" or none, as FR-24 and FR-45 do), FR-24 (the guidance is written before the health check), NFR-12 (the pipeline rules may name the one repair call and the result fields they act on; no file or key names), FR-18 (one sentence for the static server instructions), and the clean-up of NFR-12, FR-31, FR-35 and AC-47. The operator confirmed on 2026-12-22, and the architect applied: FR-24 (a copy that records a later revision than the guidance the skill ships is left unchanged), FR-18 (the bound of 1,024 characters on the statement) and the new row AC-92, which verifies FR-18. FR-35's pointer names `p15-t95-snippet-slimming` R11 until `p9-t33c` is amended. Resolved Questions 1 to 7 record the rulings, and no question is open. The plan's task 95 trace adds FR-18, FR-23 and AC-21; its Done adds AC-28, AC-47 and AC-92 and reads that every installed copy "is offered the refresh at its first run of a skill of this release". When the task lands, delete backlog row B-18 and the B-20 rows it carried, and remove cross-references to them, per AGENTS.md; B-25 stays until the failure-log rules are built |
+| The PM, before dispatch | Requirement rows (through `writing-requirements`, with the operator's confirmation): FR-24 (a copy is marked with the snippet revision it was taken from), FR-45 (the check names both revisions), NFR-12 (the snippet's content is R1's Stays rows; the rest is in the resources), FR-35 (withdrawn) and AC-47 (one prompt per sync, by R11) are done. The operator confirmed on 2026-12-17, and the architect applies in `requirements.md` in the same pass: FR-23 and AC-21 (compare the revision of the guidance, "an earlier revision" or none, as FR-24 and FR-45 do), FR-24 (the guidance is written before the health check), NFR-12 (the pipeline rules may name the one repair call and the result fields they act on; no file or key names), FR-18 (one sentence for the static server instructions), and the clean-up of NFR-12, FR-31, FR-35 and AC-47. The operator confirmed on 2026-12-22, and the architect applied: FR-24 (a copy that records a later revision than the guidance the skill ships is left unchanged), FR-18 (the bound of 1,024 characters on the statement) and the new row AC-92, which verifies FR-18. FR-35's pointer names `p15-t95-snippet-slimming` R11 until `p9-t33c` is amended. Resolved Questions 1 to 7 record the rulings, and no question is open. The plan's task 95 trace adds FR-18, FR-23 and AC-21; its Done adds AC-28, AC-47 and AC-92 and reads that every installed copy "is offered the refresh at its first run of the sync or migration skill of this release", and is replaced in place at a re-run of setup. When the task lands, delete backlog row B-18 and the B-20 rows it carried, and remove cross-references to them, per AGENTS.md; B-25 stays until the failure-log rules are built |
 | `p15-t84` (blocking: this spec is accepted first) | Its `resources.py` row writes R5's commit-link section, replacing the third variant of the protocol, and renames the synthesis write-back; the same row drops the first-write bound from the `last_edited_ulid` entry of the artifact schema text ("use as `since_ulid` in `propose_commit_links`"), which R5 item 3 retires. Its `server.py` docstring rows write the two sentences R5 gives the tool descriptions; its tests add: the section names no `commit_sha` on `propose_commit_links`, no cursor from the link call, `add_artifact_links` and the partial-confirmation rule. T84 keeps the server's half of the protocol (no `commit_sha`, the cursor minted before the scan, no cursor from the link call) and points to R5 for the caller's half: adoption, partial confirmation, what leaves the list after a stopping error. Its Hand-offs bullets on the snippet-slimming task are answered by R4 and R5 |
-| `p15-t89` | R7's `description` row gains the guidance the snippet loses: the field is the primary search signal; at most 280 characters, present tense, concrete; name the outcome, the technology and any named constraint; one bad and one good example. Its `content` entry gains one sentence: link an artifact the content mentions by its `arkeology://artifact/` URI, not a file path. A test token for each. A note for T89's developer, since the stable spec is not edited by this task: its prescribed `last_edited_ulid` row ends "Pass it as `since_ulid` to `propose_commit_links`"; R5 item 3 drops the first-write bound, so the row says only that the field orders writes |
+| `p15-t89` | R7's `description` row carries the guidance the snippet loses: the field is the primary search signal; at most 280 characters, present tense, concrete; name the outcome, the technology and any named constraint; one bad and one good example. Its `content` entry carries one sentence: link an artifact the content mentions by its `arkeology://artifact/` URI, not a file path. A test token for each. T89 states all of this in its R7 rows and its token table. |
 | `p9-t31a` | R20 and R37 say revision for stamp, and R20 leaves a copy at a higher revision unchanged (R9); R21's content list is replaced by R1's table; R26 and R28 point to R3 as their home, which states them without `failure_logged`; R35 is replaced by R4 and R5; R36 says revision (R8); R1, R16, R19, R33, R34 and Boundaries take R13's order; Step 4's "smoke test (Step 5)" becomes "AGENTS.md configuration (Step 5)"; the Files rows for the markers and stamp, `test_snippet_stamp_drift.py` and the version-file row are replaced by R10; the Testing Approach checklist lines on stamp equality go |
 | `p9-t31b` | R4 says revision for stamp and names the step that holds the check |
 | `p9-t34` | R8 says revision for stamp; the example's release numbers become revisions; Testing Approach item 7 says the same |
@@ -957,7 +956,7 @@ with the operator's approval.
 | The backlog | B-25 records `p3-t15` R7 (the per-user failure-log location) and R11 (`failure_logged` on create, bulk and archive responses) as not built (R12). Created by the architect pass of 2026-12-17; deleted when a task builds them, and the pipeline rules (R3) may then use them at the price of a revision bump |
 | The contract author | The `arkeology.resources` symbol (R7) before the tests |
 | T88 | Follows this task; its migration `SKILL.md` rows describe the skill after R12's baseline and R9, and its Step 5 text gains one sentence, "the migration's writes are not on the session's commit list" (R4), with a text check in its step 3 |
-| T91 | `CHANGELOG.md`: the snippet is now policy only, every installed copy is offered a refresh once because none has markers, and the server sends instructions. The sync that installs this release runs the previous release's sync skill, which has no snippet check, so `CHANGELOG.md` and the README's upgrade step tell the operator to run the sync skill once more, or re-run setup, to be offered the refresh. This release's skills need this release's server, and the sync skill updates skills only, so both are updated together. The setup and migration documentation follows R1. Before the release, confirm every destination in R1's table has landed |
+| T91 | `CHANGELOG.md`: the snippet is now policy only, every installed copy is offered a refresh once, by the sync or migration skill, because none has markers, and the server sends instructions. The sync that installs this release runs the previous release's sync skill, which has no snippet check, so `CHANGELOG.md` and the README's upgrade step tell the operator to run the sync skill once more, to be offered the refresh, or to re-run setup, which replaces the copy in place. This release's skills need this release's server, and the sync skill updates skills only, so both are updated together. The setup and migration documentation follows R1. Before the release, confirm every destination in R1's table has landed |
 
 ## 10. Open Questions
 
