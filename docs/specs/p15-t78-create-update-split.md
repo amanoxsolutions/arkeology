@@ -50,6 +50,10 @@ sources:
     resource: docs/specs/p3-t15-partial-write-failure-log.md
     title: T15 — Partial Write Failure Log
     last_modified: 2026-11-10T16:24:49Z
+  - id: backlog
+    resource: docs/planning-artifacts/backlog.md
+    title: Backlog
+    last_modified: 2026-12-22T11:42:56Z
   - id: review-2026-11-10
     resource: .docs/reviews/architecture-review-2026-11-10-arkeology.md
     title: Architecture review — Arkeology (whole design record)
@@ -62,10 +66,14 @@ generated:
   at: 2026-10-13T13:02:46Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-11-16T09:47:17Z
+  at: 2026-12-22T11:42:56Z
 verified:
   - by: "human:mlnrt"
     at: 2026-11-16T10:34:57Z
+  - by: "axians-architect/claude-sonnet-5-5"
+    at: 2026-12-17T09:34:01Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T11:57:32Z
 ---
 
 # T78 — Split Writing into `create_artifact` / `update_artifact`; Drop `overwrite`
@@ -130,9 +138,17 @@ Source: FR-01, FR-08, FR-13, FR-15, FR-25, C-05, brainstorming-2026-09-17-okf-v0
 ### R3 — A successful create returns what `write_artifact` returns today, and all other behaviour is unchanged
 
 When `create_artifact` succeeds, it returns what `write_artifact` returns today. All other
-behaviour (validation, metadata budgets, section pipeline, annotation write, failure log and
-its `failure_logged` flag) is unchanged. Until T76 lands, `create_artifact` keeps today's `status`
-parameter; T76 removes the archive-marker parameter from `create_artifact`.
+behaviour (validation, metadata budgets, section pipeline, annotation write and the failure log) is
+unchanged. Until T76 lands, `create_artifact` keeps today's `status` parameter; T76 removes the
+archive-marker parameter from `create_artifact`.
+
+The `failure_logged` flag is not part of what stays unchanged, because no write tool returns it
+today: `p3-t15-partial-write-failure-log` R11 defines it and the `arkeology.tools.write` contract
+declares it, but it was never built, and the failure log's per-user default location (R7 of that
+spec) was not built either. This task builds the flag only for `update_artifact` (R14), and so for
+each entry of `update_artifacts`, which delegates to it; `add_artifact_links` gains it from
+`p15-t84-sources-relationships` R21 and R24. Its absence on `create_artifact`, `create_artifacts` and
+`archive_artifact`, and the default location, are tracked by B-25.
 
 Source: FR-01, FR-08, FR-13, FR-15, FR-25, C-05, brainstorming-2026-09-17-okf-v02-adoption D51
 
@@ -323,7 +339,8 @@ Source: FR-25, FR-76, AC-85, brainstorming-2026-09-17-okf-v02-adoption D51
 ### R19 — `migrate_artifacts` delegates to `create_artifacts` and never updates
 
 `migrate_artifacts` delegates to `create_artifacts`. Its skip-existing behaviour is unchanged and
-it never updates.
+it never updates. A descriptor that still carries `overwrite` is not forwarded: R25 fails that
+entry.
 
 Source: FR-25, FR-76, AC-85, brainstorming-2026-09-17-okf-v02-adoption D51
 
@@ -349,7 +366,8 @@ Source: AC-80, brainstorming-2026-09-17-okf-v02-adoption D42
 When a call to `create_artifact`, `create_artifacts`, `update_artifact` or `update_artifacts`
 passes an `overwrite` argument, the call returns `validation_error` naming `update_artifact`
 (`update_artifacts` for the bulk tools). When a bulk descriptor carries an `overwrite` key, that
-entry fails the same way.
+entry fails the same way. `migrate_artifacts` is not one of the four tools: R25 governs its
+descriptors' `overwrite` key, and that rule names `create_artifact`.
 
 Source: AC-80, brainstorming-2026-09-17-okf-v02-adoption D42
 
@@ -384,6 +402,46 @@ No case-insensitive id check is added. Ids that differ only in case are distinct
 
 Source: AC-80, brainstorming-2026-09-17-okf-v02-adoption D42, D51, FR-08
 
+### R25 — A `migrate_artifacts` descriptor carrying `overwrite` fails that entry with `validation_error` naming `create_artifact`
+
+WHEN a `migrate_artifacts` descriptor carries an `overwrite` key, whatever its value, THE SYSTEM
+SHALL fail that entry with `validation_error` whose message names `overwrite` and
+`create_artifact`, and SHALL neither check that candidate for an existing artifact nor write it.
+The other entries of the call proceed. With `dry_run=False` the failed entry is reported in
+`results` at its position as `{"error": "validation_error", "message": …}`, the shape
+`migrate_artifacts` already gives a `file_extension` that does not start with `.`. A dry run
+(`dry_run=True`) is unchanged by this task, because its response has no per-entry error slot;
+`p15-t88` R27 adds that slot and extends this failure to a dry run.
+
+The check is `migrate_artifacts`' own and runs in the skip-existing pass before the candidate's key
+is computed. Delegating it would not work: a candidate that already exists is skipped before
+`create_artifacts` is called, so its `overwrite` key would pass unnoticed, and `create_artifacts`
+would name `update_artifacts` (R21), which a tool that never updates (R19) cannot offer.
+
+**Example**
+
+- Given two descriptors, the first carrying `overwrite: true` and the second plain, when
+  `migrate_artifacts` runs with `dry_run=False`, then the first entry is a `validation_error`
+  naming `create_artifact`, the second is written, and no `head_object` or `put_object` call was
+  made for the first (AC-80).
+- Given a descriptor carrying `overwrite: false` whose artifact already exists, then its entry is
+  that `validation_error`, not a `skipped_existing` entry.
+
+**Why:** AC-80 and the plan's removed-name rule reject a removed name with a message naming its
+replacement, and allow no alias. This rule also fixes a breach that B-20 records: the migrate
+contract's `overwrite` row says "Never read. Every write is made with `overwrite` off, whatever a
+descriptor carries", but the code does not keep it. `write_artifacts` passes
+`descriptor.get("overwrite", overwrite)` through to the write, so a migrate descriptor carrying
+`overwrite: true` is written with the collision guard off. Two ways to close it were weighed. Silently
+ignoring the key, so that a descriptor carrying it behaves as if it did not, is what that contract row
+promises; it was rejected in the architect's decision of 2026-12-16, put to the operator, because a
+caller still using the removed parameter would never learn it, which is an alias in effect. Failing
+the entry was chosen. It names `create_artifact` rather than R21's `update_artifact` because
+`migrate_artifacts` only creates (R19), so the create path is the one it can point to. The contract
+row therefore changes with this task (Contracts below).
+
+Source: AC-80, brainstorming-2026-09-17-okf-v02-adoption D42; architect decision 2026-12-16, put to the operator
+
 ## 8. Rules — Module layout
 
 ### R24 — The create and update pairs share their modules
@@ -414,7 +472,8 @@ Source: None
 - Changing `CAS_MAX_ATTEMPTS`.
 
 **Never:**
-- Add stub tools, aliases or a kept `overwrite` parameter for removed names.
+- Add stub tools, aliases or a kept `overwrite` parameter for removed names, or let
+  `migrate_artifacts` silently ignore a descriptor's `overwrite` key (R25).
 - Check existence for an update with a read-then-write. It must be a condition on the write itself.
 - Derive or change a key on update, or apply a partial patch.
 - Add a case-insensitive uniqueness lookup.
@@ -437,8 +496,8 @@ Source: None
 | `src/arkeology/tools/write.py` | Modify | `write_artifact` becomes `create_artifact`; new `update_artifact`. Split `write_artifact_inner` into a create path (no `head_object`, conditional create) and an update path (the existing CAS branch, keyed on `artifact_id`, with not-found, immutables, `if_match` and carry-forward added). Reuse `coerce_tier` and `is_own_scope` from `_scope.py` |
 | `tests/unit/test_tools_write_artifacts.py` | Modify | Rename to `create_artifacts`; drop `overwrite` cases; add `update_artifacts` tests |
 | `src/arkeology/tools/write_artifacts.py` | Modify | `write_artifacts` becomes `create_artifacts`; new `update_artifacts` (own required fields, duplicate-id pre-flight, per-entry `if_match`, same `clamp_concurrency`); reject a descriptor `overwrite` key in both |
-| `tests/unit/test_tools_migrate_artifacts.py` | Modify | Delegation target is `create_artifacts`; no `overwrite` forwarded |
-| `src/arkeology/tools/migrate_artifacts.py` | Modify | Import and call `create_artifacts`; drop `overwrite=False`; update comments |
+| `tests/unit/test_tools_migrate_artifacts.py` | Modify | Delegation target is `create_artifacts`; no `overwrite` forwarded; add R25's cases (Testing Approach, "Migrate") |
+| `src/arkeology/tools/migrate_artifacts.py` | Modify | Import and call `create_artifacts`; drop `overwrite=False`; update comments, including the one that says the skip-existing filter is never bypassed with `overwrite=True`. Add R25's check: in the skip-existing first pass, after the generation-failure branch and before the key is computed, a descriptor carrying `overwrite` gets `{"error": "validation_error", "message": …}` naming `overwrite` and `create_artifact` and is left out of the existence check and the write |
 | `tests/unit/test_server.py` | Modify | Delete the `overwrite` forwarding tests; add registration and forwarding tests for the four tools; add the AC-80 tests through a real `fastmcp.Client(_app)` (`tool.fn` bypasses middleware) |
 | `src/arkeology/server.py` | Modify | Register the four tools; remove `write_artifact` / `write_artifacts`; add the removed-name table and middleware. Add the middleware once at module level, next to `_app`, not inside `register_tools()`, because tests call that repeatedly |
 | `tests/unit/test_resources.py` | Modify | Tier and synthesis guidance text names `create_artifact` / `update_artifact`, never `write_artifact` / `overwrite` |
@@ -471,7 +530,17 @@ Amend these before the tests (plan.md `## Phase 15`, TDD rule):
     pre-flight, positional results, no abort.
 - **`docs/contracts/modules/arkeology.tools.migrate_artifacts.md`**: the delegation target becomes
   `create_artifacts`. Remove the sentence about the `write_artifacts` `overwrite` split; the
-  skip-never-overwrite invariant stays.
+  skip-never-overwrite invariant stays. R25 contradicts the contract as it stands, and a contract
+  outranks the spec (AGENTS.md, Working Conventions), so this task amends the contract before the
+  tests and records the decision of 2026-12-16 in the contract's own text. The `overwrite`
+  row of the Preconditions table, which now reads "Never read. Every write is made with
+  `overwrite` off, whatever a descriptor carries; see the never-overwrites invariant", will read:
+  "Removed. With `dry_run=False` a descriptor carrying it fails its entry with `validation_error`
+  naming `create_artifact`, whatever its value, and the entry is neither checked nor written;
+  `p15-t88` R27 extends the failure to `dry_run=True` when it adds the per-entry failure slot. This
+  tool never updates; see the never-overwrites invariant." The precondition above that table, that the
+  tool reads no other key and an unknown key has no effect, gains "except `overwrite`", and the
+  `validation_error` bullet of **Errors** names this per-descriptor case.
 - **`docs/contracts/data/s3.artifact.md`**, `## Compatibility Guarantees`:
   - The collision bullet says the artifact is replaced only through `update_artifact`, not an
     `overwrite` flag.
@@ -545,7 +614,17 @@ which runs after the conditional check, so it composes unchanged.
   - Calling `write_artifact` or `write_artifacts` gives `validation_error` naming the replacements,
     and neither appears in `list_tools`.
   - `overwrite` passed to each of the four tools gives `validation_error`.
-  - A descriptor `overwrite` key in `create_artifacts` or `update_artifacts` fails that entry.
+  - A descriptor `overwrite` key in `create_artifacts` or `update_artifacts` fails that entry, and
+    in `migrate_artifacts` it fails that entry naming `create_artifact` (R25, below).
+- Migrate (R25), by a direct call to `migrate_artifacts`, since a bulk descriptor key is inside a
+  `list[dict]` the middleware cannot see:
+  - With `dry_run=False`, a descriptor carrying `overwrite` (true, and false) fails its entry with
+    `validation_error` naming `overwrite` and `create_artifact`. No `head_object` call is made for
+    it (spy), nothing is written for it, and the other descriptors of the call are written.
+  - The same descriptor naming an artifact that already exists fails its entry, and is not in
+    `skipped_existing`.
+  - `create_artifacts` is called without an `overwrite` argument (spy).
+  - With `dry_run=True` the descriptor is previewed as before, until `p15-t88` R27 extends the failure to a dry run.
 - Client: `put_object(if_match=…)` on a missing key raises `KeyError`.
 
 **Integration tests this change breaks** (update in this task, per plan.md):

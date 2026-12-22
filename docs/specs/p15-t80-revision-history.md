@@ -2,7 +2,7 @@
 type: Spec
 id: p15-t80-revision-history
 title: "T80 — Revision-History Annotation + Shared Compare-and-Swap Append Helper"
-description: Every content write appends one {by, at} entry to the artifact's own revision_history annotation. The history is uncapped, carried across updates and archives, restorable by reconcile_index, returned by read_artifact, and returned by list_artifacts only on request. The task also builds the object-ETag compare-and-swap append helper that T83 reuses for verified, and states which races and crash windows that compare-and-swap leaves open.
+description: "Every content write appends one {by, at} entry to the artifact's own revision_history annotation. The history is uncapped, carried across updates and archives, restorable by reconcile_index, returned by read_artifact, and returned by list_artifacts only on request. The task also builds the object-ETag compare-and-swap append helper that T83 reuses for verified, and states which races and crash windows that compare-and-swap leaves open, and adds include_links (default off) to list_artifacts first, so that T84 can rely on it; a listing then carries commit_refs and references only on request, which changes the default entry shape for every caller."
 tags: []
 status: stable
 okf_version: "0.2"
@@ -78,6 +78,14 @@ sources:
   - id: spec-t10
     resource: docs/specs/p3-t10-list-artifacts.md
     title: T10 — List Artifacts Tool
+  - id: spec-t42
+    resource: docs/specs/p10-t42-mcp-data-resources.md
+    title: T42 — MCP Data Resources
+    last_modified: 2026-11-15T20:19:59Z
+  - id: contract-resources
+    resource: docs/contracts/modules/arkeology.resources.md
+    title: arkeology.resources
+    last_modified: 2026-11-15T19:39:39Z
 relationships:
   - to: adr-2026-09-25-okf-v02-adoption
     type: implements
@@ -96,12 +104,14 @@ generated:
   at: 2026-10-13T16:40:30Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T13:32:59Z
+  at: 2026-12-17T09:13:38Z
 verified:
   - by: "human:mlnrt"
     at: 2026-11-16T12:50:09Z
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
+  - by: "axians-architect/claude-sonnet-5-5"
+    at: 2026-12-17T09:34:01Z
 ---
 
 # T80 — Revision-History Annotation + Shared Compare-and-Swap Append Helper
@@ -114,6 +124,11 @@ the history, and `list_artifacts` returns it only when the caller asks. The task
 annotation-append helper that T83 reuses for `verified`, and states plainly which races the
 object-ETag compare-and-swap underneath does not close (FR-72;
 brainstorming-2026-09-17-okf-v02-adoption D26, D30, D31, D34).
+
+The task also adds `include_links`, default off, to `list_artifacts` and its `server.py` wrapper
+(R21). It is added first in this task and lands before T84, whose rules rest on it. A listing then
+carries `commit_refs` and `references` only when the caller asks, which changes the default entry
+shape for every caller.
 
 ## 1. Problem Statement
 
@@ -360,6 +375,48 @@ avoids is one annotation GET per artifact per page (brainstorming-2026-09-17-okf
 
 Source: FR-72; brainstorming-2026-09-17-okf-v02-adoption D34, D50
 
+### R21 — `list_artifacts` and its `server.py` wrapper gain `include_links`, default false, beside `include_revision_history`; T80 lands before T84
+
+`list_artifacts` and the `list_artifacts` wrapper in `server.py` must accept `include_links`, a
+`bool` defaulting to `False`, and the wrapper must forward it, beside `include_revision_history`.
+The rule is `p3-t10-list-artifacts` R11, unchanged, and `arkeology.tools.list` § list_artifacts
+already states it and declares the parameter. In short:
+
+- False: no entry carries `commit_refs` or `references`, and the call reads no S3 object annotation
+  and makes no reference-readability lookup.
+- True: every entry carries both, read from the artifact's annotations, `[]` when it has none. A
+  failed or ambiguous read fails the whole call, and an artifact whose object turns out to be gone
+  is omitted and counted under `skipped_deleted_count`.
+- The `commit_refs` filter behaves the same either way.
+- `arkeology://artifacts` never passes `include_links=True`
+  (`p10-t42-mcp-data-resources` R6, `arkeology.resources` § register_data_resources).
+
+Today the code is behind that contract: `list_artifacts` always reads both annotations for every
+listed artifact, and its wrapper has no such parameter. R16 and its tests already presuppose the
+parameter (R16 says "whether or not the call also passes `include_links`", and test step 7 lists a
+call with `include_revision_history=True` and no `include_links`), and no other Phase 15 task adds
+it. T80 is the first Phase 15 task to need it, so T80 adds it, and T80 lands before T84, whose R28
+and tests rest on `include_links` (a listing without it carries none of the link fields).
+
+**Example**
+
+- Given an own-namespace artifact written with `commit_refs`, when `list_artifacts` is called with
+  no arguments, then its entry carries neither key and a spy on the S3 client records no annotation
+  read. When it is called with `include_links=True`, the entry carries both.
+- Given a page of three artifacts where one annotation read raises `AnnotationUnavailableError`,
+  when `list_artifacts` is called with `include_links=True`, then it returns
+  `annotation_unavailable`. Called without it, the same page lists all three.
+
+**Why:** an ordinary listing needs none of the link fields, and carrying them costs two annotation
+reads per listed artifact. An absent key keeps "not fetched" distinguishable from "has none"
+(`p3-t10-list-artifacts` R11). The default entry shape changes for every caller of
+`list_artifacts`, which the CHANGELOG entry T91 writes should name.
+
+Not in this task: `p3-t10-list-artifacts`' other two rows for this rule, the
+`arkeology://schema/artifact` text (T89) and the SERVER-REFERENCE `list_artifacts` row (T91).
+
+Source: FR-28, AC-34, FR-51, AC-56; `p3-t10-list-artifacts` R11; `p10-t42-mcp-data-resources` R6
+
 ## 7. Rules — Shared append helper
 
 ### R17 — `annotations.py` gains one annotation-only, object-ETag compare-and-swap append operation for any `{by, at}` log annotation
@@ -523,8 +580,11 @@ T80 lands after T76, T78 and T79, so it edits their result.
 | `src/arkeology/tools/archive.py` | Modify | Read forward, carry, restore unchanged. Record the history in failure entries |
 | `src/arkeology/tools/reconcile.py` | Modify | `_restore_group_link_fields`, or a sibling helper, restores the history by union |
 | `src/arkeology/tools/read.py` | Modify | Read after the gate. Return `revision_history`. Map a corrupt payload to `corrupt_metadata` |
-| `src/arkeology/tools/list.py` | Modify | Add `include_revision_history`. Fetch under the same semaphore as the link-field reads, only when the option is true and whether or not `include_links` is. Count a malformed payload as a skip, and a gone object under `skipped_deleted_count` |
-| `src/arkeology/server.py` | Modify | Forward `include_revision_history` and document it in the `list_artifacts` docstring |
+| `tests/unit/test_tools_list.py`, `tests/unit/test_data_resources.py` | Modify | First, with the `list.py` tests below. Existing assertions that every entry carries `commit_refs` / `references`, or that a gone object is counted, move under `include_links=True` (R21). `test_data_resources.py` gains the test that `arkeology://artifacts` reads no annotation (`p10-t42-mcp-data-resources` R6); its existing seeding comment, which says the listing reads every artifact's link annotations, is corrected |
+| `src/arkeology/tools/list.py` | Modify | First add `include_links: bool = False` (R21): when false, skip the per-artifact annotation reads and the reference-readability lookup and leave both keys off every entry. Then add `include_revision_history`: fetch under the same semaphore as the link-field reads, only when the option is true and whether or not `include_links` is. Count a malformed payload as a skip, and a gone object under `skipped_deleted_count` |
+| `src/arkeology/tools/studio.py` | Modify | Docstring only: the non-UI fallback calls `list_artifacts` without `include_links`, so its `s3` argument no longer reads the link annotations (R21) |
+| `tests/unit/test_server.py` | Modify | The `list_artifacts` wrapper forwards `include_links` (default false) and `include_revision_history` |
+| `src/arkeology/server.py` | Modify | Add `include_links: bool = False` and `include_revision_history` to the `list_artifacts` wrapper, forward both, and document both in its docstring |
 | Tests | Modify / Create | See Testing Approach |
 
 ### Contracts
@@ -553,7 +613,8 @@ Amend these before the tests (plan.md `## Phase 15`, TDD rule):
   which is restored by ordered union. Reconcile never adds an entry.
 - **`modules/arkeology.tools.read.md`** — The postcondition adds `revision_history`.
   `corrupt_metadata` now also covers the history, and its message never carries the payload.
-- **`modules/arkeology.tools.list.md`** — Add `include_revision_history`. The default reads nothing.
+- **`modules/arkeology.tools.list.md`** — `include_links`, its default and its errors are already
+  stated there, and R21 changes none of it. Add `include_revision_history`. The default reads nothing.
   A malformed history is a skip. A failed read fails the listing. A gone object found by the history
   read is counted under `skipped_deleted_count`, so that key can appear with either option, not only
   with `include_links=True`.
@@ -599,7 +660,25 @@ so no AC-80 test applies.
    - A corrupt history returns `corrupt_metadata` naming `revision_history`, and the message does
      not contain the payload.
    - A gate-denied foreign artifact issues no history GET (spy).
-7. `tests/unit/test_tools_list.py`, then `list.py`:
+7. `tests/unit/test_tools_list.py` and `tests/unit/test_data_resources.py`, then `list.py`. Write
+   the `include_links` tests (R21) first, since the `include_revision_history` tests below build on
+   them:
+   - **`include_links` (R21):**
+     - No `include_links`: no entry has `commit_refs` or `references`, a spy on the S3 client's
+       annotation read records zero calls, and no reference-readability query is issued.
+     - `include_links=True`: every entry carries both, `[]` for an artifact with none, and a
+       foreign-namespace entry's `references` is filtered as before.
+     - `include_links=True` with one annotation read raising `AnnotationUnavailableError` returns
+       `annotation_unavailable`, and the same page without it lists every artifact. One raising
+       `CredentialError` returns `credential_error`.
+     - An artifact whose object is deleted but whose vectors remain is listed without
+       `include_links`, and omitted with `skipped_deleted_count: 1` under `include_links=True`.
+     - The `commit_refs` filter gives the same matches with and without `include_links`.
+     - `tests/unit/test_data_resources.py`: reading `arkeology://artifacts` over artifacts that carry
+       `commit_refs` and `references` records zero annotation reads on a spied S3 client, and the
+       call into `list_artifacts` carries no `include_links=True`
+       (`test_artifacts_resource_reads_no_annotation`, `p10-t42-mcp-data-resources` R6). It fails
+       today, because `list_artifacts` reads the annotations by default.
    - **AC-75:** the default response omits the key and issues no history GET (spy); the option
      returns the history.
    - A corrupt history increments `skipped_malformed_count`.
@@ -607,7 +686,8 @@ so no AC-80 test applies.
    - With `include_revision_history=True` and no `include_links`, entries carry the history and no
      link field, and an artifact whose object is gone is omitted and counted under
      `skipped_deleted_count`.
-8. `tests/unit/test_server.py`, then `server.py`: `include_revision_history` is forwarded.
+8. `tests/unit/test_server.py`, then `server.py`: `include_links` (default false) and
+   `include_revision_history` are forwarded.
 
 **Moto.** The self-mock in `tests/unit/conftest.py` already supports everything these tests need:
 put, get and delete of a named annotation with arbitrary bytes, `NoSuchAnnotation` for an absent
@@ -622,10 +702,25 @@ against the equivalent-mutant classes, as AGENTS.md describes.
 **Integration tests.** None break. T80 adds a response key and an optional parameter, and no
 `tests/integration/` test pins an exact response key set or the set of annotations on an object.
 Checked against `test_tools_read.py`, `test_tools_list.py`, `test_tools_write.py`,
-`test_tools_archive.py` and `test_tools_reconcile.py`. Add:
+`test_tools_archive.py` and `test_tools_reconcile.py`. R21 also removes `commit_refs` and
+`references` from the default `list_artifacts` entry, and no integration test reads either field
+from a listing (`test_tools_list.py`, `test_tools_purge.py`, `test_tools_archive.py`,
+`test_tools_delete.py` and `test_tools_studio.py` read ids and statuses only). Add:
 - `tests/integration/test_tools_read.py`: AC-75 against real AWS. Create, then update twice, once
   with a non-ASCII `human:` actor. The read returns the three entries. `list_artifacts` omits them
   by default and returns them with the option.
 - `tests/integration/clients/test_s3_annotations.py`: `put_object_annotation` with `if_match` set to
   the ETag from before a re-PUT raises `ArtifactConflictError` against real S3. Every guarded case
   above rests on this behaviour, and moto only self-mocks it.
+
+### Hand-offs
+
+The documentation hand-off (T91):
+
+- The CHANGELOG entry names the change of the default `list_artifacts` entry shape. It is not a
+  removed name with a replacement: `commit_refs` and `references` (named `links` once T84 has
+  landed, and T91 writes the entry after it) are absent from every listing entry unless the caller
+  passes `include_links=true`, so a caller of the previous release that read either field from a
+  listing must now ask for it.
+- SERVER-REFERENCE's `list_artifacts` row names `include_links` (default false) and
+  `include_revision_history`, and says which fields each adds.

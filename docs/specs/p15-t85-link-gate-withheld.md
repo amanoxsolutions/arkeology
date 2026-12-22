@@ -55,6 +55,10 @@ sources:
     resource: docs/contracts/modules/arkeology.resources.md
     title: arkeology.resources
     last_modified: 2026-11-15T19:39:39Z
+  - id: spec-t42
+    resource: docs/specs/p10-t42-mcp-data-resources.md
+    title: T42 — MCP Data Resources
+    last_modified: 2026-11-15T20:19:59Z
   - id: okf-issue-32
     resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/issues/32
     title: "OKF issue #32, partial visibility of sources (old repository GoogleCloudPlatform/open-knowledge-format, deprecated; OKF is now at open-knowledge-format/open-knowledge-format)"
@@ -71,12 +75,14 @@ generated:
   at: 2026-10-13T18:07:52Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T14:24:35Z
+  at: 2026-12-16T12:04:53Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-14T16:24:52Z
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T11:57:32Z
 ---
 
 # T85 — Cross-Namespace Gate on `sources` and `relationships`, with the `{withheld: n}` Marker
@@ -492,7 +498,8 @@ T85 lands after T84 and edits the code as T84 leaves it.
 | `src/arkeology/tools/list.py` | Modify | Replace Step 5's filter with page-batched redaction of both lists |
 | `src/arkeology/tools/synthesise.py` | Modify | Rewrite a foreign result's content before measuring the budget. Skip and count an unredactable one |
 | `pyproject.toml` | Modify | Update the `[tool.mutmut]` comment on `_reference_filter.py` only. The list is unchanged |
-| `src/arkeology/resources.py` | Docstrings only (uncertain) | The data-resource docstrings mention the gate, and the `arkeology://artifact/{id*}` one also says that a bare id returns the `validation_error` of R18 as error markdown. The behaviour is inherited, because the resource delegates to `read_artifact`. If the resource test shows a bare id does not reach `read_artifact`, the fix is here |
+| `tests/unit/test_data_resources.py` | Modify | Delete `test_artifact_resource_last_modified_annotation_present` and `test_artifact_resource_last_modified_annotation_absent`, the only tests of `_artifact_last_modified`, and the mention of the `lastModified` annotation in the module docstring. Done with the helper's removal below (`p10-t42-mcp-data-resources` R5) |
+| `src/arkeology/resources.py` | Modify | Delete `_artifact_last_modified`, which no handler calls: the `arkeology://artifact/{id*}` handler derives no `lastModified` (`p10-t42-mcp-data-resources` R5), and that spec's `resources.py` row says there is no such helper. Delete, in that handler, the comment that calls the helper "retained and unit-tested". *Uncertain:* the data-resource docstrings mention the gate, and the `arkeology://artifact/{id*}` one also says that a bare id returns the `validation_error` of R18 as error markdown. The behaviour is inherited, because the resource delegates to `read_artifact`. If the resource test shows a bare id does not reach `read_artifact`, the fix is here |
 | `src/arkeology/static/arkeology-studio.html` | None | Renders the content as received |
 
 ### Contracts
@@ -596,6 +603,11 @@ Contract amendments. These go on top of T84's amendments, before any tests are w
    - An unredactable result is skipped and counted.
 6. `tests/unit/test_resources.py` → `resources.py`
    - **AC-78** on `arkeology://artifact/{id*}` and on `arkeology://artifacts`.
+
+**Dead-code removal.** Deleting `_artifact_last_modified` changes no behaviour, since no handler
+calls it, so it has no new test. Delete its two tests in `tests/unit/test_data_resources.py` first,
+then the helper, in step 6, so that no test imports a name that is gone. The remaining resource
+tests stay green.
 
 **Changed expectations.** T84 retargets the tests that today assert a silent drop:
 

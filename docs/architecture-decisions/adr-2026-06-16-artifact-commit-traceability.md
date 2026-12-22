@@ -26,17 +26,25 @@ sources:
     title: T31a — Setting-Up-Arkeology Skill
   - resource: docs/specs/p3-t10-list-artifacts.md
     title: T10 — List Artifacts Tool
+  - resource: docs/specs/p15-t84-sources-relationships.md
+    title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
+    last_modified: 2026-12-17T09:08:05Z
+  - resource: docs/specs/p15-t95-snippet-slimming.md
+    title: "T95 — Snippet Slimming: Behaviour Stays in the Project, Mechanics Move to the Server"
+    last_modified: 2026-12-17T09:08:33Z
 generated:
   by: "axians-architect/claude-sonnet-4.6"
   at: 2026-06-16T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-15T19:56:23Z
+  by: "axians-architect/claude-sonnet-5-5"
+  at: 2026-12-17T09:18:13Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-11-15T21:22:34Z
+  - by: "axians-architect/claude-sonnet-5-5"
+    at: 2026-12-17T09:34:01Z
 ---
 
 # Artifact Commit Traceability — ULID Timestamps, Vector-Only Commit Links, and Agent-Driven Protocol
@@ -211,3 +219,25 @@ session-start step: the agent generates no ULID and never uses `next_since_ulid`
 trigger and the `last_edited_ulid` decision is unchanged; `list_artifacts` returns `commit_refs` only
 when the caller asks for the link fields. Owners: `p9-t31a-setting-up-arkeology-skill` R35 and
 `p3-t10-list-artifacts` R11.
+
+## Revision — 2026-12-17
+
+The cursor is back, and the proposal returns it. `propose_commit_links` returns `next_since_ulid`, a
+ULID minted once before its scan starts, on every successful response, and no longer takes
+`commit_sha`; the caller adopts that value as the `since_ulid` of its next proposal once the link call
+for what the operator confirmed has returned without an error, even when the operator left some listed
+artifacts out. The link call (`add_artifact_links` after the rename) returns no cursor. This replaces
+the bound of the 2026-11-15 revision, the `last_edited_ulid` of the session's first write, and its
+sentence that the agent never uses `next_since_ulid` as a cursor; the "`next_since_ulid` as a session
+cursor" consequence describes the protocol again, except that the proposal returns the value and the
+link call does not. An artifact the operator left out falls below the cursor, so a proposal asked for
+because the operator wants to know which artifacts were never linked carries no bound. The bound is
+applied in process, over the vectors the server lists, and not as a range in an index filter, so the
+consequence that time-range discovery is "a single vector index filter call" no longer holds. The
+session's list, which the agent keeps from the `artifact_id`s its own creates and updates returned,
+never holds what `migrate_artifacts` wrote: linking migrated artifacts is the migration skill's own
+choice. The protocol's behaviour is in the project's agent instructions, in words that name no tool;
+its mechanics are in the query-strategy resource and the tool descriptions. Path 2 stays the trigger
+and the `last_edited_ulid` decision is unchanged. Owners: `p15-t84-sources-relationships` R39 to R41
+(the server's half) and `p15-t95-snippet-slimming` R4 and R5 (the caller's half, replacing
+`p9-t31a-setting-up-arkeology-skill` R35); `p3-t10-list-artifacts` R11 stands.

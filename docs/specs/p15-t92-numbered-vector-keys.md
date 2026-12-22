@@ -2,7 +2,7 @@
 type: Spec
 id: p15-t92-numbered-vector-keys
 title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-description: Every vector of an artifact is keyed {artifact_id}#{n}, n = 0..k-1 in the document order of its embedded sections, with a single document vector at #0 when nothing is embeddable; EMBED_MAX_SECTIONS gets a maximum of 100, the GetVectors per-call limit, so one GetVectors over #0..#99 returns exactly the vectors one artifact holds. Delete, purge, the overwriting write's clean-up, the metadata rewrites and reconcile's re-index find an artifact's vectors that way, and multi-artifact metadata lookups read each id's #0. No per-artifact path scans the shared index or enumerates by filtered query, which a calibration on real AWS showed is not exhaustive. Heading-slug keys and their disambiguation are retired; the store migration (T90) re-keys existing vectors.
+description: "Every vector of an artifact is keyed {artifact_id}#{n}, n = 0..k-1 in the document order of its embedded sections, with a single document vector at #0 when nothing is embeddable; EMBED_MAX_SECTIONS gets a maximum of 100, the GetVectors per-call limit, so one GetVectors over #0..#99 returns exactly the vectors one artifact holds. Delete, purge, the overwriting write's clean-up, the metadata rewrites and reconcile's re-index find an artifact's vectors that way, and multi-artifact metadata lookups read each id's #0. No per-artifact path scans the shared index or enumerates by filtered query, which a calibration on real AWS showed is not exhaustive. Heading-slug keys and their disambiguation are retired; the store migration (T90) re-keys existing vectors. Two further changes ride on the same keys: the application-level retry of an overwrite's orphan-vector delete is dropped (a failed delete goes to the failure log at once), and reconcile's check of a group at its bound reads {artifact_id}#0 by key and gives every failed and stuck_failures entry an error code. That reconcile part (R12) is built by task 96, after this task and T84."
 tags: []
 status: stable
 okf_version: "0.2"
@@ -78,6 +78,14 @@ sources:
     resource: docs/contracts/modules/arkeology.tools.reconcile.md
     title: arkeology.tools.reconcile
     last_modified: 2026-11-15T20:36:28Z
+  - id: spec-p12-t62
+    resource: docs/specs/p12-t62-bounded-reconcile-retry.md
+    title: T62 — Bounded reconcile_index Failure-Log Retry + Fetch-and-Reindex Dedup
+    last_modified: 2026-11-15T20:28:28Z
+  - id: spec-p12-t67
+    resource: docs/specs/p12-t67-orphan-vector-retry-and-selfheal.md
+    title: T67 — Orphan-Vector Failure Logging + reconcile_index Self-Heal Repair
+    last_modified: 2026-11-15T20:28:28Z
 relationships:
   - to: adr-2026-05-29-aws-backend-selection
     type: implements
@@ -96,7 +104,7 @@ generated:
   at: 2026-11-12T13:11:40Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-16T09:40:02Z
+  at: 2026-12-17T09:13:38Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
@@ -104,6 +112,8 @@ verified:
     at: 2026-12-15T15:56:06Z
   - by: "axians-architect/claude-opus-5-5"
     at: 2026-12-16T09:42:06Z
+  - by: "axians-architect/claude-sonnet-5-5"
+    at: 2026-12-17T09:34:01Z
 ---
 
 # T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
@@ -117,6 +127,12 @@ that works on one artifact's vectors, and every lookup of several artifacts' met
 by key: no per-artifact path scans the index or enumerates by filtered query, which real AWS showed
 silently drops vectors. Developer agents and operators get single-artifact work whose cost and
 correctness do not depend on other teams' areas (NFR-17, AC-88).
+
+Two further changes use the same keys. A failed orphan-vector delete is no longer retried in
+application code: it goes to the failure log at once (R6). And reconcile's check of a failure-log group
+at its bound reads `{artifact_id}#0` by key, with an `error` code on every `failed` and
+`stuck_failures` entry (R12). The reconcile part, R12, is built by task 96 after this task and T84; it
+is not part of task 92.
 
 ## 1. Problem Statement
 
@@ -174,8 +190,9 @@ Ten earlier specs state rules this spec replaces, and where they disagree with i
   an overwrite's leftover keys: R6's read of `#k..#99`, whose failure is handled as that rule
   handles a failed read.
 
-Every rule below is P1: the vector key, the by-key read and the paths built on it ship together, or
-an artifact written under one scheme is invisible to paths reading the other.
+Every rule below except R12 is P1: the vector key, the by-key read and the paths built on it ship
+together, or an artifact written under one scheme is invisible to paths reading the other. R12 uses
+the by-key read this task builds and is built by task 96, after this task and T84.
 
 ## 2. Rules — The vector key
 
@@ -302,24 +319,27 @@ Source: FR-20, FR-21, FR-22; the numbered-key ruling (Operator, 2026-11-12)
 
 WHEN an overwriting write (`update_artifact`, and `update_artifacts` per entry) has put its `k`
 vectors at `#0..#k-1` THE SYSTEM SHALL read the keys `#k..#99` by `GetVectors` and delete the keys
-that read returned, under the existing orphan-cleanup retry and, when the retry is exhausted, the
-existing failure-log entry, whose `orphan_keys` are those numbered keys. WHEN a create writes an
-artifact THE SYSTEM SHALL make no clean-up read. WHEN an update puts exactly 100 vectors, `k` is
-100, `#100..#99` is empty, and THE SYSTEM SHALL make no clean-up read either. The new version's puts
-replace the previous version's vectors at the same slots in place, so the artifact is never without
-vectors between the two versions.
+that read returned, once and off the event loop. WHEN that delete fails THE SYSTEM SHALL NOT retry
+it in application code, and SHALL write the failure-log entry at once, whose `orphan_keys` are those
+numbered keys, without changing the write's success response
+(`p12-t67-orphan-vector-retry-and-selfheal` R2 to R5). WHEN a create writes an artifact THE SYSTEM
+SHALL make no clean-up read. WHEN an update puts exactly 100 vectors, `k` is 100, `#100..#99` is
+empty, and THE SYSTEM SHALL make no clean-up read either. The new version's puts replace the
+previous version's vectors at the same slots in place, so the artifact is never without vectors
+between the two versions.
 
 **Example**
 
 - Given an artifact indexed with 30 sections (`#0..#29`, written with `EMBED_MAX_SECTIONS` 30), when
   it is updated to content with 10 sections, then afterwards a `GetVectors` over `#0..#99` returns
   exactly `#0..#9`, each carrying the new version's metadata.
-- Given the same update whose delete fails after its retry, when the update returns, then it reports
-  success as today and a failure-log entry lists `orphan_keys` `#10..#29`.
+- Given the same update whose delete fails, when the update returns, then `delete_vectors` was
+  called once, it reports success as today, and a failure-log entry lists `orphan_keys`
+  `#10..#29`.
 - Given an update that embeds 100 sections, when it finishes, then no clean-up read was made, and a
   `GetVectors` over `#0..#99` returns exactly `#0..#99`.
 
-Source: FR-01, FR-75, NFR-06, NFR-13; the numbered-key ruling (Operator, 2026-11-12)
+Source: FR-01, FR-75, NFR-06, NFR-13; `p12-t67-orphan-vector-retry-and-selfheal` R2 to R5; the numbered-key ruling (Operator, 2026-11-12)
 
 ### R7 — A metadata rewrite reads the artifact's vectors with data and metadata by R4, then re-puts each returned key with its embedding unchanged
 
@@ -370,6 +390,53 @@ the artifact's next update or re-index removes them.
   token, when it is replayed, then only `#5` is deleted and the entry resolves.
 
 Source: FR-17; the numbered-key ruling (Operator, 2026-11-12); stale vectors re-keyed, not deleted (Operator, 2026-11-12)
+
+### R12 — A group at its bound is checked by one `head_object` and one `GetVectors` of `{artifact_id}#0`, and is resolved as obsolete or superseded, else reported in `stuck_failures`; every `failed` and `stuck_failures` entry carries `error`
+
+**Built by task 96, not by task 92.** This task builds the by-key read the rule uses (R9); the rule
+itself, with its tests, comes after this task and T84, whose `links` it re-applies.
+
+WHEN `reconcile_index` meets a failure-log group of either kind (`p12-t67-orphan-vector-retry-and-selfheal`
+R10) whose `reconcile_attempts` has reached `CAS_MAX_ATTEMPTS`, THE SYSTEM SHALL build
+`p12-t62-bounded-reconcile-retry` R2 and R5, and the check of a group at its bound that
+`arkeology.tools.reconcile` § reconcile_index states, as those state them, with `links` where they say
+`references`. This rule adds only these deltas:
+
+- The check's read of `{artifact_id}#0` is one `GetVectors` by key with metadata, which exists once R1
+  numbers the vectors; with the one `head_object` it is all the check does: no embedding call, no
+  vector put, never a scan (R11).
+- A superseded group's saved link fields that are re-applied are `commit_refs` and `links`, by the
+  union of T84 R22's merge keys, never clearing a field. The `links` are those of the group's
+  tokenless members, by T84 R26's token rule: a tokened member's copy never counts here, because its
+  token is the ulid of its own failed write and the superseding write's is later.
+- When that annotation read or write fails, the group is not pruned: it is reported in
+  `stuck_failures` with that failure's code as `error`, its counter and its recorded `reconcile_error`
+  unchanged, and checked again on the next run (`p12-t62-bounded-reconcile-retry` R2).
+
+**Example**
+
+- Given a group at its bound that recorded fifteen `commit_refs`, and a later successful update of
+  its artifact that left the `commit_refs` annotation empty, when `reconcile_index` runs, then one
+  `head_object` and one `GetVectors` of `ns/x.md#0` are made, the annotation holds all fifteen, the
+  group is pruned and reported with `failure_log_superseded`, and no embedding call and no vector
+  put is made.
+
+**Why:** `p12-t62-bounded-reconcile-retry` R2 reads `{artifact_id}#0` by key, and that key exists
+only once this task numbers the vectors. The shipped code has neither half of `p12-t62`:
+
+- A group at its bound goes straight to `stuck_failures`: no `head_object`, no `GetVectors`, no
+  `failure_log_superseded` outcome, and no `error` on any entry.
+- It counts every failure that is not a credential error toward the bound, a throttle and an
+  `annotation_unavailable` failure included, and records no `reconcile_error`. `p12-t62` R5 states
+  that only a counting code increments the counter and is recorded, and the contract names
+  `validation_error` as that code.
+
+A throttled replay would therefore stop being retried after three runs, which is what the counting
+rule exists to prevent. The rule restates only the deltas so that `p12-t62`, the contract and this
+spec do not each hold a copy of the check, and a copy cannot lose a clause. It runs after T84, whose
+`links` replace `references`, and after this task's numbering.
+
+Source: FR-17; `p12-t62-bounded-reconcile-retry` R2, R5; `arkeology.tools.reconcile` § reconcile_index; T84 R22, R26; the numbered-key ruling (Operator, 2026-11-12)
 
 ## 4. Rules — Metadata of many artifacts
 
@@ -472,6 +539,9 @@ Source: adr-2026-05-29-aws-backend-selection; calibration of 2026-11-12
   address an artifact's vector without knowing the numbering.
 - Migrate existing vectors here: the store migration re-keys them (T90) — revisit if the store
   migration ever ships apart from the numbered keys.
+- Retry a failed orphan delete in application code, or put a sleep or jitter in `write.py`
+  (`p12-t67-orphan-vector-retry-and-selfheal` R2) — revisit only by a decision that amends that rule.
+- Check a group at its bound by a scan or a filtered query (R12): it reads `{artifact_id}#0` by key.
 
 ## 7. For the developer agent
 
@@ -481,15 +551,15 @@ Source: adr-2026-05-29-aws-backend-selection; calibration of 2026-11-12
 |---|---|---|
 | `src/arkeology/constants.py` | Modify | The 100-slot ceiling, imported by `config.py` and the key helper. Widen the module docstring, which describes only string literals, to name the ceiling |
 | `src/arkeology/config.py` | Modify | `EMBED_MAX_SECTIONS` gains `le=` the ceiling; its description names it (R2) |
-| `src/arkeology/tools/_vector_keys.py` | Create | Builds `{artifact_id}#{n}`; reads one artifact's vectors over `#0..#99` (R4); reads `#k..#99` for the clean-up (R6, R8); reads `{id}#0` for a set of ids, 100 per call (R9). All through `vectors.get_vectors`, which already chunks at 100, always returns metadata, and asks for data only when told to |
+| `src/arkeology/tools/_vector_keys.py` | Create | Builds `{artifact_id}#{n}`; reads one artifact's vectors over `#0..#99` (R4); reads `#k..#99` for the clean-up (R6, R8); reads `{id}#0` for a set of ids, 100 per call (R9), which task 96's check of a group at its bound uses for one id. All through `vectors.get_vectors`, which already chunks at 100, always returns metadata, and asks for data only when told to |
 | `src/arkeology/tools/_section_pipeline.py` | Modify | Delete `disambiguate_section_slugs`; `PreparedSection.heading` no longer feeds a key (docstring) |
 | `src/arkeology/artifact.py` | Modify | Delete `section_slug` once no caller remains after the line above (R3) |
-| `src/arkeology/tools/write.py` | Modify | Step 7 keys `#0..#k-1` and `#0` for the document vector (R1); Step 8's `list_vectors_by_metadata` becomes R6's read of `#k..#99` |
+| `src/arkeology/tools/write.py` | Modify | Step 7 keys `#0..#k-1` and `#0` for the document vector (R1); Step 8's `list_vectors_by_metadata` becomes R6's read of `#k..#99`. Delete `_delete_orphan_vectors_with_retry` and its three constants, `_ORPHAN_DELETE_RETRY_ATTEMPTS`, `_ORPHAN_DELETE_RETRY_SLEEP_SECONDS` and `_ORPHAN_DELETE_TRANSIENT_ERROR_CODES`, with any import that leaves unused (`time`, `random`). Step 8 calls `vectors.delete_vectors` once through `asyncio.to_thread` and, on any exception, writes the failure-log entry at once, with no retry, sleep or jitter (R6; `p12-t67-orphan-vector-retry-and-selfheal` R2 to R4 and its Files row) |
 | `src/arkeology/tools/delete.py`, `purge.py` | Modify | The per-artifact `list_vectors_by_metadata` becomes R4's read; delete only what it returned (R5). Purge's two discovery steps unchanged |
 | `src/arkeology/tools/freshness.py` | Modify | Malformed-synthesis delete per R5; source resolution through the R9 helper. Synthesis enumeration unchanged |
 | `src/arkeology/tools/_reput.py` (T82), `archive.py`, `lifecycle.py` | Modify | The vector read of the re-PUT cycle and of the already-archived check per R7. The rule holds wherever T82 left each lookup: after this task `list_vectors_by_metadata` with an `artifact_id` filter has no caller in `src/arkeology/tools/`, which one test checks (Testing Approach, step 3) |
 | `src/arkeology/tools/link_metadata.py` | Modify | `add_artifact_links`' per-id vector read per R7 |
-| `src/arkeology/tools/reconcile.py` | Modify | Re-index keys and prune per R8; the orphan-cleanup replay reads its recorded keys by key; drop `disambiguate_section_slugs`. The sweep is unchanged; its split of a key on `#` becomes a split on the last `#` (R3) |
+| `src/arkeology/tools/reconcile.py` | Modify | Re-index keys and prune per R8; the orphan-cleanup replay reads its recorded keys by key; drop `disambiguate_section_slugs`. The sweep is unchanged; its split of a key on `#` becomes a split on the last `#` (R3). The check of a group at `CAS_MAX_ATTEMPTS`, the counting rule and the `error` code on every `failed` and `stuck_failures` entry (R12) are built by task 96 in this same file, after this task and T84; this task does not touch them |
 | `src/arkeology/tools/migrate_artifacts.py` | Modify | The per-candidate indexing check reads `{key}#0` (R9) |
 | `src/arkeology/tools/_search_helper.py` | Modify | `fetch_vectors_by_artifact_ids` reads `{id}#0` by key (R9) and loses its `$in` chunking. `fetch_vectors_by_metadata` stays for enumerations. Correct the `_NIN_EXCLUSION_BYTE_BUDGET` comment, which cites a filter limit of about 2 KB: AWS's error message states 10,240 bytes, and its counting is consistent with the filter as sent but not confirmed. The budget value is unchanged |
 | `src/arkeology/tools/_reference_filter.py` | Modify | Docstring only: one `#0` read per 100 candidates. The candidate loop is unchanged |
@@ -502,7 +572,10 @@ These contracts state the by-key behaviour and the key shape, amended with this 
 `data/s3vectors.artifact.md` (the key shape, `#0` always present, the 100-slot ceiling) and the
 module contracts `arkeology.tools.write`, `.archive`, `.delete`, `.purge`, `.link_metadata`,
 `.freshness`, `.migrate_artifacts` and `.reconcile` (each one's by-key read). The Phase 15 tool
-renames (T78, T82, T84) carry into those contracts.
+renames (T78, T82, T84) carry into those contracts. For `.reconcile`, the check of a group at its
+bound is already stated there (R12 adds no behaviour to it, and task 96 builds it); the amendment is
+that its `#0` read is now one that exists, and that the saved link values it re-applies are
+`commit_refs` and `links`, where it says `references`.
 
 Two contracts take the same statement once T82 and T85 have written their parts:
 
@@ -549,8 +622,13 @@ keep any key.
 5. `tests/unit/test_tools_write.py`, and the integration test in `tests/integration/test_tools_write.py`
    → `write.py` (R1, R6): keys in document order; `#0` for a document vector; duplicate headings get
    distinct keys; 30 sections then 10 leaves exactly `#0..#9`; a create makes no clean-up read, and
-   neither does an update that puts exactly 100 vectors; an exhausted delete records numbered
-   `orphan_keys`. The integration test creates an artifact with
+   neither does an update that puts exactly 100 vectors. The four tests of the retired retry
+   (a transient error then success, an exhausted transient error, a `CredentialError` and a
+   non-transient error) become the one test `p12-t67-orphan-vector-retry-and-selfheal` specifies:
+   a failed delete, whether a transient `ClientError`, a non-transient one or a `CredentialError`,
+   is called exactly once, writes at once a failure-log entry with `failure_step`
+   `orphan_vector_cleanup` and the numbered `orphan_keys`, leaves the success response unchanged,
+   and no test patches or expects a sleep. The integration test creates an artifact with
    30 sections and updates it to 10 against real AWS, with `EMBED_MAX_SECTIONS` set to 30 in its own
    settings, and asserts that a `GetVectors` over `#0..#99` returns exactly `#0..#9`; it makes 40
    embedding calls.
@@ -564,6 +642,29 @@ keep any key.
    newer-token exemption; the replay deletes only recorded keys the read returned; one
    `list_vectors_by_metadata` call per run, however many artifacts it repairs; a vector at
    `ns/x.md#draft#2` is attributed to the artifact `ns/x.md#draft`, not to `ns/x.md`.
+
+   The cases for R12 are **built by task 96**, written first as this task's are, in the same file
+   (`reconcile.py`) and after this task and T84. For a group at `CAS_MAX_ATTEMPTS`, of each kind,
+   they cite the cases of `p12-t62-bounded-reconcile-retry` R2 and R5 and add:
+   - Spies show one `head_object` and one `get_vectors` of `{artifact_id}#0`, no embedding call and
+     no `put_vectors`.
+   - The object gone: pruned, `failure_log_obsolete`.
+   - The object's and `#0`'s `last_edited_ulid` equal and later than the newest member's
+     `timestamp`: pruned, `failure_log_superseded`, with the group's `commit_refs` and tokenless
+     `links` on the annotations before the prune, and a tokened `links` copy not applied. With no
+     link field recorded, no annotation put is made.
+   - The same with the annotation write failing: not pruned, in `stuck_failures` with
+     `error: "annotation_unavailable"` and the counter unchanged.
+   - `#0` carrying an older `last_edited_ulid` than the object's, an object with no token, or no
+     `#0` at all: in `stuck_failures`, its `reason` ending with `settings.failure_log_path`.
+   - Every `failed` and `stuck_failures` entry carries `error`, asserted on the code and never on
+     `reason`: a throttling `ClientError` and an `AnnotationUnavailableError` give `internal_error`
+     and `annotation_unavailable`, and a group not attempted this run gives its recorded
+     `reconcile_error`, or `internal_error` when it records none.
+   - Counting: a throttled replay and an annotation failure leave the group's `reconcile_attempts`
+     as it was and record no `reconcile_error`; a replay that fails with `validation_error`
+     increments the counter by one and records that code on the group's entries, and a later run
+     reports the recorded code for the group once it is at its bound.
 9. `test_tools__search_helper.py`, `test_tools__reference_filter.py`, `test_tools_migrate_artifacts.py`
    → `_search_helper.py`, `_reference_filter.py`, `migrate_artifacts.py` (R9, R10): `#0` lookups; a
    foreign artifact seeded only under a heading-slug key is withheld, missing, or unindexed.
@@ -595,6 +696,19 @@ a fresh write prefix, or migrate the store with T90's command once it exists.
 suite is green, run `uv run mutmut run` alone and triage survivors as AGENTS.md describes.
 
 ### Hand-offs
+
+The plan hand-off:
+
+- R12, the `reconcile.py` behaviour it states and the R12 cases of Testing step 8 are built by task
+  96, which is blocked by this task and T84. Task 92 is done without them.
+
+The specification hand-off:
+
+- `p12-t62-bounded-reconcile-retry` R2 still says `references`: its table row for a superseded
+  group re-applies "its saved `commit_refs` and tokenless `references`". T84 replaces that field
+  with `links`, and R12 above says `links`. That spec needs the word changed once T84 lands, and
+  the `arkeology.tools.reconcile` text this task amends (Contracts above) carries the same word.
+  This task edits neither spec.
 
 The documentation hand-off:
 

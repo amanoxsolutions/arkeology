@@ -2,7 +2,7 @@
 type: Spec
 id: p15-t88-migration-frontmatter
 title: T88 — Migration Skill for OKF v0.2 Frontmatter
-description: The migrating-to-arkeology skill imports documents written by an OKF producer, such as a spec-driven development framework, with their own id, generated, revised, verified, status, type, sources and relationships. Before any write it stops on duplicate or invalid ids, or on an invalid time on a link target, and shows the operator the keys it never reads, the sources it cannot resolve, the relationship targets no file declares and the dates it guessed, for confirmation. One inline snippet in the skill reads the frontmatter, runs those checks, resolves sources[].resource paths through the target file's own id and prints the finished fields; its tests extract and run that snippet. The server expands each id to a full-key arkeology://artifact/<namespace>/<id>.md link in the structured field and in the content. A producer's verified list, or its single-mapping form, is validated like revised and seeded at create, and create_artifact and create_artifacts accept a document's own revised as migrate_artifacts does but not verified, for now. The skill never shortens or rewrites a declared description, and an entry the server rejects with validation_error is reported with its two ways out and not retried. A source that does not resolve is left unchanged and reported once, to be added later by hand with add_artifact_links. The task starts from the migration-skill group of the backlog's alignment item. Reads take full keys only, so this task changes neither read_artifact, the artifact resource nor Studio.
+description: The migrating-to-arkeology skill imports documents written by an OKF producer, such as a spec-driven development framework, with their own id, generated, revised, verified, status, type, sources and relationships. Before any write it stops on duplicate or invalid ids, or on an invalid time on a link target, and shows the operator the keys it never reads, the sources it cannot resolve, the relationship targets no file declares and the dates it guessed, for confirmation. One inline snippet in the skill reads the frontmatter, runs those checks, resolves sources[].resource paths through the target file's own id and prints the finished fields; its tests extract and run that snippet. The server expands each id to a full-key arkeology://artifact/<namespace>/<id>.md link in the structured field and in the content. A producer's verified list, or its single-mapping form, is validated like revised and seeded at create, and create_artifact and create_artifacts accept a document's own revised as migrate_artifacts does but not verified, for now. The skill never shortens or rewrites a declared description, and an entry the server rejects with validation_error is reported with its two ways out and not retried. A source that does not resolve is left unchanged and reported once, to be added later by hand with add_artifact_links. The task starts from the migration-skill group of the backlog's alignment item. A migrate_artifacts descriptor carries exactly one of path and content. The server reads the file a path names, only from inside a directory the operator has configured and never a hidden file, and the skill sends path and never content. Reads take full keys only, so this task changes neither read_artifact, the artifact resource nor Studio.
 tags: []
 status: stable
 okf_version: "0.2"
@@ -110,6 +110,22 @@ sources:
     resource: docs/specs/p9-t30-write-artifacts.md
     title: Write Performance Z1 — write_artifacts + migrate_artifacts + P4 Section Truncation
     last_modified: 2026-11-15T20:19:59Z
+  - id: spec-t39
+    resource: docs/specs/p10-t39-caller-controlled-artifact-concurrency.md
+    title: T39 — Caller-Controlled artifact_concurrency on write_artifacts and migrate_artifacts
+    last_modified: 2026-11-15T20:19:59Z
+  - id: spec-t31b
+    resource: docs/specs/p9-t31b-migration-skill-exclusion-gate.md
+    title: T31b — Migration Skill Exclusion Gate and ADR Gate Removal
+    last_modified: 2026-11-15T20:19:59Z
+  - id: backlog
+    resource: docs/planning-artifacts/backlog.md
+    title: Backlog
+    last_modified: 2026-12-16T09:40:02Z
+  - id: spec-t95
+    resource: docs/specs/p15-t95-snippet-slimming.md
+    title: T95 — Snippet Slimming
+    last_modified: 2026-12-22T11:48:27Z
   - id: skill
     resource: plugins/arkeology/skills/migrating-to-arkeology/SKILL.md
     title: Migrating to Arkeology (skill)
@@ -120,6 +136,8 @@ relationships:
   - to: p15-t87-supplied-ids
     type: builds_on
   - to: p15-t84-sources-relationships
+    type: builds_on
+  - to: p15-t95-snippet-slimming
     type: builds_on
   - to: p15-t79-provenance
     type: builds_on
@@ -135,6 +153,8 @@ relationships:
     type: builds_on
   - to: p9-t30-write-artifacts
     type: builds_on
+  - to: p10-t39-caller-controlled-artifact-concurrency
+    type: builds_on
   - to: p12-t51-migration-reference-rewrite
     type: amends
   - to: p12-t56-deterministic-content-reference-rewrite
@@ -144,12 +164,16 @@ generated:
   at: 2026-10-13T18:53:42Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T14:26:00Z
+  at: 2026-12-22T11:42:56Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-14T16:24:52Z
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
+  - by: "axians-architect/claude-sonnet-5-5"
+    at: 2026-12-17T09:34:01Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T11:57:32Z
 ---
 
 # T88 — Migration Skill for OKF v0.2 Frontmatter
@@ -174,6 +198,15 @@ resolve at import is left unchanged and reported once; the operator adds it late
 `add_artifact_links`. The skill passes a declared `description` whole and never shortens or rewrites
 it, and a write entry the server rejects with `validation_error` is reported with its two ways out
 and not retried.
+A `migrate_artifacts` descriptor carries exactly one of `path` and `content`. The skill sends `path`,
+and the server reads the file itself, so what is stored is the file and not what the model retyped,
+and no document's text is composed into a tool call twice. The server reads a `path` only when it
+names a regular Markdown file (`.md`, `.markdown` or `.mdx`) inside the directory the operator configured
+as `MIGRATION_SOURCE_ROOT`,
+none of whose components is hidden, and refuses it otherwise as that one entry's `validation_error`.
+When the setting is unset the skill stops and names it; it never falls back to `content`. The same
+task carries four items of backlog item B-20 that change the server and the skill together (section
+13, Baseline).
 Reads take full keys only, and this task does not change them (FR-23, FR-52, FR-70;
 brainstorming-2026-09-17-okf-v02-adoption D28, D40, D43, D44, D46).
 
@@ -193,12 +226,22 @@ of what a run ignores or guesses is invisible today: keys it never reads, source
 relationship targets no file declares, dates it falls back on. The operator therefore sees them
 before anything is written (R36).
 
-The five user stories of this spec are kept as labelled examples under the rules they illustrate
-(Stories 1 to 4 and 6); all five are P1. The seven decisions taken in this spec keep their numbers
+The skill also hands the server the text of every document. It reads each file and puts its whole
+text in the descriptor's `content`, twice per document, once in the dry run and once in the write.
+No rule compares what it sent with the file, so a dropped paragraph or a tidied table becomes the
+stored artifact without a sign, and the model's output is the slow and costly part of the run. The
+server can read the file itself, which removes both, but it would then read files that a caller
+names, and a document the model has read can steer it to name any file the server can open. The
+operator therefore bounds the read (R40, R41), and the server and the skill change together
+(R39 to R45; Operator, 2026-12-16).
+
+The six user stories of this spec are kept as labelled examples under the rules they illustrate
+(Stories 1 to 4, 6 and 7); all six are P1. The seven decisions taken in this spec keep their numbers
 (Decisions 1, 3 to 7 and 9) as labelled **Why** lines on the rules they settle, and the answered
-questions keep their numbers (Open Questions items 2 to 4). The rules run R1 to R8, R11 to R15,
-R17 to R19, R27, R34 and R35, then R36 to R38. A new rule takes the next free number wherever it sits, so R36
-sits in section 3, R37 in section 8 and R38 in section 11. R9 (a create carrying `revised` is
+questions keep their numbers (Open Questions items 2 to 7). The rules run R1 to R8, R11 to R15,
+R17 to R19, R27, R34 and R35, then R36 to R38 and R39 to R45. A new rule takes the next free number
+wherever it sits, so R36 sits in section 3, R37 in section 8, R38 in section 11, R39 to R44 in
+section 7 and R45 in section 11. R9 (a create carrying `revised` is
 rejected), R20 to R22 (a pass that recorded each verification after the write) and R28 to R33 (a
 `linked_from` parameter on `read_artifact`, and the resource and Studio resolving a bare id) were
 removed on 2026-12-15. R10 and R16 were folded on the same day into notes under the rules they
@@ -435,8 +478,9 @@ Source: FR-23, FR-52, AC-58; brainstorming-2026-09-17-okf-v02-adoption D10, D28,
 | `description` | Frontmatter `description`, verbatim and whole, however long (see "A declared `description`" below). When not declared, as today: written in context in Step 3.A, left empty in Step 3.B for the server to generate |
 | `tags` | Frontmatter `tags`, verbatim. Omitted when not declared |
 | `file_extension` | `.md` for a file that declares an `id`, whatever its own markdown extension (see "A file with a declared `id`" below). Otherwise the file's own extension, as today |
+| `path` | The file's path relative to the directory `MIGRATION_SOURCE_ROOT` names (the project directory), with POSIX separators, as the manifest records it. It takes the place of `content`, which the skill never sends (R39, R45) |
 
-Every descriptor key not in this table (`visibility`, `team`, `project`, `tier` and `content`) is
+Every descriptor key not in this table (`visibility`, `team`, `project` and `tier`) is
 built as the skill builds it today, in 3.A1 and 3.B1.
 
 **A declared `description` is never changed by the skill.** The skill passes it whole. It neither
@@ -459,7 +503,9 @@ extension (`design.markdown`, `guide.mdx` and `NOTES.MD` included). A bare id, i
 relationship, names `{namespace}/{id}.md` (T84 R12, R37), and T87 R5 stores a file at
 `{WRITE_PREFIX}/{id}{file_extension}`, so the one extension that lets every link to the file open it
 is `.md`. A file that declares no `id` keeps its own extension: no link names it by an id it
-declares. Other artifact formats are not handled by this task (backlog item B-23).
+declares. Other artifact formats are not handled by this task (backlog item B-23). The server reads
+a file by `path` only when its extension is `.md`, `.markdown` or `.mdx`, in any letter case (R41), so
+every markdown extension this rule names can be migrated.
 
 Example (Story 1, a producer document keeps its identity and provenance):
 
@@ -478,10 +524,10 @@ Example (a declared `description` over the bound):
   holds the 400 characters. If the operator shortens the manifest value to 200 characters, the live
   call stores those 200.
 
-Example (a declared id on a file with another markdown extension):
+Example (a declared id on a file whose extension is another spelling of `.md`):
 
-- Given `docs/design.markdown` declaring `id: design`, and another file whose `sources` names it,
-  when they are migrated, then the descriptor for `design.markdown` carries `file_extension` `.md`,
+- Given `docs/design.MD` declaring `id: design`, and another file whose `sources` names it,
+  when they are migrated, then the descriptor for `design.MD` carries `file_extension` `.md`,
   the artifact is stored at `{WRITE_PREFIX}/design.md`, and the citing file's source,
   `arkeology://artifact/{WRITE_PREFIX}/design.md`, opens it.
 
@@ -716,7 +762,234 @@ Source: FR-52, AC-58; brainstorming-2026-09-17-okf-v02-adoption D40, D43
 Retired on 2026-12-15: its sentence is now a note under R12 and under R13, because it restates what
 R12 and R13 already say by reading only the manifest and the declared ids. The number is not reused.
 
-## 7. Rules — Content rewrite in `migrate_artifacts`
+## 7. Rules — The descriptor's text in `migrate_artifacts`: the file read and the content rewrite
+
+R39 to R44 are the file read. They run first, in both `dry_run` modes, because a descriptor that names
+a file has no text until the server has read it. R17 to R19, the content rewrite, then apply to that
+text as they apply to inline `content` (R43).
+
+### R39 — A `migrate_artifacts` descriptor carries exactly one of `path` or `content`
+
+When a `migrate_artifacts` descriptor carries both `path` and `content`, or neither, the system fails
+that entry with `validation_error` naming both keys, `path` and `content`, in both `dry_run` modes and
+in the place and shape R17 gives its failure. Every other entry is handled as usual. A descriptor
+carries a key when the key is present, whatever its value, so a `content` of `""` beside a `path` is
+both keys. A descriptor with `content` and no `path` is what it was: the text it carries is the text
+stored. `path` is a key of `migrate_artifacts` alone: `create_artifact`, `create_artifacts`,
+`update_artifact` and `update_artifacts` read no file and give `path` no meaning.
+
+Example (Story 7, the server reads the file):
+
+- Given a descriptor carrying `path: docs/adr/okf.md` and a `content`, then that entry fails with
+  `validation_error` naming `path` and `content`, and no file is read. A descriptor carrying neither
+  fails the same way.
+
+**Why:** Inline `content` stays for a caller with no files, a server that does
+not run beside them (R44). Accepting both keys would make the stored text depend on which one the
+server trusted, and neither leaves nothing to store. Only `migrate_artifacts` gets the path form: each
+tool that took it would be one more place where a steered model could name a file.
+
+Source: FR-26, NFR-18; Operator, 2026-12-16
+
+### R40 — `MIGRATION_SOURCE_ROOT` names the one directory the server reads migration files from, and only the operator sets it
+
+The optional setting `MIGRATION_SOURCE_ROOT` names an absolute directory. The operator sets it in the
+server's environment: no tool takes it as a parameter, no descriptor carries it, and the model never
+sets it. It is set in the `arkeology` entry of the project's own client file and never in the `.env` of
+the Arkeology installation, because that file reaches every client launched from the installation, the
+Claude Desktop entry and every project set up before this release included, and would give them a root
+that R45's stop is meant to make the operator choose (decided by the operator on 2026-12-22). The rule is
+documentation only: the server cannot tell where a setting's value came from, and no check is added for
+it. Like every setting it is validated when the settings load, before the startup checks: a value
+that is not an absolute path, a path that does not exist, a path that is not a directory, or an empty or
+whitespace-only value stops the server from starting, with a message naming `MIGRATION_SOURCE_ROOT`.
+The root that paths are compared with is that directory with every symlink resolved, fixed when the
+settings load.
+
+When the setting is unset the server reads no file for a migration. A descriptor carrying `path` then
+fails its entry with `validation_error` naming `MIGRATION_SOURCE_ROOT`, in both `dry_run` modes and in
+the place and shape R17 gives its failure, and that entry also carries `reason:
+"migration_source_root_unset"`, so that the skill branches on `reason` and not on the message (R45).
+A descriptor carrying `content` is not affected.
+
+Example (Story 7, continued):
+
+- Given `MIGRATION_SOURCE_ROOT=/work/proj`, an existing directory, then the server starts. Given a
+  relative value such as `docs`, a path that does not exist, a path that is a file, or `""`, then it
+  refuses to start and the message names `MIGRATION_SOURCE_ROOT`.
+- Given the setting unset and one call holding a descriptor with `path` and a descriptor with
+  `content`, then the first entry fails naming `MIGRATION_SOURCE_ROOT` with that `reason`, and the
+  second is processed as it always was.
+
+**Why:** The setting is the one authority over what the server may read for a
+caller. A tool parameter or a descriptor field would hand that authority to whoever composes the call,
+which is the model, and a document the model has read can steer it. An unset root means no path form,
+not a default root such as the working directory: the working directory of a stdio server is whatever
+the client chose, so a default would make the readable surface depend on where an editor was opened.
+The server falls back to nothing when the setting is absent, and the skill does not fall back to
+`content` either (R45): this repository takes no fallback path to work around a missing requirement,
+and fails fast instead (AGENTS.md, Non-Negotiable Rules).
+
+Source: FR-26, FR-07, NFR-03, NFR-18; Operator, 2026-12-16
+
+### R41 — The server reads a `path` only when it names a regular Markdown file inside the root with no hidden component, and every refusal that depends on the file system carries one message
+
+`path` is relative to the root: the server joins it to the root R40 fixes and never resolves it against
+its working directory. The server reads a descriptor's `path` only when all of the following hold.
+Otherwise that entry fails
+with `validation_error` naming `path`, in both `dry_run` modes and in the place and shape R17 gives
+its failure, and no other entry is affected. The first three are decided from the text of `path`
+alone, each with a message of its own:
+
+1. `path` is a non-empty string and is not absolute.
+2. No component of `path` starts with `.`. The components `.` and `..` are not names: they are
+   resolved, so `docs/../docs/a.md` has no hidden component and `docs/../.env` has one.
+3. Its extension is `.md`, `.markdown` or `.mdx`, compared without regard to letter case.
+
+The other three are decided against the file system:
+
+4. After resolving `..` and every symlink, the path lies inside the root. Inside means the root is an
+   ancestor directory of the resolved path, compared component by component and never as a string
+   prefix, so `/work/proj-other/a.md` is not inside `/work/proj`.
+5. The resolved path names a regular file, not a directory, a device, a named pipe or a socket. This
+   is decided before the file is opened, so a named pipe never blocks the server.
+6. Rules 2 and 3 hold again for the resolved path, counted from the root: a link `docs/readme.md` that
+   leads to `.env` or to `notes.txt` inside the root is refused. Components are counted from the root,
+   so a root that itself sits below a hidden directory refuses nothing for that reason.
+
+A path that cannot be resolved or opened at all (a NUL character, a lone surrogate, a loop of links, a
+component that is a file where a directory is needed, a name too long for the file system, a file that
+is missing or unreadable, a root that has since disappeared) is refused as rules 4 to 6 are, and so is a
+read that fails after the open. Every exception raised while resolving, checking, opening or reading a
+`path` fails only that entry with the shared message: none reaches the tool's catch-all, which would
+answer the whole call `internal_error` with the exception's text and leave the other entries
+unprocessed. Rules 4, 5 and 6 and every such failure carry **one identical message**. It names `path`, holds nothing the file system
+said, and does not tell which of them applied, so a caller cannot tell a file that exists outside the
+root from one that does not, or a file from a directory. The checks run in the order above. A `path`
+refused on its spelling (rules 1 to 3) never reaches the file system, and the size and encoding
+refusals of R42 are decided only for a file that has passed rules 4 to 6, so they say nothing about a
+file outside the root.
+
+Example (Story 7, continued), with the root `/work/proj`:
+
+- `docs/a.md` and `docs/../docs/a.md` are read, and so are `docs/NOTES.MD`, `docs/design.markdown`
+  and `docs/guide.mdx`.
+- `../secret.md` (a file that exists outside the root) and `../nothing.md` (one that does not) fail
+  with the same message, and so does `docs/link.md`, a link to a file outside the root, and
+  `docs/data.md`, a directory.
+- `/etc/hosts.md` fails as absolute. `.env.md`, `docs/.git/config.md` and `docs/../.env.md` fail as
+  hidden. `docs/a.txt` fails on its extension.
+- `docs/readme.md`, a link to `docs/.draft.md` inside the root, fails under rule 6.
+- `docs/alias.md`, a link inside the root to `docs/a.md`, is read, so a rule that refuses every link is
+  wrong.
+- A loop of two links, `docs/a.md/b.md` (where `docs/a.md` is a file), a component of 5,000 characters, a
+  `path` holding a lone surrogate and a socket named `x.md` each fail with the same message, and the
+  other entries of the call are processed.
+- Given the server's working directory is another directory that holds its own `docs/a.md`, then
+  `docs/a.md` names the root's file and not that one.
+
+**Why (the single message and the `reason` code of R40 were decided by the operator on 2026-12-22):** A
+document the model has read can steer it to name any path the server can open, and the server runs with
+the developer's own file permissions. Confinement to the root, `..` and links resolved before the
+comparison, no hidden component (`.env`, `.git`, `.aws` and the like), a Markdown extension and the size
+bound of R42 leave a steered model able to reach only the Markdown that the operator's own project
+directory holds. Three different messages for "outside the root", "does not exist" and "not a regular
+file" would answer "does this file exist?" for every path on the machine, so they say one thing. The
+extension list is `.md`, `.markdown` and `.mdx`, as the operator confirmed on 2026-12-16: all three are
+Markdown, none widens the read to a credential or a binary, and R5 already stores a file with a declared
+`id` as `.md` whichever of them it came in. Other formats are out of scope here (backlog item B-23).
+**Residual reach:** the root bounds what the server can read, not which of its files the operator chose
+to migrate. The exclusion gate stays the skill's (`p9-t31b-migration-skill-exclusion-gate`), so a
+steered model could still name a `.md` file of the project that the operator excluded, and the server
+would store it in the operator's own namespace. The skill sends only the paths of files the operator
+confirmed (R45), and the server cannot check that.
+
+Source: FR-26, NFR-18; Operator, 2026-12-16
+
+### R42 — The stored text is the file's bytes decoded as UTF-8, within a size bound, and the file checked is the file read
+
+When R41 holds, the server reads the file. A file larger than `MIGRATION_FILE_MAX_BYTES` (a fixed
+constant of 1,000,000 bytes that this task adds, in `src/arkeology/tools/migrate_artifacts.py`, as the
+operator confirmed on 2026-12-16) fails the entry
+with `validation_error` naming `path` and the bound in bytes, and the server reads no more than one
+byte past the bound, so a file is never held whole in memory to learn that it is too large. A file
+that is not valid UTF-8 fails the entry with `validation_error` naming `path` and saying the file is
+not UTF-8, with no part of its bytes in the message. The text is the bytes decoded as strict UTF-8 and
+nothing more: no newline translation, no byte-order-mark removal, no trimming, so what is stored is the
+file. The server opens the resolved path once and checks that open file for being regular and for its
+size, so it reads the file it checked; if the resolved path has turned into a link by then, the open
+fails and the entry is refused with R41's message.
+
+Example (Story 7, continued):
+
+- Given a file of exactly `MIGRATION_FILE_MAX_BYTES` bytes, then it is read. Given one a byte longer,
+  then its entry fails naming `path` and the bound.
+- Given a Latin-1 file holding a byte that is not UTF-8, then its entry fails naming `path`, and the
+  message holds none of the file.
+- Given a file with CRLF line endings, then the stored text keeps them.
+
+**Why:** The write path enforces no bound on content: the metadata budgets and
+the embedding limits clip what is embedded or indexed and never what is stored, and inline content is
+bounded in practice by what a model can emit. A file the caller names has no such bound and is read by
+the server, so the server bounds it. An artifact the server cannot decode, or silently re-encodes,
+would not be the file, which is what reading it on the server is for. The bound applies to the path form
+only: inline `content` stays unbounded, which the operator confirmed on 2026-12-16, and bounding every
+write would change the write path and belongs in its own task.
+
+Source: FR-26, NFR-18; Operator, 2026-12-16
+
+### R43 — The text the server read is handled as inline `content` is, in both `dry_run` modes, and nothing checks it against a later edit
+
+Once read, the text is the descriptor's `content` for every later step, and `path` is removed:
+description generation, with the prompt bounded as `p9-t30-write-artifacts` R10 bounds it, the
+clip, the `resolved_sources_map` rewrite (R17 to R19, and the T56 rules they apply) in both `dry_run`
+modes, the existence check and the write all see that text and see no `path`. `path` never reaches
+`write_artifacts`, the `Artifact` model, stored metadata, a vector, an annotation or any response.
+
+`dry_run=True` reads the file and returns the entry that Baseline item (a) gives: `index`,
+`description`, and the rewritten `content` only for a descriptor whose `resolved_sources_map` is
+not empty. `dry_run=False` reads the file again. An entry that fails R39 to R42 takes no part in the
+later steps: no description is generated for it, it does not count towards the check that a text model
+is configured when a description is missing, and every other entry goes on.
+
+**There is no hash and no drift detection** (Operator, 2026-12-16). A file edited between the dry run
+and the write is written as it is at write time, whatever the description the manifest holds was made
+from, and this is accepted: the operator ruled out a content hash and the comparison it would need.
+
+Example (Story 7, continued):
+
+- Given a descriptor carrying `path` and a non-empty `resolved_sources_map`, then the dry run returns
+  its entry with `content` already rewritten, and the live call stores that rewritten text, the same
+  text the same descriptor would store with the file's text inline.
+- Given a dry run over a file, the file then edited, and the live call, then the artifact holds the
+  edited text and the description from the dry run.
+- Given a 15-descriptor batch with one `path` that R41 refuses, then the dry run previews 14 entries
+  and puts the refusal at its `index`, and the live call writes 14 and reports it.
+
+**Why:** One path from text to storage means the rewrite and every rule on
+`content` apply to a file exactly as to a caller's text, with no second implementation to drift. A
+content hash that would let the skill detect an edit between the dry run and the write was considered,
+and the operator ruled it out. The cost is the accepted case above.
+
+Source: FR-26, FR-52; Operator, 2026-12-16
+
+### R44 — A file's text appears nowhere but in the dry-run field, and the path form works only when the server runs beside the files
+
+The text read from a file appears in no response, error message or log record except the rewritten
+`content` field of a dry-run entry (R43). An error names `path` and what is wrong with it, never a
+part of the file. The server logs to stderr only (AGENTS.md, Non-Negotiable Rules).
+
+The path form works only when the server runs beside the files: a stdio server on the developer's
+machine, whose `MIGRATION_SOURCE_ROOT` names the project directory the skill reads. A server that runs
+elsewhere has the setting unset (R40), and its callers send inline `content`. The migration skill
+needs a server that runs beside the files (R45).
+
+**Why:** A file read on the server is the one place where the server holds text the caller never sent.
+Keeping it out of messages and logs keeps it out of every channel that outlives the call. The vision's
+operating context is a server on each developer's own machine (`vision.md`, `## Operating Context`),
+which is the deployment the path form is for.
+
+Source: FR-26, NFR-18; Operator, 2026-12-16
 
 ### R17 — `migrate_artifacts` accepts the transient key `resolved_sources_map` in place of `resolved_references_map`
 
@@ -855,18 +1128,25 @@ When a `migrate_artifacts` descriptor carries `resolved_references_map`, the sys
 entry with `validation_error` naming `resolved_sources_map`, in both `dry_run` modes and in the
 place and shape R17 gives its failure.
 
+A descriptor carrying `overwrite` also fails its entry, with `validation_error` naming `create_artifact`,
+in both `dry_run` modes. `p15-t78-create-update-split` R25 fails it in the live call only, because the
+dry-run response had no per-entry error slot; R17 and R27 give it one, so this task extends R25 to dry
+runs.
+
 Example (Story 6, the renamed descriptor key is rejected):
 
 - Given a `migrate_artifacts` descriptor carrying `resolved_references_map`, then that entry fails
   with `validation_error` naming `resolved_sources_map` (plan.md `## Phase 15` removed-name rule;
   brainstorming-2026-09-17-okf-v02-adoption D42).
+- Given a stale descriptor carrying `overwrite`, then in `dry_run=True` as in `dry_run=False` that entry
+  fails with `validation_error` naming `create_artifact`, and the other entries are handled as usual.
 
 **Why:** AC-80 lists the removed public names and not this transient key. The rule is owed under
 plan.md's `## Phase 15 — OKF v0.2 Adoption` rule that each rename task proves the old name is
 rejected with a `validation_error` naming its replacement, because `resolved_references_map` is a
 row of the migrate contract.
 
-Source: AC-80 (removed-name family); plan.md `## Phase 15 — OKF v0.2 Adoption`, removed-name rule; brainstorming-2026-09-17-okf-v02-adoption D42
+Source: AC-80 (removed-name family); plan.md `## Phase 15 — OKF v0.2 Adoption`, removed-name rule; brainstorming-2026-09-17-okf-v02-adoption D42; `p15-t78-create-update-split` R25
 
 ## 10. Rules — Reads take full keys only
 
@@ -905,7 +1185,9 @@ to the other failures only. The other entries of the run are written as usual, a
 Step 4, where the entry is listed with its message and its two ways out: the operator corrects the
 declared value in the document, or removes the entry from the migration. A later run sends the entry
 again, as it sends any `failed` entry (Write Performance Z1 R17), after R3's pass has re-read the
-file.
+file. Two cases of R45 differ: an entry the server refused for its `path` has other ways out, and an
+entry whose result carries `reason: migration_source_root_unset` is not marked `failed` at all,
+because the run stops.
 
 Whatever the entry declared, the skill never resubmits it with a changed value. A rejected declared
 value is changed only by the operator, in the file: `status: accepted` is not sent as
@@ -930,6 +1212,58 @@ Write Performance Z1 stay retried as that spec says.
 
 Source: FR-23, FR-27; p9-t30-write-artifacts R16, R17, R18
 
+### R45 — The migration skill sends `path` and never `content`, and stops when the server has no root
+
+The skill builds every descriptor of 3.A1, 3.B3 and 3.B5 with `path` (R5) and no `content`. The `path`
+is that of a file the operator confirmed in 3.A2, or in the manifest review of 3.B2 and 3.B4, and no
+other. The skill reads a file's text only to classify it or to find its title. It never copies that text
+into a descriptor, a manifest or a message, and 3.B3 no longer reads the first 150 lines of each file,
+because the server reads the file for the description and bounds its own prompt
+(`p9-t30-write-artifacts` R10).
+
+When a result entry, from a dry run or a live call, carries `reason: migration_source_root_unset`, the
+skill stops the run before any further `migrate_artifacts` call, marks no entry `failed` (the entries
+stay `pending`) and tells the operator which setting to add: `MIGRATION_SOURCE_ROOT`, the absolute path
+of the project directory, in the server's environment (the `env` block of the `arkeology` entry of the client's file, named
+`environment` in opencode and an env table in Codex), and that the server has to be restarted for it to take effect. It never sends
+`content` in its place: a server with no root has no path form, and the skill has no fallback (R40).
+
+Any other result entry that carries `error: validation_error`, in a dry run or a live call, is handled
+as R38 handles a live one: marked `failed` with the server's message, left out of the later calls of the
+run, and listed in Step 4. For an entry the server refused for its `path` (R39 to R42) the two ways
+out are to remove the entry from the migration, or to change what the server refused (move or rename
+the file, shorten it, or correct its encoding) and run again.
+
+The setting-up skill writes `MIGRATION_SOURCE_ROOT` into the `arkeology` entry of every project-scoped
+client file it writes, valued with the absolute path of the project directory, beside the settings it
+writes today: `.mcp.json` or `.mcp.jsonc` (`env`), `opencode.json` or `.opencode.json` (`environment`),
+`.vscode/mcp.json` (`env`) and `.codex/config.toml` (`[mcp_servers.arkeology.env]`). The global Claude
+Desktop entry, which the skill writes only when the operator chose that client, carries no root, because
+it has no project directory; an operator on that client adds the setting by hand, and meets the stop
+above until then. The operator confirmed on 2026-12-16 that every project-scoped file gets the entry. The
+setting belongs in those client entries and never in the `.env` of the Arkeology installation, which
+reaches every client launched from it and would hide the stop above from the ones that carry no root (R40;
+decided by the operator on 2026-12-22).
+
+Example (Story 7, continued):
+
+- Given a 40-file Step 3.B run against a server whose setting is unset, when 3.B3 sends its first batch,
+  then every entry of the answer carries `reason: migration_source_root_unset`, the skill makes no
+  second call, all entries are still `pending`, and the operator is told to add
+  `MIGRATION_SOURCE_ROOT`. Nothing is sent as `content`.
+- Given the setting set and a file `docs/notes.txt` in a 40-file migration, when 3.B3 runs, then that
+  entry is marked `failed` with the server's message, is left out of 3.B5, and the Step 4 report lists
+  it with the message and its two ways out. The other 39 are written.
+
+**Why:** The skill learns that the root is missing from the server's answer,
+because it cannot see the server's environment. Stopping is cheap, since nothing is written when every
+entry of the first call fails alike, and the entries stay `pending` for the run after the operator adds
+the setting. A fallback to `content` would send every document back through the model, which is the
+cost and the unchecked copy this change removes, and it would hide the missing setting; the repository
+takes no fallback path to work around a missing requirement (AGENTS.md, Non-Negotiable Rules).
+
+Source: FR-23, FR-26, NFR-18; Operator, 2026-12-16
+
 ## 12. Boundaries
 
 **Always:**
@@ -945,11 +1279,17 @@ Source: FR-23, FR-27; p9-t30-write-artifacts R16, R17, R18
 - Send a declared id and let the server expand it to a full key (T84 R37). The skill never builds a
   full key and never reads the write prefix.
 - Keep the `public` / `_inner` pattern with `try/except Exception`, and log to stderr only.
+- Send `path` and never `content` from the skill, and send only the path of a file the operator
+  confirmed (R45). The server reads a `path` only after R41's checks, in R41's order, and answers every
+  refusal that depends on the file system with the one message.
 
 **Ask First:**
 - Resolving a target without `id:` by its generated id.
 - Accepting `verified` on `create_artifact` or `create_artifacts`. It is decided against for now
   (R37), and `revised` is accepted there (R8).
+- Giving `path` to `create_artifact`, `create_artifacts`, `update_artifact` or `update_artifacts`
+  (R39), reading an extension other than `.md`, `.markdown` and `.mdx` (backlog item B-23), or
+  changing the size bound of R42.
 
 **Never:**
 - Change `read_artifact`, the `arkeology://artifact/{id*}` resource or Studio. Reads take full keys
@@ -962,17 +1302,26 @@ Source: FR-23, FR-27; p9-t30-write-artifacts R16, R17, R18
 - Map a lifecycle `status`, or read `references:`, `timestamp:` or `authored:`.
 - Drop, filter or repair a `verified` element in the skill before the call (R7, R37).
 - Record a producer's verification in a second call after the write. R37 seeds it at create.
+- Send a file's text as `content` from the skill when `MIGRATION_SOURCE_ROOT` is unset, or in any other
+  case (R45). Revisit if the operator rules that a server without files needs the skill.
+- Let the root, an extension list or a size bound come from a tool parameter or a descriptor (R40).
+  Revisit only with an operator ruling on who may widen what the server reads.
+- Return or log a file's text anywhere but the dry-run field (R44).
+- Add a content hash or any drift detection between the dry run and the write (R43). Revisit if a file
+  edited between the two is found stored with a description that no longer fits.
 - Ship a script with the skill (FR-23), or keep a copy of the snippet's reader, checks or resolver
   in `references.py`.
 - Change `_scope.py`, `annotations.py` or `_reference_filter.py`. Migrate stored artifacts (T90).
-  Rewrite the schema resource (T89). Edit README, SERVER-REFERENCE, CHANGELOG, AGENTS.md or the
-  setting-up skill's snippet (T91), except the README row of the deleted `backfilling-references`
+  Rewrite the schema resource (T89). Edit README, SERVER-REFERENCE, CHANGELOG or AGENTS.md (T91), or the
+  setting-up skill's agents snippet (T95), except the README row of the deleted `backfilling-references`
   skill (baseline). T91 owns the AGENTS.md row for `references.py`, which still describes the module
-  as migration reference-resolution helpers; this task leaves it.
+  as migration reference-resolution helpers; this task leaves it. The setting-up skill's SKILL.md is
+  touched only for the entries of R45 in the client files it writes, and T91 documents `MIGRATION_SOURCE_ROOT` in README
+  and SERVER-REFERENCE (Hand-offs).
 
 ## 13. For the developer agent
 
-### Baseline — the migration-skill group of backlog item B-20 is T88's first implementation step
+### Baseline — the migration-skill group of backlog item B-20, and four of its server and skill items, are T88's first implementation step
 
 The shipped skill still does what Write Performance Z1 — write_artifacts + migrate_artifacts + P4
 Section Truncation (`p9-t30-write-artifacts`) revised on 2026-11-15, and backlog item B-20 holds the
@@ -996,12 +1345,41 @@ of result apart by each entry's own keys and nothing else.
 so after T88 renames the field to `generated_at` the manifest check of Step 3.B rejects every
 manifest of more than ten files. The drift test still runs the `backfilling-references` snippets
 against `extract_references_list`, which T88 deletes. If the group lands after T88 instead, T88's
-SKILL.md and `schema.yaml` edits describe a skill that no longer looks like the one in the text. The
-rest of B-20 is not part of this baseline and does not move.
+SKILL.md and `schema.yaml` edits describe a skill that no longer looks like the one in the text.
+
+**Four more items of B-20 move into T88**, so that the server and the skill change together. Each is
+done in the baseline, before step 1, with its own test, and is stated by the rule it implements and not
+by B-20's wording:
+
+- **(a) The dry run returns `{index, description}` only.** `migrate_artifacts(dry_run=True)` returns for
+  each descriptor its `index` and its clipped `description` and no other field the caller submitted,
+  except the rewritten `content` of a descriptor carrying a non-empty reference map
+  (`p9-t30-write-artifacts` R6). File: `src/arkeology/tools/migrate_artifacts.py`. Test, in
+  `tests/unit/test_tools_migrate_artifacts.py`: five descriptors, three with a description, give five
+  entries holding `index` and `description` and no `content`, and no write call is made; a descriptor
+  with a non-empty map also returns its rewritten `content` and no map. The map is
+  `resolved_references_map` until R17 renames it in step 5.
+- **(b) An empty or whitespace-only model answer is a generation failure** (`p9-t30-write-artifacts`
+  R9). File: `src/arkeology/tools/migrate_artifacts.py`. Test, in the same test file: a descriptor with
+  no description whose model answer is empty, and one whose answer is three spaces, each have no
+  `description` in the dry-run entry and are listed in `generation_failed`, and a live call skips each
+  with `reason: description_generation_failed` and writes nothing for it.
+- **(c) The skill passes a computed `artifact_concurrency` without asking**
+  (`p10-t39-caller-controlled-artifact-concurrency` R6, with the step text of its R8). In 3.A3, 3.B3
+  and 3.B5 the skill uses `min(file_count, 15)`, or the operator's own value when the operator gave
+  one, names it in its progress line, and asks nothing. File: the migrating skill's `SKILL.md`. Test:
+  the text check of step 3 below, and a manual check.
+- **(d) The skill sends batches of 15** (`p10-t39-caller-controlled-artifact-concurrency` R7). In 3.B3
+  and 3.B5 the skill splits the pending descriptors into batches of 15 whatever `artifact_concurrency`
+  is, and reports progress after each batch. File: the migrating skill's `SKILL.md`. Test: the same text
+  check, and a manual check.
+
+The rest of B-20 is not part of this baseline and does not move.
 
 ### Files to Touch
 
-T88 lands after T77, T80, T81, T83, T84 and T87, which bring T76, T78 and T79 with them, and edits the
+T88 lands after T77, T80, T81, T83, T84, T87 and T95. The first six bring T76, T78 and T79 with them,
+and T95 owns the agents snippet and the setup text it names, which this task leaves alone. T88 edits the
 code that T76–T87 leave. It calls T84 R37's expansion function in `artifact.py`, and shares the
 `resource:` scanner of T84 R38's `expand_bare_artifact_links` in `references.py`; T84 adds both. It
 builds on the manifest status rules of Write Performance Z1 (`p9-t30-write-artifacts`, R16 to R19),
@@ -1015,16 +1393,20 @@ stand after the baseline.
 | `src/arkeology/errors.py` | Modify | Delete `DuplicateManifestPathError`. Only `build_path_to_id_map` raised it, and nothing else in `src/` or `tests/` names it |
 | `tests/unit/test_assertion_dict_key_guard.py` | Modify | Update the one comment that names `build_path_to_id_map`, which step 1 deletes, so that it describes the snippet's case table instead. The allow-listed strings stay: an entry no test uses fails nothing |
 | `tests/unit/test_references_content_rewrite.py` | Modify | Retarget to `sources:` and to full-key output |
-| `tests/unit/test_skill_artifact_id_drift.py` | Modify | Keep the file name, because `pyproject.toml`'s `also_copy` comment names it. The `backfilling-references` entry is already gone (baseline). The id snippet and `references:` cases go, since the skill no longer computes ids. What stays: the one case-table test that compares the snippet's id, timestamp and description-bound verdicts with T87's validator, T79's parser and `DESCRIPTION_MAX_LENGTH` in `artifact.py`, and the text checks of R34, R35, R7 and R38 |
-| `plugins/arkeology/skills/migrating-to-arkeology/SKILL.md` | Modify | The one snippet: it reads the frontmatter, runs the pre-write checks (R3, R4, R36), resolves sources (R12 to R15) and prints the finished fields (R1), with the failure stop. Around it: the pre-write check step, with the confirmation of R4 and R36 and the record of the rung that gave each `generated_at` (R6); the descriptor table (R5), whose frontmatter-derived values are copied from the snippet's output and `verified` is passed verbatim (R7); the unresolved sources, the unknown relationship targets and the `written_file_missing` entries reported once in the Step 4 report (R13), beside the failed entries with their two ways out (R38); the `generated_at` chain; the `case_only_confirmed` record on the manifest (R4); the `description` handling of R5: "truncate or rewrite to fit" goes from 3.A1 and 3.B1, 3.B3 sends an entry whose declared description is over the bound through the dry run and keeps the declared text in the manifest, and 3.A makes one `dry_run=True` call for such entries before 3.A2, so its note that the only call is `dry_run=False` changes; the retry loops of 3.A3 and 3.B5 stop for a `validation_error` entry (R38); delete the id snippet, `write_prefix` step and `references:` sections; Step 5 → `add_artifact_links`. No verification step is added, and Step 2a's all-`written` branch still goes straight to Step 4. The skill gains no `scripts/` file |
+| `tests/unit/test_skill_artifact_id_drift.py` | Modify | Keep the file name, because `pyproject.toml`'s `also_copy` comment names it. The `backfilling-references` entry is already gone (baseline). The id snippet and `references:` cases go, since the skill no longer computes ids. What stays: the one case-table test that compares the snippet's id, timestamp and description-bound verdicts with T87's validator, T79's parser and `DESCRIPTION_MAX_LENGTH` in `artifact.py`, and the text checks of R34, R35, R7 and R38, with those of R45 and of Baseline (c) and (d) (step 3 below) |
+| `plugins/arkeology/skills/migrating-to-arkeology/SKILL.md` | Modify | The one snippet: it reads the frontmatter, runs the pre-write checks (R3, R4, R36), resolves sources (R12 to R15) and prints the finished fields (R1), with the failure stop. Around it: the pre-write check step, with the confirmation of R4 and R36 and the record of the rung that gave each `generated_at` (R6); the descriptor table (R5), whose frontmatter-derived values are copied from the snippet's output and `verified` is passed verbatim (R7); the unresolved sources, the unknown relationship targets and the `written_file_missing` entries reported once in the Step 4 report (R13), beside the failed entries with their two ways out (R38); the `generated_at` chain; the `case_only_confirmed` record on the manifest (R4); the `description` handling of R5: "truncate or rewrite to fit" goes from 3.A1 and 3.B1, 3.B3 sends an entry whose declared description is over the bound through the dry run and keeps the declared text in the manifest, and 3.A makes one `dry_run=True` call for such entries before 3.A2, so its note that the only call is `dry_run=False` changes; the retry loops of 3.A3 and 3.B5 stop for a `validation_error` entry (R38); delete the id snippet, `write_prefix` step and `references:` sections; Step 5 → `add_artifact_links`, with one sentence saying that the migration's writes are not on the session's commit list (`p15-t95-snippet-slimming` R4). No verification step is added, and Step 2a's all-`written` branch still goes straight to Step 4. The skill gains no `scripts/` file. R45: every descriptor of 3.A1, 3.B3 and 3.B5 carries `path` and no `content` (the `content` row of the 3.A1 and 3.B3 tables becomes a `path` row, and the 3.A2 checkpoint no longer asks for a non-empty `content`); 3.B3 stops reading the first 150 lines; the stop and the message when a result carries `reason: migration_source_root_unset`; the failed-entry handling of a dry-run `validation_error` and the ways out of a refused `path`. Baseline (c) and (d): the 3.A3, 3.B3 and 3.B5 text of `p10-t39-caller-controlled-artifact-concurrency` R8 |
 | `plugins/arkeology/skills/migrating-to-arkeology/schema.yaml` | Modify | `date` → `generated_at`; tier-3 comment no longer says "overwrites in place" (T78). The optional per-entry field `case_only_confirmed` (R4), and the `description` comment: a declared description over the bound stays whole in the manifest and the dry run shows its clip (R5). `artifact_id`, which R13's report reads, is already there from the baseline |
-| `tests/unit/test_tools_migrate_artifacts.py` | Modify | Replace the T56 `resolved_references_map` tests; add the malformed-map cases of R17 and R27 in both `dry_run` modes |
-| `src/arkeology/tools/migrate_artifacts.py` | Modify | `resolved_sources_map` step (each declared id expanded to the full key by T84 R37's function), after checking per entry that the map is a mapping of strings to strings whose values pass T87's id rule (R17); old-key rejection (R27), both reported per entry in both `dry_run` modes; validate and forward `revised` and `verified` |
+| `tests/unit/test_tools_migrate_artifacts.py` | Modify | Baseline (a) and (b): the dry-run shape and the empty-answer cases. Replace the T56 `resolved_references_map` tests; add the malformed-map cases of R17 and R27 in both `dry_run` modes |
+| `tests/unit/test_tools_migrate_artifacts_path.py` | Create | The path form (R39 to R44), over temporary directories built with `tmp_path`, with one case table for R41's refusals. No AWS and no file outside `tmp_path` |
+| `src/arkeology/tools/migrate_artifacts.py` | Modify | `resolved_sources_map` step (each declared id expanded to the full key by T84 R37's function), after checking per entry that the map is a mapping of strings to strings whose values pass T87's id rule (R17); old-key rejection (R27), both reported per entry in both `dry_run` modes; validate and forward `revised` and `verified`. Baseline (a) and (b): the dry-run response shape, and an empty or whitespace-only model answer as a generation failure. The path step (R39 to R44), first in the function and before description generation: the exactly-one check, the root check, R41's rules in R41's order, the read bounded by the new constant `MIGRATION_FILE_MAX_BYTES` (1,000,000 bytes), the UTF-8 decode; it sets the descriptor's `content`, removes `path`, and sends a failed entry down the per-entry failure path R17 uses, out of description generation and out of the text-model check |
 | `tests/unit/test_tools_write_artifacts.py`, `test_tools_write.py` | Modify | `verified` redirect unless `allow_import`; a create that carries `revised`, through `create_artifact` and `create_artifacts`; import create with `verified` |
 | `src/arkeology/tools/write_artifacts.py` | Modify | A descriptor's `verified` fails the entry, redirected to `add_artifact_verification` (T83 R19), unless the bulk-create function (the one `migrate_artifacts` calls) is called with the keyword-only `allow_import: bool = False` set to `True`. `migrate_artifacts` passes `True`; the server's `create_artifacts` wrapper never forwards it, so the MCP tool cannot set it. The flag gates `verified` only: a descriptor's `revised` is validated and forwarded on every call (R8) |
 | `src/arkeology/tools/write.py` | Modify | The create inner function takes an optional `revised`, which `create_artifact` also exposes, and an internal `verified` that only the `allow_import` path supplies. It validates `revised` with T79's resolver, writes it to object metadata and to every vector by the projection an update uses, and seeds history `[generated, revised]`. It writes the `verified` list to its annotation in the same post-PUT annotation step. A failure-log entry it writes carries that list, as it carries the history |
 | `tests/unit/test_data_resources.py` | Modify | In step 1's commit, delete `test_build_path_to_id_map_matches_live_write_artifact_full_key` and the module-level `ManifestEntry` and `build_path_to_id_map` import, which step 1 breaks; the AC-58 end-to-end case in step 5 is the successor of that test. Nothing else changes: the artifact resource is untouched |
-| `tests/unit/test_server.py`, `src/arkeology/server.py` | Modify | `create_artifact` takes an optional `revised` block, and the redirect row for `revised` in T78's table goes. The `create_artifact`, `create_artifacts` and `migrate_artifacts` docstrings name `revised`; the `migrate_artifacts` docstring also names `resolved_sources_map` and `verified` |
+| `tests/unit/test_server.py`, `src/arkeology/server.py` | Modify | `create_artifact` takes an optional `revised` block, and the redirect row for `revised` in T78's table goes. The `create_artifact`, `create_artifacts` and `migrate_artifacts` docstrings name `revised`; the `migrate_artifacts` docstring also names `resolved_sources_map` and `verified`, and says that a descriptor carries exactly one of `path` and `content`. The tool forwards `path` and `content` unchanged and adds no parameter for the root |
+| `tests/unit/test_config.py` | Modify | `MIGRATION_SOURCE_ROOT` (R40): unset is accepted and reads as absent; an existing absolute directory is accepted and held with its symlinks resolved; a relative path, a missing path, a file, an empty value and a whitespace-only value each fail through `load_settings` with a message naming the setting |
+| `src/arkeology/config.py` | Modify | The optional `MIGRATION_SOURCE_ROOT` field, its validator (R40) and the snake_case property the other settings have. Settings load before the startup checks, so `startup.py` and its eight checks do not change |
+| `plugins/arkeology/skills/setting-up-arkeology/SKILL.md` | Modify | R45: the example of each project-scoped client file (`.mcp.json`, `opencode.json`, `.vscode/mcp.json`, `.codex/config.toml`) and its settings table gain `MIGRATION_SOURCE_ROOT` under that file's own key (`env`, `environment`, `env` and `[mcp_servers.arkeology.env]`), which the skill sets to the absolute path of the project directory and never asks the operator for. The setting goes into those four examples and their table only, never into the shared instruction line of Step 4, which the Claude Desktop entry follows too. Only this: the agents snippet and the setup text it names are T95's, and the rest of the skill and its `references/` are T91's |
 
 ### Contracts
 
@@ -1046,12 +1428,15 @@ addition beside it.
   - Preconditions: `resolved_sources_map` must be a mapping of strings to strings whose values pass
     T87's id rule; otherwise that descriptor's entry fails with `validation_error` naming
     `resolved_sources_map` and saying what is wrong (R17).
-  - Postconditions: in `dry_run=True`, an entry that fails validation under R17 or R27 appears at its
+  - Postconditions: in `dry_run=True`, an entry that fails validation under R17, R27 or `p15-t78-create-update-split` R25 appears at its
     `index` in `descriptors` carrying `error` and `message` in place of a description preview, and the
     call does not fail; in `dry_run=False` it is that entry's `results` item. No other entry is
     affected.
   - Preconditions: "an unknown key has no effect" gains one exception. `resolved_references_map` fails
     its entry with `validation_error` naming `resolved_sources_map`, in both `dry_run` modes (R27).
+  - Preconditions: the `overwrite` row that `p15-t78-create-update-split` R25 removes fails its entry in
+    both `dry_run` modes here, with `validation_error` naming `create_artifact`, because this task adds the
+    per-entry failure slot to the dry run (R27).
   - Add a `revised` row: `by` and `at` required, validated by T79's resolver with no clock fallback;
     written to object metadata and to every vector; seeds `[generated, revised]`; an invalid block
     fails only its descriptor's entry, naming `revised` (R8). It is the same row `create_artifact`
@@ -1063,6 +1448,31 @@ addition beside it.
     `validation_error` naming `verified`; the `verified` list of an existing artifact that is skipped
     is never touched (R37).
   - "No pre-existing artifact … modified" stays unchanged.
+  - Preconditions: the key table's `content` row leaves the required rows and is replaced by a
+    `path` row and a `content` row, of which exactly one is required (R39). `path`: a
+    path relative to the directory `MIGRATION_SOURCE_ROOT` names, with POSIX separators, joined to that
+    root by the server and read under R41 and R42. `content`:
+    as before. A descriptor carrying both or neither fails its entry with `validation_error` naming
+    both keys.
+  - Preconditions: a descriptor carrying `path` needs `MIGRATION_SOURCE_ROOT` to be set on the
+    server. Unset, the entry fails with `validation_error` naming the setting and carries
+    `reason: "migration_source_root_unset"` (R40). The contract states the setting in one line and
+    names this rule as its authority. The setting is validated when the settings load and is never a
+    parameter.
+  - Errors: the per-descriptor `validation_error` list gains each refusal of R41 (the three that
+    depend on the text of `path`, each with its own message, and the one message shared by the rest),
+    the size and encoding refusals of R42, and R39's.
+  - Invariants: the server reads a file only from inside the root, only a regular file whose extension
+    is `.md`, `.markdown` or `.mdx` in any letter case, and never one with a component, counted from the
+    root, that begins with a dot, either in `path` as spelled or after links are resolved. It returns and logs a file's text nowhere but in the dry-run
+    `content` field. `path` is never echoed, stored, forwarded to `write_artifacts` or returned
+    (R41 to R44). There is no content hash and no drift detection (R43).
+  - Postconditions: the entry of a descriptor that fails R39 to R42 is placed as the same Postcondition
+    places a failure under R17 or R27: at its `index` in `descriptors` in `dry_run=True`, as its
+    `results` item in `dry_run=False`, carrying `error` and `message`, and `reason` in the unset case.
+    No other entry is affected.
+  - No change to the other four tools' contracts: `create_artifact`, `create_artifacts`,
+    `update_artifact` and `update_artifacts` gain no `path` (R39).
 - **`modules/arkeology.tools.write.md`**, `### create_artifact`: an optional `revised` block, `by`
   and `at` required, validated by T79's resolver with no clock fallback, written to object metadata
   and to every vector and seeding `[generated, revised]`; an invalid block is `validation_error`
@@ -1090,8 +1500,9 @@ addition beside it.
 
 ### Testing Approach
 
-**Before step 1** is the baseline (section 13, Baseline): B-20's migration-skill group, done and green
-first, with its own test changes. Steps 1 to 7 run on the skill it leaves.
+**Before step 1** is the baseline (section 13, Baseline): B-20's migration-skill group and the four
+items (a) to (d) that move with it, done and green first, with their own test changes. Steps 1 to 9
+run on the skill and the tool it leaves.
 
 **TDD order** (each test file confirmed red before the implementation file it gates):
 
@@ -1196,7 +1607,8 @@ first, with its own test changes. Steps 1 to 7 run on the skill it leaves.
      equals the server's for every case, and, for a rejected id, that the snippet's message equals
      T87's. The snippet restates three server rules, and this is the one test that holds them to the
      server's; nothing else compares the snippet with server code.
-   - Text and layout checks on the migration skill (R34, R35, R7, R1, R5, R38): SKILL.md contains
+   - Text and layout checks on the migration skill (R34, R35, R7, R1, R5, R38, R45, and Baseline (c)
+     and (d)): SKILL.md contains
      none of `link_metadata`, `write_artifact`, `status="active"` or `add_artifact_verification` as
      whole words. It names `references:`, `timestamp:` and `authored:` only in the two places R36
      gives them: the sentence of the pre-write step that tells the operator which keys the import
@@ -1208,6 +1620,16 @@ first, with its own test changes. Steps 1 to 7 run on the skill it leaves.
      "truncate or rewrite to fit", and the retry text of 3.A3 and 3.B5 names `validation_error` as
      the failure that is not retried. The skill's directory holds no `scripts/` folder (FR-23; the
      baseline deleted the last script).
+   - Further text checks. Baseline (c) and (d): 3.A3, 3.B3 and 3.B5 each name
+     `artifact_concurrency = min(file_count, 15)`, SKILL.md holds no instruction to ask the operator to
+     confirm or supply a concurrency value, and 3.B3 and 3.B5 each name batches of 15. R45: the
+     descriptor tables of 3.A1 and 3.B3 hold a `path` row and no `content` row, no step reads the first
+     150 lines of a file, and SKILL.md names `MIGRATION_SOURCE_ROOT` and `migration_source_root_unset`, and its Step 5 says that
+     the migration's writes are not on the session's commit list (`p15-t95-snippet-slimming` R4).
+     The setting-up skill's example for each of the four project-scoped client files holds
+     `MIGRATION_SOURCE_ROOT` in its environment block, under that file's own key (`env`, `environment`,
+     `env`, `[mcp_servers.arkeology.env]`), and the shared instruction line of its Step 4 names no
+     `MIGRATION_SOURCE_ROOT`.
 4. `tests/unit/test_tools_write_artifacts.py`, `test_tools_write.py` → `write_artifacts.py`,
    `write.py`.
    - A `create_artifacts` descriptor carrying `verified` fails naming `add_artifact_verification`
@@ -1235,6 +1657,10 @@ first, with its own test changes. Steps 1 to 7 run on the skill it leaves.
      into results.
    - Removed-name rule (R27): `resolved_references_map` fails only its entry, naming
      `resolved_sources_map`, in both `dry_run` modes.
+   - `overwrite` (`p15-t78-create-update-split` R25, extended to dry runs by R27): a descriptor carrying
+     it, whatever its value, fails only its entry with `validation_error` naming `create_artifact`, in
+     both `dry_run` modes, at its `index` in `descriptors` in `dry_run=True`, and writes nothing in
+     `dry_run=False`.
    - A malformed `resolved_sources_map` (R17): a list of pairs, a string, and a mapping whose value is
      a full key, `null` or an id with a space each fail only their own descriptor's entry with
      `validation_error` naming `resolved_sources_map` and saying what is wrong, in both `dry_run`
@@ -1270,8 +1696,67 @@ first, with its own test changes. Steps 1 to 7 run on the skill it leaves.
    - `create_artifact` accepts a `revised` block and forwards it to the inner function, which is
      awaited once with it. Called with `verified`, it still returns `validation_error` naming
      `add_artifact_verification` (T83's test stays).
+   - A `migrate_artifacts` call forwards a descriptor's `path` and `content` unchanged, and the tool
+     has no parameter for the root (R40).
 7. The skill is covered by steps 1 and 3 (its snippet and its text checks) and by the manual checks
    below. Nothing reads `schema.yaml`, so its `generated_at` field rests on the manual checks alone.
+8. `tests/unit/test_config.py` → `config.py` (R40). The cases listed for that file in Files to Touch:
+   each invalid value fails through `load_settings` with a message naming `MIGRATION_SOURCE_ROOT`, and
+   an unset setting reads as absent. It runs before step 9, which needs the setting.
+9. `tests/unit/test_tools_migrate_artifacts_path.py` → `migrate_artifacts.py` (R39 to R44). It runs
+   after step 5, since the path step is added to the function that step changes, and each case below is
+   red before the path step exists. This step proves **AC-91**: with the root set, one call of four
+   entries, a document inside the root, a hidden file inside it, a location that climbs out of it and a
+   link inside it that leads outside, reads and stores the first exactly as it would be without the
+   others, refuses each of the other three, and returns, logs and stores nothing of the files they named. Every test that names a refusal asserts `error`
+   `validation_error`, a `message` that names the key, and that the other entries of the call are
+   unaffected, in both `dry_run` modes.
+   - Exactly one (R39): both keys, and `content: ""` beside a `path`, and neither key, each fail naming
+     `path` and `content`, and a spy on the file open shows no file read. A `content` alone behaves as
+     before. A `create_artifacts` descriptor carrying `path` and no `content` fails as a descriptor
+     missing `content` and reads nothing.
+   - The root (R40): unset, the `path` entry fails naming `MIGRATION_SOURCE_ROOT` with
+     `reason: "migration_source_root_unset"`, and a `content` entry in the same call is processed.
+   - R41, one case table. Refused: `..` out of the root to a file that exists and to one that does not
+     (the two messages are equal); an absolute path; a link inside the root to a file outside it (the
+     same message again); a link to a directory outside, with a file below it; a hidden component at
+     the first and at a deeper level, and `docs/../.env.md`; `a.txt` and a path with no
+     extension; a sibling directory whose name begins with the root's (`../proj-other/a.md`); a
+     directory named `x.md`; a named pipe named `x.md`, which must not hang the test (run it under a
+     timeout); a link inside the root to a hidden file and to a `.txt` file inside the root; a path
+     with a NUL character; a lone surrogate in `path` (`"docs/\ud800.md"`); a loop of two links;
+     `docs/a.md/b.md`, where `docs/a.md` is a file; a component of 5,000 characters; a UNIX socket named
+     `x.md`; a read that raises after the open (patched); an empty string and a `path` that is not a
+     string; a file made unreadable (skipped when the suite runs as root); the root removed after start.
+     Accepted: `docs/a.md`, `docs/../docs/a.md`, `./docs/a.md`, `docs/NOTES.MD`, `docs/a.markdown` and
+     `docs/a.MDX`, a root that itself sits below a hidden directory, and `docs/alias.md`, a link inside
+     the root to `docs/a.md`, so that an implementation that refuses every link fails. The test asserts
+     that the messages of the file-system cases are equal to one another, that a `path` refused on its
+     spelling never reaches the file system (a spy on the resolving call), and, for every refusal, that
+     the response holds neither the root nor a resolved path, that the call's other entries are
+     processed, and that no refusal answers `internal_error`.
+   - R41, the base of `path`: with the working directory changed to another `tmp_path` directory that
+     holds a decoy `docs/a.md`, a descriptor with `path: docs/a.md` stores the root's file and never
+     the decoy.
+   - R42: a file of exactly `MIGRATION_FILE_MAX_BYTES` bytes is read and one byte more fails naming
+     `path` and the bound (the test lowers the constant rather than writing a large file), and the
+     read never asks for more than the bound plus one byte. A Latin-1 byte fails naming `path`, with
+     none of the file in the message. CRLF endings, a byte-order mark and trailing blanks come back in
+     the stored object byte for byte.
+   - R43: the same text sent as `content` and as `path`, with the same `resolved_sources_map`, gives
+     the same dry-run `content` and the same stored object. A descriptor with no map returns only
+     `index` and `description` in the dry run. `path` is in no response, in no S3 object metadata, no
+     vector metadata and no annotation, and `write_artifacts` is never given it. The description
+     prompt holds the file's text, bounded as R10 of `p9-t30-write-artifacts` bounds it. With no text
+     model configured, a call whose only description-less descriptor is refused on its `path` does not
+     return `configuration_error`, and no text-model call is made for a refused entry. A CRLF file with
+     a resolved `sources:` list is rewritten and stored with its line endings kept; if T84 R38's
+     scanner does not accept a trailing carriage return, that scanner is corrected, and no newline
+     translation is added here. A file edited between a dry run and the live call is stored as edited.
+     In a batch of three, one refused entry leaves the other two written.
+   - R44: with log capture at DEBUG, a sentinel line placed in every file used above appears in no log
+     record, no error message and no response except the dry-run `content` field, including after each
+     refusal of R42.
 
 **Manual checks** (each on a fixture repository, against a deployment holding no artifacts under its
 write prefix):
@@ -1325,34 +1810,95 @@ write prefix):
 - **R37**: one file declares a `verified` entry whose `by` is a bare role, and a later file declares a
   valid one. The first file's entry fails naming `verified` and the skill reports it; the second
   file is written with its `verified` list.
+- **R40, R45, the setting**: the setting-up skill, run on a fixture project, writes
+  `MIGRATION_SOURCE_ROOT` as the absolute project directory into the `arkeology` entry of each of the
+  four project-scoped client files, under the key each uses: `env` in `.mcp.json` and
+  `.vscode/mcp.json`, `environment` in `opencode.json`, and `[mcp_servers.arkeology.env]` in
+  `.codex/config.toml`, and the server starts. Run for an operator who chose Claude Desktop, it writes
+  no root into the global entry. With the value changed to a relative path the server
+  refuses to start and the message names the setting.
+- **R45, no root**: a 12-file fixture against a server with the setting removed. The skill stops after
+  its first `migrate_artifacts` call, names `MIGRATION_SOURCE_ROOT` and says the server must be
+  restarted, every manifest entry is still `pending`, `list_artifacts` is empty, and no call carried a
+  `content`.
+- **R41, R45, a refused path**: a 12-file fixture in which one file is `notes.txt` and one is a link to
+  a file outside the repository. Both entries fail in the dry run, are marked `failed`, are left out of
+  3.B5 and are listed in the Step 4 report with the server's message and the two ways out. The other
+  ten are written, and the stored text of each is the file's, byte for byte. No text of the outside
+  file appears in the conversation or in the server's stderr.
+- **R43, an edit between dry run and write**: after the dry run of a 12-file fixture one file is edited.
+  The live call stores the edited text with the description the dry run produced.
+- **Baseline (c) and (d)**: a 40-file fixture in Step 3.B. The skill asks no concurrency question,
+  calls `migrate_artifacts` three times in 3.B3 and three times in 3.B5, with 15, 15 and 10
+  descriptors, names `artifact_concurrency` in every progress line, and uses an operator-given value on
+  every later call once the operator names one.
 
 **What each rule rests on.**
 
 - A unit or static test: R1 to R4 and R36 (detection), R8, R11, R12, R14, R15, R17 to R19, R27, R37,
-  and R34, R35, R7 and R38 (text check). R1 to R4, R5's printed fields, R12 to R15 and R36 are tested
-  through the snippet itself (step 1), with the id, timestamp and description-bound rules held to the
-  server's (step 3). What the agent does with the snippet's output and with the skill's prose is
-  covered by the manual checks only.
+  R39 to R44, Baseline (a) and (b), and R34, R35, R7, R38 and R45 and Baseline (c) and (d) (text
+  check). R1 to R4, R5's printed fields, R12 to R15 and R36 are tested through the snippet itself
+  (step 1), with the id, timestamp and description-bound rules held to the server's (step 3). What the
+  agent does with the snippet's output and with the skill's prose is covered by the manual checks
+  only.
 - A manual check only: the stops of R1 and R3 before the first call, R4's confirmation and its
   record across a resume, R5, R6, R13's report, R38's report with its two ways out, and R36's
-  confirmation and its date list, whose rung record is the skill's own Git step.
-- The model's obedience alone, a breach being silent and each with its manual check above: R5's "never
-  maps or drops" and its never shortening or rewriting a declared `description`, R38's never
-  resubmitting a rejected entry with a changed value, the order of R6's rungs, R13's "leaves the
+  confirmation and its date list, whose rung record is the skill's own Git step; R45's stop and what it
+  tells the operator, and its report of a refused `path`; Baseline (c) and (d) beyond their text.
+- The model's obedience alone, a breach being silent and each with its manual check above: R45's
+  sending only the paths of files the operator confirmed and never `content` (the server cannot tell a
+  confirmed path from another), R5's "never maps or drops" and its never shortening or rewriting a
+  declared `description`, R38's never resubmitting a rejected entry with a changed value, the order of R6's rungs, R13's "leaves the
   entry unchanged", R36's naming every finding before the first call, copying the snippet's printed
   fields into the descriptor unchanged (R1), and the Boundaries lines "Never repair a value" and
   "The agent never edits content".
 
 **Integration tests this change breaks:** none.
 `tests/integration/test_tools_migrate_artifacts.py` sends neither map key nor `revised` nor
-`verified`, and its T79 and T84 descriptor changes land with those tasks. No integration test is
-added. The new server behaviour is a content rewrite, plus metadata keys and annotations
-(`revision_history`, `verified`, the links) that T79, T80, T83 and T84 already exercise against real
-AWS.
+`verified`, and its T79 and T84 descriptor changes land with those tasks. It sends inline `content`,
+which stays valid under R39. No integration test is added. The new server behaviour is a content
+rewrite, plus metadata keys and annotations (`revision_history`, `verified`, the links) that T79, T80,
+T83 and T84 already exercise against real AWS, and a read of local files that touches no AWS service.
 
 **Mutation testing.** T88 changes no file in `only_mutate`. If the history or `verified` seed has to
 touch `annotations.py` after all, run `uv run mutmut run` alone, clear `__pycache__`, and triage the
-survivors as AGENTS.md describes.
+survivors as AGENTS.md describes. R41's confinement check is a gate whose silent failure is a file read
+that should have been refused, but it sits outside the two invariants that AGENTS.md names as the
+mutation scope, so whether to admit it is the operator's decision (Hand-offs).
+
+### Hand-offs
+
+- **The operator, before dispatch.** Nothing is open on R39 to R45. NFR-18 (Must) and AC-91 were
+  finalised on 2026-12-16, and so were the size bound, the extensions and the client files. On
+  2026-12-22 the operator decided the last two: R41's one shared message with its `reason` code, and
+  R40's and R45's rule that the setting never goes in the Arkeology installation's `.env`. This spec
+  needs a fresh verification, because its `revised` has moved since its last one.
+- **T91 (documentation).** Document `MIGRATION_SOURCE_ROOT` in `README.md` and `SERVER-REFERENCE.md`: an
+  optional absolute existing directory, validated at startup; the path form and its precondition that
+  the server runs beside the files; that a refused path gives one message for the cases that depend on
+  the file system; and the three accepted extensions; and that the setting is set in the project's client
+  entry and never in the Arkeology installation's `.env` (R40, R45). Add the `CHANGELOG.md` entry: this
+  release's skills need this release's server, and the sync skill updates skills only, so both are updated
+  together (the wording is in the T91 row of `p15-t95-snippet-slimming` Hand-offs); and a project set up
+  before this release must add `MIGRATION_SOURCE_ROOT` to its client entry before the migration skill can
+  run, since the skill stops without it (R45). T95 owns the agents snippet and the setup text it names;
+  T91 owns the rest of the setting-up skill's text.
+- **The PM (backlog and plan).** When T88 lands, delete backlog row B-17 and the four items that moved
+  from row B-20 (the dry-run shape, the empty-answer rule, the concurrency value passed without
+  asking, the batches of 15), and remove every cross-reference to them in `plan.md` and the specs, as
+  AGENTS.md's Working Conventions require for a completed `B-` item.
+- **The PM or architect (`p9-t31a`).** R7 and R8 of `p9-t31a-setting-up-arkeology-skill` (the variables
+  the client entry carries, and the client files) are amended by R45: the entry of each project-scoped
+  file also carries `MIGRATION_SOURCE_ROOT` under that file's own key, and R45 is the authority for the
+  key. The stable spec is revised with the operator's approval when this task lands.
+- **The PM (T78's text).** `p15-t78-create-update-split` R25 and its contract row fail a removed
+  `overwrite` key in the live call only; R27 here extends that to dry runs, so a note beside them says so
+  when this task lands.
+- **The contract author (`writing-contracts`).** The `migrate_artifacts` contract edits under Contracts
+  are made before the tests of steps 8 and 9.
+- **The operator, before dispatch: mutation scope.** AGENTS.md names two invariants as the mutation scope. Decide whether
+  the file that holds R41's confinement check joins `only_mutate` as a third, since its silent failure
+  is a file read that should have been refused.
 
 ## 14. Open Questions
 
@@ -1372,3 +1918,23 @@ when a use for it appears.
 What happens to a `sources:` shape the rewrite of R18 cannot edit was decided in
 `p15-t84-sources-relationships.md` (R38) and is recorded under R18: the entry fails with
 `validation_error` naming `sources`. T88 adds no rule of its own for it.
+
+Item 5, on the size bound of R42, was decided by the operator on 2026-12-16 and is recorded under R42: a
+fixed constant `MIGRATION_FILE_MAX_BYTES` of 1,000,000 bytes, which bounds the path form only. Inline
+`content` stays unbounded.
+
+Item 6, on the extension of R41, was decided by the operator on 2026-12-16 and is recorded under R41 and
+R5: `.md`, `.markdown` and `.mdx`, in any letter case. Other formats stay with backlog item B-23.
+
+Item 7, on the other client files, was decided by the operator on 2026-12-16 and is recorded under R45:
+the setting-up skill writes `MIGRATION_SOURCE_ROOT` into every project-scoped client file it writes, and
+none into the global Claude Desktop entry, which the skill writes only when the operator chose that
+client.
+
+Item 8, on where `MIGRATION_SOURCE_ROOT` is set, was decided by the operator on 2026-12-22 and is
+recorded under R40 and R45: in the project's own client entry and never in the Arkeology installation's
+`.env`. The rule is documentation only, with no check in the server.
+
+Item 9, on the refusal message and the `reason` code, was decided by the operator on 2026-12-22 and is
+recorded under R40 and R41: one identical message for every refusal that depends on the file system, and
+`reason: "migration_source_root_unset"` on an entry refused because the setting is unset.

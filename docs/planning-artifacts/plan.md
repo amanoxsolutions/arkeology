@@ -10,7 +10,7 @@ generated:
   at: 2026-05-29T10:46:28Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-16T09:40:02Z
+  at: 2026-12-22T11:42:56Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -18,6 +18,10 @@ verified:
     at: 2026-12-15T14:56:37Z
   - by: "axians-architect/claude-opus-5-5"
     at: 2026-12-16T09:42:06Z
+  - by: "axians-architect/claude-sonnet-5-5"
+    at: 2026-12-17T09:34:01Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T11:57:32Z
 ---
 
 # Plan: Arkeology
@@ -287,25 +291,27 @@ open type list, and an in-force default view — as one breaking release, with a
 skill for deployments that already hold artifacts. Decisions:
 [`adr-2026-09-25-okf-v02-adoption.md`](../architecture-decisions/adr-2026-09-25-okf-v02-adoption.md),
 from [`brainstorming-2026-09-17-okf-v02-adoption.md`](../brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md).
-Requirements: FR-01, FR-04, FR-05, FR-08–FR-10, FR-14, FR-15, FR-17–FR-23, FR-46, FR-48,
-FR-51–FR-56, FR-59, FR-67–FR-74, C-01, C-06, C-07, C-08.
+Requirements: FR-01, FR-04, FR-05, FR-08–FR-10, FR-14, FR-15, FR-17–FR-24, FR-26, FR-31,
+FR-35, FR-45, FR-46, FR-48, FR-51–FR-56, FR-59, FR-67–FR-74, NFR-12, NFR-18, C-01, C-06, C-07, C-08.
 
 **How each task runs (TDD).** Every task below changes behaviour, so each gets its own spec in
-`docs/specs/p15-t<n>-<slug>.md` before any code; task 93 is the exception, specified by
-`p1-t5-startup-validation-sequence` R12. Per task: spec → contract amendments in
+`docs/specs/p15-t<n>-<slug>.md` before any code; tasks 91, 93, 94 and 96 are the exceptions: 91 is
+documentation, 93 is specified by `p1-t5-startup-validation-sequence` R12, 94 by the specs its entry
+names, and 96 by `p15-t92-numbered-vector-keys` R12 and `p12-t62-bounded-reconcile-retry` R5. Per task: spec → contract amendments in
 `docs/contracts/` → tests written and **confirmed failing** (red) → implementation until the unit
 suite, ruff, mypy and `npm test` are green. A task is ✅ only when all of that holds. No aliases
 for removed names (D42): each rename task also proves the old name is rejected with a
 `validation_error` naming its replacement (AC-80).
 
-**Planning gate (architecture review of 2026-11-15).** Four backlog rows are settled when
-Phase 15's tasks are planned, before the first task starts: each is pulled into a task, specced, or
-dropped by the operator. B-17 (a migration descriptor naming a repository file; design-first, needs
-an operator answer on path confinement); B-18 (slim the project snippet; before the renaming
-release, since that release rewrites every project's snippet); B-19 (post-commit link discovery;
-decide with T84, which rewrites the link tool); B-20 (the code, skill and installer changes that the
-reviewed Phase 9, 10 and 12 specs now expect, each placed alongside the task whose spec it
-implements, with the removal of the fourth annotation operation first).
+**Planning gate (architecture review of 2026-11-15; settled 2026-12-16).** Four backlog rows were to be
+settled before the first task starts, and each now has its place. B-17 (a migration descriptor naming a
+repository file) is built inside task 88: the server reads the file, from inside a directory the operator
+configures. B-18 (slim the project snippet) is task 95. B-19 (post-commit link discovery) is folded into
+task 84. B-20 (the code, skill and installer changes that the reviewed Phase 9, 10 and 12 specs expect) is
+spread over the tasks whose specs carry its items (78, 80, 84, 85, 88, 92), over task 96 for the
+reconcile items (the `error` code on each entry and the check of a group at its bound), over task 94, the
+removal of the fourth annotation operation, which comes first, and over task 95 for the snippet,
+sync-skill, installer and validator items. Each backlog row names its task and is deleted when that task lands.
 
 **Integration tests move with the code.** CI does not run `tests/integration/`, so a task that
 changes a tool's signature or behaviour also updates, in the same task, every integration test
@@ -316,6 +322,42 @@ those tests are updated; the full integration suite passing against real AWS gat
 **Ordering.** Tasks are listed in dependency order and each names what blocks it. T76 must land
 before T81 — renaming `status` → `archived` before OKF `status` is introduced keeps one key from
 meaning two things. Tasks marked *parallel* touch disjoint code and may run concurrently.
+
+94. ⬜ **Remove the fourth annotation operation** *(Developer; first in Phase 15; blocks 93, 95, 90 and 91)* —
+    delete `list_object_annotations` from the client interface, `s3.py`, the `credentials.py` message,
+    startup check 8 (it round-trips three operations, not four), `tests/unit/conftest.py`, the unit
+    tests and the integration test; `s3:ListObjectAnnotations` leaves the README and SERVER-REFERENCE
+    IAM lists and the setup skill's required IAM actions; "four" becomes "three" in the README,
+    SERVER-REFERENCE, the setup skill and the two `AGENTS.md` lines that say it (Component
+    Dependencies and Testing Conventions). No Phase 15 spec: the scope of record is
+    `p1-t5-startup-validation-sequence` R11, `p12-t45-s3-annotation-client` (Files rows),
+    `p4-t19-setup-documentation` (README and SERVER-REFERENCE rows) and
+    `p9-t31a-setting-up-arkeology-skill` R31. This task, 93 and 90 all edit `startup.py`,
+    `tests/unit/test_startup.py` and `tests/unit/conftest.py`: run 94, then 93, then 90, never in
+    parallel. Done: unit suite, ruff and mypy green; the integration test updated in the same task; a
+    search for `ListObjectAnnotations` and `list_object_annotations` over `src`, `tests`, `plugins`,
+    `README.md`, `SERVER-REFERENCE.md` and `AGENTS.md` finds nothing. The CHANGELOG line is 91's.
+    Blocked by nothing. (FR-54, NFR-03; B-20)
+
+95. ⬜ **Slim the project snippet** *(Architect spec `p15-t95-snippet-slimming`; follows 94)* — the snippet
+    that setup copies into each project's `AGENTS.md` keeps only what the project owns (the never-write
+    lists, the ADR strategy, when to write, how commits are linked, the pipeline rules) and names no tool
+    or parameter, except the one repair call and the result fields the pipeline rules act on; tool names,
+    types, tiers, query strategy and synthesis stay in the `arkeology://schema/`
+    resources, and the server sends one static `instructions` string when a client connects. The
+    snippet's markers carry an integer revision instead of the release version, a drift test pins it to
+    the text, and the setup, sync and migration skills compare revisions. The task also carries the B-20
+    setup-skill, sync-skill, `install.sh` and `scripts/validate.py` items: no pre-approval for the sync
+    pull (Claude Code does not match one, as the operator's check of 2026-12-16 showed), the old wildcard
+    rule removed, the setup skill's step order, a stop on a non-`ENHANCED` index, and the restart and
+    resume text. The pipeline rule rests only on what the write tools return today (B-25 tracks what they
+    do not). The task also deletes the two dead tests `tests/skill_validation/validate_t31.sh` and
+    `checklist_t31.md`. **Its spec must be accepted before 84 starts**, because the post-commit protocol 84
+    changes is carried by the snippet or by the resource this task chooses; the task itself blocks 88
+    (the shared migration `SKILL.md`) and 91. Done: the spec's rules R1 to R13 hold; AC-28, AC-47 and AC-92 pass;
+    every installed copy is unmarked, so each is offered the refresh at its first run of a skill of this
+    release. Blocked by 94.
+    (FR-18, FR-23, FR-24, FR-31, FR-35, FR-45, NFR-12, AC-21, AC-28, AC-47, AC-92; B-18, B-20)
 
 76. ⬜ **Archive marker `status` → `archived: bool`** — delete `ArtifactStatus`; store `archived` in
     S3 object metadata and filterable vector metadata where `status` is today; every tool
@@ -343,7 +385,8 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
     never recreates it; an optional caller `if_match` (the `last_edited_ulid` it read) fails the
     update with `conflict` if the artifact changed since. Same split for the
     bulk tools: `write_artifacts` → `create_artifacts` plus a new `update_artifacts`;
-    `migrate_artifacts` stays create-only. Case-only duplicate ids are accepted. Done: AC-04,
+    `migrate_artifacts` stays create-only, and an entry whose descriptor still carries `overwrite` fails
+    with `validation_error` naming `create_artifact`. Case-only duplicate ids are accepted. Done: AC-04,
     AC-05, AC-82–AC-86 pass; `write_artifact`, `write_artifacts` and `overwrite` are rejected
     (AC-80). (FR-01, FR-08, FR-13–FR-15, FR-25, FR-75, FR-76, C-05; D51)
 
@@ -359,7 +402,8 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
 80. ⬜ **Revision-history annotation + shared compare-and-swap append helper** — one `{by, at}`
     entry appended per content write in its own annotation, uncapped; carried across overwrites;
     returned by `read_artifact`, omitted from listings unless asked. The append helper is built
-    once here and reused by 83. Done: AC-75 passes. Blocked by 79. (FR-54, FR-72; D26, D30, D31, D34)
+    once here and reused by 83. `list_artifacts` and its wrapper also gain `include_links` (default off),
+    which 84's rules rest on, so this task lands before 84. Done: AC-34 and AC-75 pass. Blocked by 79. (FR-54, FR-72; D26, D30, D31, D34)
 
 81. ⬜ **OKF lifecycle `status` + in-force default view** *(parallel with 80)* — ingest
     `draft | stable | deprecated` into S3 object metadata and filterable vector metadata; search,
@@ -392,9 +436,12 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
     target is in another team's namespace; a create or update sets both fields to exactly what the
     call supplies; a source resolving into Arkeology without `last_modified`
     gets the source's current `revised.at` (or `generated.at`); `find_referrers` becomes a
-    `type` prefilter plus one annotation read per own-namespace synthesis, and a failed read raises.
-    Done: AC-56, AC-57, AC-59–AC-61, AC-68 pass; `references`, `source_artifacts` and
-    `link_metadata` are rejected (AC-80). Blocked by 77, 80, 81, 87.
+    `type` prefilter plus one annotation read per own-namespace synthesis, and a failed read raises. `propose_commit_links` drops its `commit_sha`
+    parameter and returns the cursor `next_since_ulid`, minted before its scan and applied in process
+    (B-19); `add_artifact_links` returns no cursor and, on a stopping error, names the failing
+    `artifact_id` and lists `linked_ids`.
+    Done: AC-37, AC-56, AC-57, AC-59–AC-61, AC-68 pass; `references`, `source_artifacts`,
+    `link_metadata` and the `commit_sha` parameter of `propose_commit_links` are rejected (AC-80). Blocked by 77, 80, 81, 87, and by the accepted spec of 95.
     (FR-19, FR-21, FR-51–FR-56, C-01, C-07, C-08; D17–D20, D29, D40, D46)
 
 85. ⬜ **Cross-namespace gate for `sources` and `relationships`, with the `{withheld: n}` marker** —
@@ -403,7 +450,8 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
     relationship's `namespace` included, and one in-list `{withheld: n}` marker is emitted on
     **every** capability returning link fields or content to a foreign-namespace reader — in the
     structured field and in the returned content's frontmatter alike (D49), never modifying the
-    stored object. T85 also owns the read-side rule that reads take full keys only: `read_artifact`
+    stored object. The dead helper `_artifact_last_modified` in `resources.py` goes, with its two tests.
+    T85 also owns the read-side rule that reads take full keys only: `read_artifact`
     and the `arkeology://artifact/` resource refuse an `artifact_id` with no `/` with
     `validation_error` naming `artifact_id`. Done: AC-78 passes on read, list, synthesis and the
     data resources; a bare id is refused by the tool and the resource while a full key still reads;
@@ -431,7 +479,11 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
 88. ⬜ **Migration skill for the new frontmatter** — first implementation step: backlog item
     B-20's migration-skill group lands, that is the Phase 9 status mapping of each
     `migrate_artifacts` result (`p9-t30-write-artifacts`, R16 to R19 and R21), the deletion of
-    `validate_manifest.py` and the deletion of the `backfilling-references` skill. Then import a
+    `validate_manifest.py` and the deletion of the `backfilling-references` skill. The same step brings the dry run's
+    `{index, description}` answer, the failure of an empty description, the concurrency computed without
+    a prompt and batches of 15. The server reads each document itself: a descriptor carries exactly one
+    of `path` and `content`, and `path` is read only from inside the directory the operator configured
+    (B-17). Then import a
     document written by an OKF producer with the identity, provenance, lifecycle, type, `verified`
     list and links its own frontmatter declares: honour `id:`; before any write, stop on a
     duplicate or invalid `id` or an invalid time on a link target, and show the operator, for
@@ -448,9 +500,9 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
     only; test the snippet itself by extracting and running it, and keep
     `test_skill_artifact_id_drift.py` for its comparison with the server's id and timestamp rules.
     `references.py` keeps only what the server calls. Reads take full keys only, so this task
-    changes neither `read_artifact`, the resource nor Studio. Done: AC-58, AC-81 and AC-90 pass (a
+    changes neither `read_artifact`, the resource nor Studio. Done: AC-58, AC-81, AC-90 and AC-91 pass (a
     create that carries `revised` reports it and starts its history with two entries).
-    Blocked by 77, 80, 81, 83, 84, 87. (FR-23, FR-52, FR-69, FR-70, FR-72; D28, D40, D43)
+    Blocked by 77, 80, 81, 83, 84, 87, 95. (FR-23, FR-26, FR-52, FR-69, FR-70, FR-72, NFR-18; D28, D40, D43)
 
 89. ⬜ **Schema resource rewrite** — `arkeology://schema/artifact` becomes a field reference: one
     entry per artifact field giving its meaning, type, where it appears and its OKF mapping, plus
@@ -478,14 +530,31 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
     vectors, was observed on real AWS on 2026-12-15, on an `ENHANCED` index, by
     `tests/integration/test_calibration_getvectors_mixed_keys.py`, and that test is run again by
     hand before a release. If the mixed request does not return exactly the
-    stored keys, stop and return to the operator. Done: unit
+    stored keys, stop and return to the operator. A failed vector delete is no longer retried in
+    application code (`_delete_orphan_vectors_with_retry` and its constants go; spec R6). The reconcile
+    pass's classification and at-bound check (spec R12) are built by task 96, not here.
+    Done (R12 excluded; task 96 builds it): unit
     spies show no `ListVectors` or `QueryVectors` call on any per-artifact path, and no
     `list_vectors_by_metadata` call with an `artifact_id` filter remains in
     `src/arkeology/tools/`; the integration tests pass that `GetVectors` omits missing keys and that
     an update from 30 to 10 sections leaves exactly `#0..#9`. Blocked by 76–87. (FR-01, FR-07,
     FR-17, FR-20–FR-22, FR-26, FR-53, FR-68, NFR-13, NFR-17; adr-2026-05-29-aws-backend-selection)
 
-93. ⬜ **Startup check 5 requires an `ENHANCED` index** *(Developer; depends on none of 76–92, and
+96. ⬜ **Reconcile: classify each failure and resolve an artifact at its bound** *(Developer; follows 92
+    and 84)* — builds `p15-t92-numbered-vector-keys` R12, which builds `p12-t62-bounded-reconcile-retry` R2
+    and R5 and the at-bound check of the `arkeology.tools.reconcile` contract, with `links` for
+    `references`: every `failed` and `stuck_failures` entry carries an `error` code; only the codes that
+    count increment a group's counter and are recorded beside it, so a throttled replay and an annotation
+    failure leave it as it was (the shipped code counts every failure but a credential error, and records
+    no `reconcile_error`); a group at its bound is resolved by one `head_object` and one `GetVectors` of
+    `{artifact_id}#0`, as obsolete (`failure_log_superseded`) with its saved `commit_refs` and `links`
+    re-applied (T84 R22 and R26), or reported in `stuck_failures`. This is the B-20 reconcile `error`
+    item. No Phase 15 spec of its own: its scope of record is that rule and this entry. Done: R12's cases
+    pass; a throttled replay and an annotation failure leave a group's counter as it was; a counted
+    failure is recorded and reported by a later run. Blocked by 92 and 84.
+    (FR-17; B-20; adr-2026-08-13-vector-metadata-budget-hardening-and-self-heal)
+
+93. ⬜ **Startup check 5 requires an `ENHANCED` index** *(Developer; depends on none of 76–92 and follows 94;
     task 90 relies on it)* — startup check 5 reads `indexMode` from the `GetIndex` answer that check 4
     already holds and refuses to start on `CLASSIC` or on no mode, as
     `p1-t5-startup-validation-sequence` R12 states. Task 90's check 9 runs after it and relies on that
@@ -524,20 +593,26 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
     verifies that every vector carries a boolean `archived` and reports any it missed (D50). It
     also re-keys every own-namespace vector to its numbered key (92) by copy, with no embedding call.
     `reconcile_index` gains no migration code. Done: AC-79 passes against a moto store seeded in the pre-Phase-15 shape;
-    a second run reports nothing to change. Blocked by 76–87, 92, 93. (FR-07, FR-74, NFR-16; D42)
+    a second run reports nothing to change. Blocked by 76–87, 92, 93 (which follows 94: all three edit the
+    startup files). (FR-07, FR-74, NFR-16; D42)
 
-91. ⬜ **Documentation, CHANGELOG, release notes** *(Tech Writer)* — README, SERVER-REFERENCE, the
-    setting-up and migration skills' agent snippets, AGENTS.md (Repository Structure, Working
-    Conventions on `ARTIFACT_TYPES`, comma-joined lists, deterministic keys; mutation Scope if
-    85 moved gate code), and a `[Unreleased]` **Breaking** CHANGELOG entry listing every removed
-    name with its replacement and pointing at the store-migration skill. Blocked by 89, 90, 92, 93 and
+91. ⬜ **Documentation, CHANGELOG, release notes** *(Tech Writer)* — README, SERVER-REFERENCE,
+    AGENTS.md (Repository Structure, Working Conventions on `ARTIFACT_TYPES`, comma-joined lists,
+    deterministic keys; mutation Scope if 85 moved gate code), every Phase 15 spec's T91 hand-off
+    (`p15-t80`, `p15-t84`, `p15-t88`, `p15-t92`, `p15-t95`; the project snippet itself is task 95's, and
+    its hand-off says what the release notes carry about it), a check before the release that every
+    destination in `p15-t95` R1 has landed, and a `[Unreleased]` **Breaking** CHANGELOG entry listing every
+    removed name with its replacement, the commit-link cursor that moved from the link response to the
+    proposal, and the default shape change of `list_artifacts` (`commit_refs` and the link fields only with
+    `include_links`), and pointing at the store-migration skill. Blocked by 89, 90, 92, 93, 94, 95, 96 and
     a full integration-suite run against real AWS passing.
 
 ## Risks and Open Questions
 
-- **Spec count.** Eighteen tasks mean seventeen Phase 15 specs: task 93 is specified in
-  `p1-t5-startup-validation-sequence` R12. Some tasks share most of their
-  surface (79 + 80, 84 + 85); merging their specs is an option the operator has not decided.
+- **Spec count.** Twenty-one tasks have seventeen Phase 15 specs: tasks 91, 93, 94 and 96 have none. Task 91
+  is documentation, task 93 is specified in `p1-t5-startup-validation-sequence` R12, task 94 by the specs
+  its entry names, and task 96 by `p15-t92-numbered-vector-keys` R12 and `p12-t62-bounded-reconcile-retry` R5. Some tasks share most of their surface (79 + 80, 84 + 85); merging their specs is an
+  option the operator has not decided.
 - **OKF rulings pending (#16, #22, #28, #32 of the old repository
   `GoogleCloudPlatform/open-knowledge-format`, and #11 of `open-knowledge-format/open-knowledge-format`,
   where the `namespace` key was proposed).** Decided now and adapted later (D39). A ruling

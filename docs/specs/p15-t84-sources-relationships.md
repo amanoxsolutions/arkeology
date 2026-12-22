@@ -2,7 +2,7 @@
 type: Spec
 id: p15-t84-sources-relationships
 title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-description: Replaces the comma-joined references annotation and the source_artifacts field with one JSON link annotation holding OKF sources and relationships, deletes the source_artifacts vector projection without a re-index, fills a missing sources[].last_modified from the cited artifact's revision time, rewrites the synthesis delete/archive warning as a type prefilter plus one annotation read per own-namespace synthesis, and renames link_metadata to add_artifact_links. Every link names its target explicitly. A source into Arkeology is a full-key URI, and a bare one is expanded to the writer's own namespace at write. A relationship's to stays an id, with an optional namespace naming the namespace that holds it. The server also rewrites a bare Arkeology link inside the content it stores to the full key, removes a fragment or query from any Arkeology link in it, leaves fenced code and inline code spans as written, and refuses a frontmatter sources list whose shape it cannot edit. Removed names are rejected with validation_error naming the replacement.
+description: "Replaces the comma-joined references annotation and the source_artifacts field with one JSON link annotation holding OKF sources and relationships, deletes the source_artifacts vector projection without a re-index, fills a missing sources[].last_modified from the cited artifact's revision time, rewrites the synthesis delete/archive warning as a type prefilter plus one annotation read per own-namespace synthesis, and renames link_metadata to add_artifact_links. Every link names its target explicitly. A source into Arkeology is a full-key URI, and a bare one is expanded to the writer's own namespace at write. A relationship's to stays an id, with an optional namespace naming the namespace that holds it. The server also rewrites a bare Arkeology link inside the content it stores to the full key, removes a fragment or query from any Arkeology link in it, leaves fenced code and inline code spans as written, and refuses a frontmatter sources list whose shape it cannot edit. Removed names are rejected with validation_error naming the replacement. Post-commit link discovery changes with it: propose_commit_links drops commit_sha and its echo and returns the cursor for the next proposal, minted before its scan, and rejects a since_ulid that is not a ULID, while add_artifact_links returns no cursor and, when an artifact's failure stops the call, names that artifact and lists the ids it already linked."
 tags: []
 status: stable
 okf_version: "0.2"
@@ -103,6 +103,34 @@ sources:
     resource: docs/contracts/modules/arkeology.tools.purge.md
     title: arkeology.tools.purge
     last_modified: 2026-11-12T13:11:40Z
+  - id: contract-propose-commit-links
+    resource: docs/contracts/modules/arkeology.tools.propose_commit_links.md
+    title: arkeology.tools.propose_commit_links
+    last_modified: 2026-11-15T19:18:17Z
+  - id: spec-t37
+    resource: docs/specs/p10-t37-propose-commit-links.md
+    title: T37 — propose_commit_links Tool
+    last_modified: 2026-11-15T20:35:38Z
+  - id: spec-t49
+    resource: docs/specs/p12-t49-link-metadata.md
+    title: T49 — link_metadata Tool (generalizes and supersedes link_commit)
+    last_modified: 2026-11-15T20:28:28Z
+  - id: spec-t31a
+    resource: docs/specs/p9-t31a-setting-up-arkeology-skill.md
+    title: T31a — Setting-Up-Arkeology Skill
+    last_modified: 2026-11-15T20:28:28Z
+  - id: spec-t95
+    resource: docs/specs/p15-t95-snippet-slimming.md
+    title: "T95 — Snippet Slimming: Behaviour Stays in the Project, Mechanics Move to the Server"
+    last_modified: 2026-12-17T09:02:20Z
+  - id: backlog
+    resource: docs/planning-artifacts/backlog.md
+    title: Backlog
+    last_modified: 2026-12-16T16:22:53Z
+  - id: learnings
+    resource: docs/learnings.md
+    title: Learnings
+    last_modified: 2026-11-29T14:56:56Z
   - id: okf-spec
     resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
     title: "Open Knowledge Format — Specification v0.2 (repository GoogleCloudPlatform/open-knowledge-format, deprecated; OKF is now at open-knowledge-format/open-knowledge-format)"
@@ -140,12 +168,20 @@ relationships:
     type: builds_on
   - to: p15-t87-supplied-ids
     type: builds_on
+  - to: p10-t37-propose-commit-links
+    type: amends
+  - to: p12-t49-link-metadata
+    type: amends
+  - to: p15-t95-snippet-slimming
+    type: builds_on
+  - to: adr-2026-06-16-artifact-commit-traceability
+    type: amends
 generated:
   by: "axians-architect/claude-opus-5.5"
   at: 2026-10-13T17:23:06Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T16:02:46Z
+  at: 2026-12-22T11:42:56Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-14T16:24:52Z
@@ -153,6 +189,10 @@ verified:
     at: 2026-12-15T14:56:37Z
   - by: "axians-architect/claude-opus-5-5"
     at: 2026-12-16T09:42:06Z
+  - by: "axians-architect/claude-sonnet-5-5"
+    at: 2026-12-17T09:34:01Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T11:57:32Z
 ---
 
 # T84 — `sources` + `relationships` in One Structured Annotation; `link_metadata` → `add_artifact_links`
@@ -169,7 +209,12 @@ in the content the server stores), and a relationship carries an optional `names
 target is in another team's namespace. The synthesis delete/archive
 warning becomes a `type` prefilter plus one annotation read per own-namespace synthesis, and
 `link_metadata` becomes `add_artifact_links` (brainstorming-2026-09-17-okf-v02-adoption D17, D18,
-D29, D40, D46; OKF v0.2 Adoption ADR `### 4. Link fields`).
+D29, D40, D46; OKF v0.2 Adoption ADR `### 4. Link fields`). Post-commit link discovery changes in
+the same step: `propose_commit_links` drops `commit_sha`, rejects a `since_ulid` that is not a ULID
+and returns the cursor for its next call, minted before its scan, and `add_artifact_links` returns no
+cursor and, when one artifact's failure stops the call, names that artifact and lists the ids it
+already linked (R21, R39 to R41). How a caller uses the cursor is the snippet-slimming task's
+protocol (`p15-t95` R4 and R5), not this spec's.
 
 ## 1. Problem Statement
 
@@ -184,11 +229,24 @@ tool does (brainstorming-2026-09-17-okf-v02-adoption D46). This task moves both 
 structured annotation, deletes the projection, and renames the tool. No compatibility aliases are
 kept (brainstorming-2026-09-17-okf-v02-adoption D42).
 
-All seven of this spec's user stories are P1: both fields round-trip and are never filters (R17,
+The same step reworks post-commit link discovery, which depends on the tool this task rewrites. Two
+defects stand today. `propose_commit_links` takes a `commit_sha` it only echoes back, so an agent
+must run `git rev-parse HEAD` before it may ask which artifacts are unlinked, although the answer
+is the same for any SHA. And the cursor for the next proposal, `next_since_ulid`, is minted by the
+link call after its loop, so an artifact written between the proposal and the link, whether by the
+same agent's session summary or by another of the developer's agents, sorts before the cursor and
+is never proposed again. The operator ruled that both are fixed here, because this task rewrites
+the link tool: the proposal drops the SHA and owns the cursor (R39, R40), and the link tool returns
+none (R41). A third gap closes with them: nothing checked `since_ulid`, a string the in-process bound
+compares, so a value that is not a ULID returned an empty proposal without an error (R40). The caller's
+half of the protocol, when to adopt the cursor and what to send next, is `p15-t95` R4 and R5.
+
+All eight of this spec's user stories are P1: both fields round-trip and are never filters (R17,
 R28), an update replaces both fields and carries `commit_refs` forward (R15), a missing baseline is
 filled at write (R18), `add_artifact_links` adds, never removes, and never re-embeds (R21),
 replay never resurrects a replaced link (R26), the synthesis-only delete/archive warning (R32,
-R33), and removed names are rejected, not aliased (R36).
+R33), removed names are rejected, not aliased (R36), and post-commit discovery needs no commit
+identifier and leaves no artifact unproposed (R39 to R41).
 
 **Where T85 and T86 hook in.** T85 replaces the cross-namespace reference filtering step in
 `read_artifact` and in `list_artifacts` with redaction plus the `{withheld: n}` marker. It extends
@@ -651,13 +709,30 @@ adds. It changes only the structured field, never the stored content.
 
 Source: FR-51, FR-53; brainstorming-2026-09-17-okf-v02-adoption D19, D40; T79
 
-## 7. Rules — `add_artifact_links`
+## 7. Rules — `add_artifact_links` and post-commit link discovery
 
-### R21 — `link_metadata` becomes `add_artifact_links(artifact_ids, commit_refs, sources, relationships)`, needing at least one non-empty list; its return shape, skips, error codes and partial-progress keys stay as today
+### R21 — `link_metadata` becomes `add_artifact_links(artifact_ids, commit_refs, sources, relationships)`, needing at least one non-empty list; a stopping error names the failing artifact and lists the ids already linked, and its success response loses the cursor (R41)
 
 `link_metadata` SHALL become `add_artifact_links(artifact_ids, commit_refs, sources,
-relationships)`. At least one of the three lists must be non-empty. Its return shape, own-namespace
-skip, no-vector skip, error codes and partial-progress keys stay as they are today.
+relationships)`. At least one of the three lists must be non-empty. Its own-namespace skip,
+no-vector skip, `linked` and `skipped` counts and error codes stay as they are today, and its
+success response loses `next_since_ulid` (R41).
+
+**A stopping error names the failing artifact and the progress made.** WHEN one artifact's failure
+that is not a skip stops the call THE SYSTEM SHALL name the failing artifact in `artifact_id` and
+list in `linked_ids` every id whose annotation write completed, in `artifact_ids` order, as the
+`arkeology.tools.link_metadata` contract states under Postconditions. An id whose annotation write
+completed and whose vector write then failed is in `linked_ids`, because the annotation is the durable
+copy (T15 R11); it is counted in neither `linked` nor `skipped`, as today. When `linked_ids` holds such
+an id, the response also carries `vector_write_failed`, listing those ids, and `failure_logged` (R24),
+because `reconcile_index` owes each of them a repair. This holds on all three codes
+that stop the call today: `annotation_unavailable`, `validation_error` for a merge that breaches a
+size budget, and `conflict`. It holds as well for `corrupt_metadata` (R23), which is the same kind of
+failure and stops the call the same way. Progress on other artifacts is kept, never rolled back.
+`linked_ids`, the `linked` and `skipped` counts beside it, and `vector_write_failed` with
+`failure_logged` are included only when non-empty and non-zero. A malformed supplied element rejects the whole call before any artifact is touched, and
+that response carries none of these keys. `credential_error` and `internal_error` keep the shape
+they have today.
 
 The module and contract keep their names: the tool is renamed in `server.py` and in the public
 function, while `tools/link_metadata.py` and the contract id `arkeology.tools.link_metadata` stay.
@@ -671,11 +746,32 @@ T91 updates AGENTS.md's Repository Structure row.
   vector metadata; sources and relationships do not. A later `reconcile_index` rebuild restores
   the `commit_refs` vector copy from the annotation. Re-running the call adds nothing (AC-59;
   FR-53).
+- Given three own-namespace artifacts where the first is linked and the second's write raises
+  `conflict` on every attempt, then the call returns `{"error": "conflict", "message": …,
+  "artifact_id": <the second id>, "linked_ids": […], "linked": …}`, where `linked_ids` holds exactly
+  the ids whose annotation write completed, in `artifact_ids` order and the first among them. A call
+  that stops before any artifact was linked returns `artifact_id` and no `linked_ids`.
+- Given the same three artifacts where the first's annotation write completed and its vector write
+  failed, and the second's write raises `conflict` on every attempt, then `linked_ids` still holds the
+  first id, no `linked` count includes it, and the response also carries `vector_write_failed` naming
+  the first id and `failure_logged`.
 
 **Why:** Following T78, which kept `write.py` for `create_artifact`, the module and the contract
 keep their names. Renaming them would break the frozen contract id for no change in behaviour.
 
-Source: FR-53, C-06; brainstorming-2026-09-17-okf-v02-adoption D46; `### 10`, brainstorming-2026-09-17-okf-v02-adoption D50 case 1; AC-59; T78, T91
+The partial-progress rule was already specified, in `p12-t49-link-metadata` R13 and in the contract,
+and the code does not follow it. Only the `conflict` branch names the artifact, and it carries no
+`linked_ids` and no counts. The `annotation_unavailable` and size-budget branches carry neither
+`artifact_id` nor `linked_ids`. The rule is stated here so that "stay as they are today" cannot be
+read as "keep what the code does". Without `linked_ids`, a caller whose batch stopped cannot tell
+which of its ids it need not send again, and the caller's protocol (`p15-t95` R5) has it repeat the
+call for the rest. An id whose vector write failed is in `linked_ids` because its link is durable: left
+out, a caller would send it again and find nothing to add. It is reported on its own key as well,
+because today each stopping error returns before `vector_write_failed` is added, which hides that
+`reconcile_index` owes it a repair. `corrupt_metadata` is named because R23 adds it after T49 fixed the three codes, and it is a
+per-artifact failure that is not a skip.
+
+Source: FR-53, C-06; brainstorming-2026-09-17-okf-v02-adoption D46; `### 10`, brainstorming-2026-09-17-okf-v02-adoption D50 case 1; AC-59; T78, T91; p12-t49-link-metadata R13; arkeology.tools.link_metadata § link_metadata
 
 ### R22 — Each supplied field is merged into the stored value by key, existing entries first; nothing stored is changed or removed
 
@@ -724,6 +820,115 @@ amend C-06 through `writing-requirements` to say "the same link annotation (sour
 relationships share one)". This spec does not change either way.
 
 Source: FR-53, C-06; brainstorming-2026-09-17-okf-v02-adoption D46; `### 10`, brainstorming-2026-09-17-okf-v02-adoption D50 case 1; ADR-017 `### 8`; T80; brainstorming-2026-09-17-okf-v02-adoption D29; T15 R11
+
+### R39 — `propose_commit_links` takes no `commit_sha` and echoes none; a call that still passes it fails with `validation_error` saying the parameter was removed
+
+`propose_commit_links` SHALL take `since_ulid` as its only parameter, and its response SHALL carry no
+`commit_sha`. WHEN a call still passes `commit_sha` THE SYSTEM SHALL return `validation_error`
+saying that the parameter was removed and naming `add_artifact_links`, whose `commit_refs` takes the
+commit reference, before dispatch and with no index or annotation read. It is never kept as an
+optional, ignored or echoed argument. T84 adds this row to T78's removed-name table
+(`p15-t78-create-update-split` R22), beside R36's rows:
+
+| Tool | Name | Replacement named |
+|---|---|---|
+| `propose_commit_links` | `commit_sha` | `add_artifact_links` (`commit_refs`) |
+
+Eligibility, the own-namespace rule, the `since_ulid` bound and each entry's fields are as T37
+states them, except that R40 adds a check of `since_ulid`. R7 of `p10-t37-propose-commit-links`, the response with the supplied `commit_sha`, is
+replaced by R40.
+
+**Example**
+
+- Given a caller that passes `commit_sha="abc1234"` to `propose_commit_links`, when it calls the
+  server, then it gets `validation_error` saying `commit_sha` was removed and naming
+  `add_artifact_links`, and nothing is read (AC-80).
+- Given a call with `since_ulid` only, then it succeeds and its response has no `commit_sha`.
+
+**Why:** the answer to "which artifacts are unlinked?" is the same for every SHA: eligibility rests
+on an empty `commit_refs` and the bound on a write time, and the SHA was only echoed. An agent had to
+run `git rev-parse HEAD` before it could ask, for a value that changed nothing. The SHA belongs
+where it is written, on the link call, which already takes it as `commit_refs`. The parameter is
+rejected, not ignored, under the no-aliases rule of brainstorming-2026-09-17-okf-v02-adoption D42: a
+caller that still sends it is working from the old protocol, and silence would hide that.
+
+Source: FR-31 (its wording on the commit SHA is amended; Hand-offs), FR-53; AC-80 (its list of removed names gains this one; Hand-offs); brainstorming-2026-09-17-okf-v02-adoption D42; p10-t37-propose-commit-links R7; T78 R22; the operator's ruling that this rework is folded into this task
+
+### R40 — `propose_commit_links` returns `next_since_ulid`, a ULID minted once before its scan starts, on every successful response, and rejects a `since_ulid` that is not a ULID
+
+WHEN `propose_commit_links` succeeds THE SYSTEM SHALL return `next_since_ulid`, a ULID the call mints
+once, before it reads the vector index, and SHALL return it whether or not anything is proposed. The
+response is `{"proposed": [...], "next_since_ulid": str}`. The server keeps no cursor between
+calls: the caller keeps the one it was given, and adopts it as `p15-t95` R5 states. The bound is the
+one T37 R1 states, at or after `since_ulid`, applied in process.
+
+**`since_ulid` is checked before anything is read.** WHEN `since_ulid` is supplied and is not the
+canonical text of a ULID (26 upper-case Crockford base32 characters whose first is 0 to 7, because the
+timestamp part of a ULID is 48 bits, the form `next_since_ulid` and `last_edited_ulid` carry) THE SYSTEM SHALL return `validation_error` naming `since_ulid`, before it
+mints the cursor and before any index or annotation read. A value that passes is used as supplied; it
+is not normalised.
+
+Because the cursor is minted before the scan, an artifact written after the call began carries a
+`last_edited_ulid` at or after it, so a proposal bounded by this cursor finds that artifact, unless it
+is linked by then, however late it was written. An artifact written after the cursor was
+minted but before the scan read it can appear in this proposal and in the next. That overlap is
+harmless: once the artifact is linked it carries `commit_refs` and appears in neither again (T37
+R3), and until then proposing it twice is the correct answer.
+
+**Example**
+
+- Given a proposal that mints cursor K and returns artifacts A and B, and an artifact C written after
+  that proposal began and before the link call returns, when the caller links A and B and then
+  proposes with `since_ulid=K`, then `proposed` holds C and neither A nor B.
+- Given no unlinked artifact, then the response is `{"proposed": [], "next_since_ulid": <a ULID>}`.
+- Given an `add_artifact_links` call that returned an error, then proposing again with the earlier
+  cursor returns the same unlinked artifacts, and any written since.
+- Given `since_ulid` set to a `last_edited_at` timestamp, to a lower-case ULID, to a 26-character
+  string whose first character is 8, to a 25-character string or to the empty string, then the call returns `validation_error` naming `since_ulid`, mints no
+  cursor and reads nothing.
+
+**Why:** the cursor used to be minted by the link call, after its loop. An artifact written between
+the proposal and the link, the same agent's session summary or another of the developer's agents,
+sorts before a cursor minted that late and is never proposed again. A cursor minted before the scan
+sits at or below everything written after the proposal began, so no artifact falls into a gap
+between two calls. When a caller adopts the cursor is the caller's rule (`p15-t95` R5), not the
+server's.
+
+Nothing checked `since_ulid` before. The in-process bound is a string comparison, which is right for
+text a server produced and for nothing else: a timestamp or a lower-case ULID does not compare as the
+ULID it names, so the proposal comes back empty without an error, and a caller that then adopts the new
+cursor loses every unlinked artifact below it. A rejected value is visible; an empty list is not. The
+rule rejects and does not normalise, since a cursor a caller passes back is the text this server
+returned.
+
+Two limits remain, and this spec adds no mechanism for either. The comparison is between ULIDs
+minted on the hosts that run each server, so a host whose clock runs behind can write an artifact
+that sorts below a cursor another host minted, which is the limit `since_ulid` already has when it
+bounds a namespace several engineers write. And an entry the operator leaves out of the link falls
+below an adopted cursor and is found again only by a proposal with no `since_ulid`; `p15-t95` R5 states
+when a caller adopts the cursor and when it sends none.
+
+Source: FR-31, FR-53; p10-t37-propose-commit-links R1, R3; p12-t49-link-metadata R13; `p15-t95` R5 (the caller's half); the operator's ruling that this rework is folded into this task
+
+### R41 — `add_artifact_links` returns no cursor: `next_since_ulid` is removed from its response
+
+THE SYSTEM SHALL remove `next_since_ulid` from the `add_artifact_links` response. That key is the one
+thing the old `link_metadata` returned that goes: a ULID minted once per call, after the loop over
+`artifact_ids` (`p12-t49-link-metadata` R13). What remains on success is `linked` and `skipped`,
+and, when a vector write failed, `vector_write_failed` and `failure_logged` (R24). No error response
+ever carried the cursor. A caller that reads `next_since_ulid` from a link response finds no key: it
+is neither aliased nor minted for compatibility.
+
+**Example**
+
+- Given a successful call, then the response's keys are exactly `linked` and `skipped`, and a call
+  with a failed vector write has `vector_write_failed` and `failure_logged` besides.
+
+**Why:** the cursor belongs to the call that scans. The link call's cursor was minted after
+everything that call touched, which is the value R40 replaces, and keeping it would leave two cursors,
+one of which loses artifacts.
+
+Source: FR-53; p12-t49-link-metadata R13; the operator's ruling that this rework is folded into this task
 
 ## 8. Rules — Re-PUT carry-forward and repair
 
@@ -918,6 +1123,8 @@ Source: AC-80; brainstorming-2026-09-17-okf-v02-adoption D42, D46; T78
 - Expand a bare Arkeology link, in a field or in content, through R37's one function.
 - Keep `startswith(scope + "/")` for every namespace test, and the public / `_inner` pattern with
   `try/except Exception`. Log to stderr only.
+- Check `since_ulid` before `propose_commit_links` mints its cursor or reads anything, mint the cursor
+  before its scan starts, and apply the bound in process (R40; `p10-t37-propose-commit-links` R1).
 - After changing `annotations.py`, `_scope.py` or `_reference_filter.py`, all of which are in
   `only_mutate`, run mutmut alone and triage the survivors as AGENTS.md describes.
 
@@ -930,6 +1137,10 @@ Source: AC-80; brainstorming-2026-09-17-okf-v02-adoption D42, D46; T78
 - Keep `source_artifacts`, `references` or `link_metadata` as aliases, or read the legacy
   `references` annotation or `source_artifacts` key as a fallback
   (brainstorming-2026-09-17-okf-v02-adoption D42).
+- Keep `commit_sha` on `propose_commit_links` as an optional, ignored or echoed argument, or return
+  `next_since_ulid` from `add_artifact_links`, for compatibility or otherwise (R39, R41).
+- Put a range on a string value, `last_edited_ulid` and `since_ulid` included, in a filter expression
+  handed to the vectors client.
 - Copy `sources` or `relationships` into vector or object metadata, or add a filter on them
   (AC-57; brainstorming-2026-09-17-okf-v02-adoption D29).
 - Mint per-edge `generated`/`verified`, or normalise `type`, `to` or `namespace`. Change a
@@ -945,14 +1156,16 @@ Source: AC-80; brainstorming-2026-09-17-okf-v02-adoption D42, D46; T78
   the freshness comparison (T86). Touch the rest of `references.py`, whose migration reader, checks
   and resolver T88 deletes (its skill snippet owns them, and the module keeps only the helpers the
   server calls), or the `migrating-to-arkeology` skill (T88), the schema resource beyond renaming fields (T89), or
-  README, SERVER-REFERENCE, CHANGELOG, AGENTS.md and agent snippets (T91). Until T88 lands, the
+  README, SERVER-REFERENCE, CHANGELOG, AGENTS.md and agent snippets (T91; the post-commit protocol in
+  the snippet belongs to the snippet-slimming task, see Hand-offs). Until T88 lands, the
   migration skill gets `validation_error` naming the replacement, and never writes wrong data.
 
 ## 13. For the developer agent
 
 ### Files to Touch
 
-T84 lands after T79 and T80, and edits the code as T76–T81 and T87 leave it.
+T84 lands after T79 and T80, and edits the code as T76–T81 and T87 leave it. It also starts only
+after the spec of the snippet-slimming task is accepted (Hand-offs).
 
 | File | Action | Notes |
 |------|--------|-------|
@@ -965,7 +1178,7 @@ T84 lands after T79 and T80, and edits the code as T76–T81 and T87 leave it.
 | `src/arkeology/tools/write.py` | Modify | Create and update take the new fields, expand bare sources (R37), rewrite bare links in the content (R38) before sectioning and embedding, return an unsupported `sources:` shape as `validation_error` naming `sources` before any storage call, fill baselines once, check size before the PUT, write `links` post-PUT, return both fields, and record `links` in failure entries |
 | `src/arkeology/tools/write_artifacts.py` | Modify | Descriptor keys. Reject the removed keys per entry. Expand each descriptor's bare sources (R37) and rewrite its content (R38), failing only the entry whose frontmatter `sources:` shape cannot be edited, with `validation_error` naming `sources` |
 | `src/arkeology/tools/migrate_artifacts.py` | Modify | Forward `sources`/`relationships` only; bare sources and content links are expanded on the delegated create (R37, R38), and an unsupported `sources:` shape fails only that entry (R38). *Uncertain:* confirm nothing else threads `references` |
-| `src/arkeology/tools/link_metadata.py` | Modify | Public `add_artifact_links`. Three fields, expand supplied sources (R37) before the keyed merge, fill, corrupt handling, vector write only for `commit_refs` |
+| `src/arkeology/tools/link_metadata.py` | Modify | Public `add_artifact_links`. Three fields, expand supplied sources (R37) before the keyed merge, fill, corrupt handling, vector write only for `commit_refs`. Remove `next_since_ulid` and the ULID mint behind it from the success response (R41). A stopping error names the failing artifact in `artifact_id` and lists the ids the call linked in `linked_ids`, with the counts when non-zero, on `annotation_unavailable`, the size-budget `validation_error`, `conflict` and `corrupt_metadata` (R21). Today the first two branches carry neither key, `conflict` carries `artifact_id` alone, and no branch carries `linked_ids`. This tool also builds `failure_logged` beside `vector_write_failed` on any response that lists an id whose vector write failed (R21, R24, `p3-t15` R11), so it is, with `update_artifact` (`p15-t78` R14), one of the two tools that return the flag in this phase; `p3-t15` R11 for the create and archive tools is B-25 |
 | `src/arkeology/tools/archive.py` | Modify | Carry `links` under the `references` rule. Add `corrupt_metadata`, `unchecked_referrers` and `referrer_check_scope` |
 | `src/arkeology/tools/delete.py` | Modify | Add `unchecked_referrers` and `referrer_check_scope`. Update the docstring gap text |
 | `src/arkeology/tools/_search_helper.py` | Modify | Rewrite `find_referrers`. `build_artifact_summary` loses `source_artifacts` |
@@ -973,9 +1186,9 @@ T84 lands after T79 and T80, and edits the code as T76–T81 and T87 leave it.
 | `src/arkeology/tools/search.py`, `synthesise.py` | Modify | Drop `source_artifacts` |
 | `src/arkeology/tools/purge.py`, `freshness.py` | Modify | Read the source list from `links` as specified |
 | `src/arkeology/tools/reconcile.py` | Modify | Restore `links` by the token rule. Read only `commit_refs` in the rebuild. Drop `source_artifacts` |
-| `src/arkeology/tools/propose_commit_links.py` | Modify | Use the `commit_refs`-only reader |
-| `src/arkeology/server.py` | Modify | Register `add_artifact_links`, remove `link_metadata`, rename the create/update parameters and docstrings, add the removed-name rows |
-| `src/arkeology/resources.py` | Modify | Rename the field rows, the `link_metadata` guidance and the synthesis write-back guidance to `sources=[{resource: "arkeology://artifact/<artifact_id>", last_modified: <revised.at or generated.at>}]`. The full rewrite belongs to T89 |
+| `src/arkeology/tools/propose_commit_links.py` | Modify | Use the `commit_refs`-only reader. Drop the `commit_sha` parameter and the echo of it (R39). Check a supplied `since_ulid` as the canonical text of a ULID and return `validation_error` naming it before anything else (R40). Mint `next_since_ulid` once, right after that check and before the first read of the index, and return it on every success, the early return for an empty scan included (R40). **Apply the `since_ulid` bound in process, after the fetch and before the dedup and the per-candidate annotation reads, and never in the filter handed to the vectors client** (`p10-t37-propose-commit-links` R1; `s3vectors.artifact` § Compatibility Guarantees). The shipped code puts `{"last_edited_ulid": {"$gte": since_ulid}}` in that filter, which breaks T37 R1. This is a defect of the shipped code, not a change this task introduces. It does not fail today only because `list_vectors_by_metadata` in `clients/vectors.py` pages `ListVectors` and evaluates the filter itself with `matches_filter`, so the service never receives the range; `docs/learnings.md` (2026-07-06) records that S3 Vectors rejects a string `$gte` with `ValidationException: Invalid filter`, so the rule holds only by that one client's implementation detail. A separate small fix may land before T84. If it does, this clause is already done, and the red test below is the fix's own. Moving the bound out of the filter widens the metadata fetch from the vectors inside the bound to every own-namespace vector, and the per-candidate annotation reads stay bounded because the bound runs before them |
+| `src/arkeology/server.py` | Modify | Register `add_artifact_links`, remove `link_metadata`, rename the create/update parameters and docstrings, add the removed-name rows. The `propose_commit_links` wrapper takes `since_ulid` only, and the removed-name table gains the (`propose_commit_links`, `commit_sha`) row (R39). The two description sentences `p15-t95` R5 gives the tools: the `add_artifact_links` docstring says that it adds the commit references to the named artifacts and never removes one; the `propose_commit_links` docstring says that it takes only `since_ulid`, returns `proposed` and `next_since_ulid`, and that `next_since_ulid` is passed back as `since_ulid` once the link succeeded |
+| `src/arkeology/resources.py` | Modify | Rename the field rows, the `link_metadata` guidance and the synthesis write-back guidance to `sources=[{resource: "arkeology://artifact/<artifact_id>", last_modified: <revised.at or generated.at>}]`. The commit-link section of `query_strategy_content` (today `propose_commit_links` and `link_metadata`, in a third, older variant of the protocol) is replaced by the section `p15-t95` R5 states, word for word in substance: the list, the link with `add_artifact_links`, the fallback, the cursor and the partial confirmation, with no `commit_sha`, no cursor from the link call and no first-write bound. The `last_edited_ulid` row of `artifact_schema_content` drops "use as `since_ulid` in `propose_commit_links`" and says only that the field is the write-time ULID, which orders writes. The full rewrite belongs to T89 |
 | `src/arkeology/errors.py` | Modify | Add the one error class R38's helper raises for an unsupported `sources:` shape (suggested name `UnsupportedSourcesShapeError`), and the wording changes the removed names need |
 | `src/arkeology/clients/vectors.py` | Modify | Wording only |
 | Tests | Modify | See Testing Approach |
@@ -1002,7 +1215,19 @@ Make these before the tests, on top of the T76–T81 and T87 amendments:
 - **`data/s3vectors.artifact.md`**: `source_artifacts` is declared and never written (C-01).
 - **`modules/arkeology.tools.link_metadata.md`**: `### add_artifact_links` replaces
   `### link_metadata`. Merge keys (R22), bare-source expansion, baseline fill, `corrupt_metadata`,
-  vector write only for `commit_refs`, failure entry `commit_refs` only.
+  vector write only for `commit_refs`, failure entry `commit_refs` only. The success response has no
+  `next_since_ulid`, and the Postcondition that generated it once per call goes (R41). A stopping
+  error names the failing artifact in `artifact_id` and lists `linked_ids` on every stopping code,
+  `corrupt_metadata` joining the three the contract names today, and `linked_ids` includes an id whose
+  vector write then failed, which the response also names in `vector_write_failed` with
+  `failure_logged` (R21).
+- **`modules/arkeology.tools.propose_commit_links.md`**: `commit_sha` leaves the signature and the
+  Preconditions, a supplied `since_ulid` must be the canonical text of a ULID (a `validation_error`
+  naming it otherwise, before anything is read; R40), and the response is `{"proposed": [...], "next_since_ulid": str}` with the cursor
+  minted before the scan and returned on every success, the Postcondition that echoes `commit_sha`
+  going (R39, R40). A call passing `commit_sha` is rejected with `validation_error` (R39). The
+  `since_ulid` bound stays stated as applied in process, never in a filter handed to the vectors
+  client. The per-candidate read is the renamed `commit_refs`-only reader (R31).
 - **`modules/arkeology.tools.write.md`**, **`.write_artifacts.md`**, **`.migrate_artifacts.md`**:
   the new parameters and descriptor keys, validation (a relationship's `namespace` included),
   bare-source expansion, fill, size limit, response fields, update replace semantics, and the
@@ -1025,8 +1250,7 @@ Make these before the tests, on top of the T76–T81 and T87 amendments:
   `skipped_deleted_count`.
 - **`modules/arkeology.tools.reconcile.md`**: `references` becomes `links` in every restore
   rule, and the legacy key is ignored. The rebuild never reads or writes `source_artifacts`.
-- **`modules/arkeology.tools.search.md`**, **`.synthesise.md`**, **`.propose_commit_links.md`**:
-  `source_artifacts` is dropped, and the reader is renamed.
+- **`modules/arkeology.tools.search.md`**, **`.synthesise.md`**: `source_artifacts` is dropped.
 
 ### Testing Approach
 
@@ -1131,6 +1355,24 @@ Make these before the tests, on top of the T76–T81 and T87 amendments:
      relationship with the same `to` and `type` in another namespace is a second entry.
    - Corrupt `links` gives `corrupt_metadata` and no put.
    - Foreign ids are skipped.
+   - **No cursor (R41).** A successful response's keys are exactly `linked` and `skipped`, plus
+     `vector_write_failed` and `failure_logged` after a failed vector write. The existing test that
+     asserts `next_since_ulid` is present, and the one that asserts two successive cursors do not
+     decrease, are deleted, not edited into this one.
+   - **A stopping error names the artifact and the progress (R21).** With three own-namespace ids
+     and the failure injected on the second, once for each of `annotation_unavailable` (from the
+     annotation read, and again from the write), `validation_error` from a merge that breaches a
+     size budget, `conflict` from an `ArtifactConflictError` on every attempt, and
+     `corrupt_metadata` from an unreadable stored payload: the response carries `artifact_id` equal
+     to the second id and `linked_ids` equal to exactly the ids whose annotation write completed, in
+     `artifact_ids` order. A failure before anything was linked carries `artifact_id` and no
+     `linked_ids`. A malformed supplied element carries none of `artifact_id`, `linked_ids`,
+     `linked` and `skipped`. `credential_error` keeps its shape.
+   - **A stopping error after a failed vector write (R21, R24).** With the first of three ids
+     linked in its annotation and failing its vector write (the vectors client patched to raise), and
+     the second raising `conflict` on every attempt: `linked_ids` holds the first id, no `linked` count
+     includes it, and the response carries `vector_write_failed` equal to that id and `failure_logged`.
+     A stopping error whose `linked_ids` holds no such id carries neither key.
 8. `tests/unit/test_tools__reference_filter.py`, `test_tools_read.py`, `test_tools_list.py` →
    `_reference_filter.py`, `read.py`, `list.py`.
    - **AC-56** and **AC-57**, including `list_artifacts`' schema with no `sources`/`relationships`
@@ -1163,10 +1405,53 @@ Make these before the tests, on top of the T76–T81 and T87 amendments:
 12. `tests/unit/test_tools_search.py`, `test_tools_synthesise.py`,
     `test_tools_propose_commit_links.py` → their modules. No `source_artifacts`. A corrupt `links`
     does not affect `propose_commit_links`.
+12a. `tests/unit/test_tools_propose_commit_links.py` → `propose_commit_links.py`. Written red before
+    the implementation, and sequenced after step 7, whose link tool it calls. Every existing test
+    in the file that passes or asserts `commit_sha` is rewritten without it.
+    - **The dropped parameter (R39).** The function takes no `commit_sha`, and no response carries
+      one, with proposals and with none.
+    - **The cursor is minted before the scan (R40).** The response carries `next_since_ulid`, a
+      valid ULID, when artifacts are proposed, when none are, and when the scan finds no vector at
+      all. Order: a spy records that the cursor was minted before the first call on the vectors
+      client. Interleaving: a side effect on `list_vectors_by_metadata` writes an unlinked own-namespace
+      artifact during the scan, and the response's `next_since_ulid` is at or below that artifact's
+      `last_edited_ulid`.
+    - **Adopted after the link, nothing lost (R40, R41).** Propose and keep the cursor; write an
+      artifact C between that proposal and the link; call `add_artifact_links` for the proposed ids
+      and check its response has no cursor; propose again with the first proposal's cursor: C is in
+      `proposed` and the linked ids are not. The same sequence with a link call that returns an
+      error leaves the first cursor in the caller's hands and the proposal repeatable.
+    - **`since_ulid` is checked (R40).** A `last_edited_at` timestamp, a lower-case ULID, a
+      26-character string whose first character is `8` (the largest first character of a ULID is
+      `7`), a 25-character string, a 27-character string, a string holding `I`, `L`, `O` or `U`, and the empty
+      string each return `validation_error` naming `since_ulid`, with no cursor minted, no vectors-client
+      call and no annotation read (spies). A `next_since_ulid` the tool itself returned is accepted, and
+      so is an absent `since_ulid`.
+    - **No range in the filter (T37 R1).** Spy on every vectors-client method: with `since_ulid`
+      set, no filter expression handed to any of them contains `$gte` or `$lte`, or the
+      `last_edited_ulid` key, searched recursively, and `query_vectors` is never called. The
+      result still excludes an artifact older than the bound and an artifact with no
+      `last_edited_ulid` (T37 R6), so the bound is applied in process. The annotation read (spy) is
+      not called for an artifact outside the bound. This test fails against the shipped code,
+      which puts `$gte` in the filter.
 13. `tests/unit/test_server.py`, `test_resources.py` → `server.py`, `resources.py`.
-    - **AC-80** through a real `fastmcp.Client(_app)` for each row.
+    - **AC-80** through a real `fastmcp.Client(_app)` for each row, the (`propose_commit_links`,
+      `commit_sha`) row included: `validation_error` saying the parameter was removed and naming
+      `add_artifact_links`, and no vectors-client or S3 call (spies). The tool's input schema lists
+      `since_ulid` and no `commit_sha`.
     - `add_artifact_links` is registered and `link_metadata` is not.
-    - The resource text names no removed field.
+    - The existing test that calls the `propose_commit_links` wrapper with `commit_sha`, and the one
+      whose stubbed link response carries `next_since_ulid`, are rewritten.
+    - The resource text names no removed field, no `commit_sha` on `propose_commit_links`, and
+      no cursor from the link call. The query-strategy resource's commit-link section holds the
+      content `p15-t95` R5 states: the list, `add_artifact_links` as the link tool, the cursor taken
+      from the proposal, and the partial-confirmation rule. No server text (resource or tool
+      description) bounds a proposal by the last-edit identifier of a session's first write: the
+      `last_edited_ulid` row of the artifact schema text says only that the field orders writes.
+    - The tool descriptions carry R5's two sentences: the `add_artifact_links` description says that
+      it adds the commit references to the named artifacts and never removes one, and the
+      `propose_commit_links` description says that it takes only `since_ulid`, returns `proposed` and
+      `next_since_ulid`, and that the cursor is passed back as `since_ulid` once the link succeeded.
 
 Not broken, and left alone: `tests/unit/clients/test_s3_annotations.py`, whose `"references"` is
 an arbitrary annotation name, and the `test_references_*` and `test_skill_artifact_id_drift.py`
@@ -1179,9 +1464,14 @@ decode and filter code against the equivalence classes.
 **Integration tests this change breaks** (update in this task, per plan.md):
 - `test_tools_link_metadata.py`: call `add_artifact_links`. `references=` becomes
   `relationships=[{"to": …, "type": "builds_on"}]` (`to` is the id, and carries a `namespace` only
-  for a target in another namespace), and the assertions read the `links` annotation.
-- `test_tools_write.py`, `test_tools_propose_commit_links.py`: the `link_metadata` import and
-  call are renamed.
+  for a target in another namespace), and the assertions read the `links` annotation. The assertion
+  that the response carries `next_since_ulid` becomes one that it does not (R41).
+- `test_tools_write.py`: the `link_metadata` import and call are renamed.
+- `test_tools_propose_commit_links.py`: drop `commit_sha` from every call and the assertion that
+  it is echoed, and assert `next_since_ulid` is a ULID instead (R39, R40). **Add** a real-AWS cursor
+  round trip: write A, propose and keep the cursor, write B, link A with `add_artifact_links`,
+  propose with the cursor, and assert B is proposed and A is not. The existing `since_ulid` test,
+  which mints its own bound, stays as the real-service check of the in-process bound.
 - `test_tools_reconcile.py`: the backfill uses `relationships`. Assert that no `source_artifacts`,
   `sources` or `relationships` key is in rebuilt vector metadata.
 - `test_tools_freshness.py`, `test_tools_purge.py`, `test_tools_delete.py`: `source_artifacts`
@@ -1193,6 +1483,47 @@ decode and filter code against the equivalence classes.
 - Not broken (docstrings only): `test_calibration_per_artifact_vector_lookup.py`,
   `test_calibration_vector_metadata_budget.py` (`source_artifacts` was never filterable), and
   `clients/test_s3_annotations.py`.
+
+### Hand-offs
+
+- **The snippet-slimming task (`p15-t95`; backlog B-18). Blocking: T84 cannot start before that
+  task's spec is accepted.** The caller's half of the post-commit protocol, which was
+  `p9-t31a-setting-up-arkeology-skill` R35, is that task's: `p15-t95` R4 (the snippet, in words) and
+  R5 (the mechanics, in the query-strategy resource and the tool descriptions) state when a caller
+  adopts the cursor, what it does after a partial confirmation, what leaves its list after a stopping
+  error, and that a request for the never-linked artifacts sends a proposal with no bound. T84's
+  `resources.py` and `server.py` rows write the text R5 gives them. This spec states only the server's
+  half:
+  - `propose_commit_links` takes no `commit_sha`; a call that passes one fails with `validation_error`
+    (R39), and a `since_ulid` that is not a ULID fails the same way (R40).
+  - The cursor is minted before the scan and returned on every success (R40). The link response
+    carries no cursor (R41).
+  - The tool is `add_artifact_links` throughout. On a stopping error, `linked_ids` are the ids a caller
+    need not send again (R21).
+- **Requirements (done).** `requirements.md` already carries this task's amendments: FR-31 gives the
+  commit SHA to the link capability (FR-53), never to the discovery, and says the discovery returns the
+  bound for the next call, fixed before the scan starts; AC-80's list of removed names names the
+  commit identifier formerly accepted by the discovery. Nothing is left to amend for this task.
+- **The contract author (`writing-contracts`).** The two contract edits under Contracts
+  (`arkeology.tools.propose_commit_links` and `arkeology.tools.link_metadata`) are made before the
+  tests of steps 7, 12a and 13. `p10-t37-propose-commit-links` R7 (the response with the supplied
+  `commit_sha`) and `p12-t49-link-metadata` R13 (the cursor the link call returns, with the
+  Boundaries bullet and the test that repeat it) describe the shapes this task replaces. The
+  contracts, rewritten first, govern, and this task's developer edits neither old spec (the next item
+  adds the pointers).
+- **The PM or architect (older specs).** When T84 lands, `p10-t37-propose-commit-links` R7 and
+  `p12-t49-link-metadata` R13, with that spec's Boundaries bullet and test line that repeat it, each
+  get a one-line note: "replaced by `p15-t84` R39 to R41".
+- **T91 (documentation).** The `SERVER-REFERENCE.md` rows of `propose_commit_links` (drop
+  `commit_sha`, return `next_since_ulid`, reject a `since_ulid` that is not a ULID) and of the link tool (drop `next_since_ulid`), and a
+  **Breaking** `CHANGELOG.md` entry for both: the removed `commit_sha`, and the cursor that moved from
+  the link response to the proposal's.
+- **The PM (backlog and plan).** When T84 lands, delete backlog row B-19 and the two items that moved
+  from row B-20 (the stopping error's `artifact_id` and `linked_ids`, and the `since_ulid` bound out
+  of the index filter), and remove every cross-reference to them in `plan.md` and the specs, as
+  AGENTS.md's Working Conventions require for a completed `B-` item. If the in-process bound lands
+  earlier as its own small fix, delete that item then, and the `propose_commit_links.py` Files row
+  above keeps only the rest.
 
 ## 14. Open Questions
 

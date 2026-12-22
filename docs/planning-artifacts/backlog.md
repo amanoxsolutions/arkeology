@@ -28,12 +28,15 @@ sources:
   - resource: .docs/reviews/architecture-review-2026-12-15-arkeology-namespace-changes.md
     title: "Architecture review — Arkeology, design-record changes of 2026-12-15 (namespace decision and follow-ons, reduced scope)"
     last_modified: 2026-12-15T13:36:15Z
+  - resource: .docs/reviews/architecture-review-2026-12-16-arkeology-phase15-gate-amendments.md
+    title: "Architecture review — Phase 15 gate amendments of 2026-12-16"
+    last_modified: 2026-12-16T16:23:48Z
 generated:
   by: "axians-pm/claude-sonnet-4.6"
   at: 2026-06-13T18:25:19Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-16T09:40:02Z
+  at: 2026-12-22T11:42:56Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -41,6 +44,10 @@ verified:
     at: 2026-12-15T14:56:37Z
   - by: "axians-architect/claude-opus-5-5"
     at: 2026-12-16T09:42:06Z
+  - by: "axians-architect/claude-sonnet-5-5"
+    at: 2026-12-17T09:34:01Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T11:57:32Z
 ---
 
 # Backlog
@@ -347,7 +354,9 @@ Items that were promoted to a phase are **not** listed here — see the phase hi
   where the contract states it; how the T56 content rewrite and the path-to-id map apply to text the
   server read; and whether the server returns a content hash so the skill can detect an edit between
   dry run and write. Needs an operator answer on the security question.
-  **Resolve when Phase 15's tasks are planned** — build it, spec it, or drop it.
+  **Planned 2026-12-16:** built in task 88 (`p15-t88-migration-frontmatter`, R39 to R45): confined to a
+  directory the operator configures, with no content hash and no drift detection. Delete this row when
+  task 88 lands.
   Source: architecture review of 2026-11-15 (`.docs/reviews/architecture-review-2026-11-15-arkeology-phases-9-10-12.md`).
 
 - **B-18 — Slim the agent-instruction snippet that setup copies into each project's `AGENTS.md`.**
@@ -363,7 +372,8 @@ Items that were promoted to a phase are **not** listed here — see the phase hi
   every host, and whether, once the copy is small, the stamp and refresh machinery still pays for
   itself. Phase 15 renames the tool surface and so changes every project's snippet, which is why this
   has to be decided before that release.
-  **Resolve when Phase 15's tasks are planned** — before the renaming release.
+  **Planned 2026-12-16:** task 95 (`p15-t95-snippet-slimming`), which also carries the snippet, sync-skill,
+  installer and validator items of B-20. Delete this row when task 95 lands.
   Source: architecture review of 2026-11-15 (`.docs/reviews/architecture-review-2026-11-15-arkeology-phases-9-10-12.md`).
 
 - **B-19 — Make post-commit link discovery independent of the commit and free of gaps.** Two
@@ -377,8 +387,8 @@ Items that were promoted to a phase are **not** listed here — see the phase hi
   from `propose_commit_links`, minted before its scan, adopt it after a successful link, and have the
   link tool return none. Both change the `propose_commit_links` and `link_metadata` contracts and the
   post-commit protocol (T31a R35); the contracts are unchanged for now by ruling.
-  **Resolve when Phase 15's tasks are planned** — T84 rewrites the link tool, so decide there whether
-  the cursor and the parameter change with it.
+  **Planned 2026-12-16:** folded into task 84 (`p15-t84-sources-relationships`, R39 to R41). Delete this
+  row when task 84 lands.
   Source: architecture review of 2026-11-15 (`.docs/reviews/architecture-review-2026-11-15-arkeology-phases-9-10-12.md`).
 
 - **B-22 — Investigate a filterable `sources` copy to find the syntheses that cite an artifact.**
@@ -460,6 +470,31 @@ Items that were promoted to a phase are **not** listed here — see the phase hi
     drift test dropping the backfill parameter are the first implementation step of
     `docs/specs/p15-t88-migration-frontmatter.md` (Baseline).
   - *Release process:* `agents-snippet.md` becomes a version file.
-  **Resolve when Phase 15's tasks are planned** — as tasks of Phase 15, each alongside the task whose
-  spec it implements (T30, T31a, T33c, T34, T39, T40, T49, T51), none left to the end.
+  **Planned 2026-12-16, completed 2026-12-17:** the server-code items ride with tasks 78 (`overwrite`),
+  80 (`include_links`), 84 (the stopping error, `propose_commit_links`, and the `REFERENCE_FIELDS`
+  removal), 85 (`_artifact_last_modified`), 88 (the dry-run shape, the empty description, the migration
+  skill's concurrency text) and 92 (the orphan-cleanup retry). The reconcile items (the `error` code on
+  each entry, the stuck-group check, re-applying the link values) are task 96. The
+  fourth-annotation-operation group is task 94, first in Phase 15. The snippet, sync-skill, installer
+  and validator items, the setup skill's restart step, resume step and absolute path, and the migration
+  skill's revision check are task 95. Retired by `p15-t95-snippet-slimming` R10 and R11: the version-file
+  item (the snippet is not a version file), the stamp drift test (a revision drift test replaces it) and
+  the printed sync pre-approval with its Claude Code check (the installer writes none). Moot:
+  `validate_references` rejecting an element without `/`, because `p15-t84-sources-relationships` R8
+  gives a relationship's target no `/`. Already satisfied by the shipped files, closed 2026-12-17: the
+  migration skill's lack of a last completion step and of `unresolved_references`, the setup skill's
+  text model, and `install.sh` naming `claude plugin marketplace update arkeology`. Delete each group as
+  its task lands, and this row when none is left.
   Source: architecture review of 2026-11-15 (`.docs/reviews/architecture-review-2026-11-15-arkeology-phases-9-10-12.md`).
+
+- **B-25 — Build the failure-log rules `p3-t15` R7 and R11 never got.** Plan task 15 is marked done, but
+  two of its rules are not in the code: the per-user default location of the failure log (R7: the code
+  still defaults to a file in the server's working directory) and `failure_logged` on the responses of
+  create, the bulk create tool and archive (R11: no write tool returns it today; `update_artifact`
+  gets the flag from `p15-t78-create-update-split` R14, and `add_artifact_links` from
+  `p15-t84-sources-relationships` R21 and R24). The pipeline rule of
+  `p15-t95-snippet-slimming` R3 rests on neither, so it works as the code stands; when they are built
+  the rule can branch on the flag, at the price of one snippet revision bump. Relates to B-15, which
+  assumes the per-user location. *Resolve when:* the operator decides whether to build them.
+  Source: architecture review of 2026-12-16 of the Phase 15 gate amendments
+  (`.docs/reviews/architecture-review-2026-12-16-arkeology-phase15-gate-amendments.md`).

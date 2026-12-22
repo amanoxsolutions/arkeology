@@ -79,12 +79,14 @@ generated:
   at: 2026-10-13T19:23:58Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T16:02:46Z
+  at: 2026-12-22T11:42:56Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
   - by: "axians-architect/claude-opus-5-5"
     at: 2026-12-16T09:42:06Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T11:57:32Z
 ---
 
 # T89 — Schema Resource Rewrite
@@ -260,7 +262,7 @@ current.
 | `relationships` | Typed claims about other artifacts (association, not derivation). Each entry is `{to, type, namespace?}`, and any per-edge `generated` or `verified`, or unknown key, is kept as supplied. `to` is always an id, never a path or a full key, and contains no `/`. `namespace` is optional and names the namespace that holds `to`; when it is absent the target is in this artifact's own namespace. The server never adds `namespace` for an own-namespace target. A relationship into another namespace must carry it, and an agent writes one with `add_artifact_links`. The target is `<namespace, or this artifact's namespace>/<to>.md`, so a target stored under another extension cannot be named here and is cited as a source, by full key. `type` is a case-sensitive string, for example `supersedes`, `builds_on` or `amends`. Edges are outbound only. A missing target is not an error. `supersedes` records lineage only: it never removes its target from the in-force view, and only the target's own `status: deprecated` does that. The update, return, filter and `{withheld: n}` rules are the same as for `sources`, except that `add_artifact_links` keys entries on the resolved target key and `type` together, and that a withheld relationship is removed whole, its `namespace` included | Not an OKF v0.2 key; an extension key shaped by the typed-relationships proposal on issue #16 of the deprecated `GoogleCloudPlatform/open-knowledge-format` repository; `namespace` is proposed in a comment of 2026-12-15 on issue #11 of `open-knowledge-format/open-knowledge-format` | brainstorming-2026-09-17-okf-v02-adoption D13, D17, D25, D47, FR-51, AC-70, AC-78; T84, T85 |
 | `commit_refs` | Git commit SHAs. They accumulate and are never removed: an update and `add_artifact_links` both merge. `read_artifact` always returns the full list; `list_artifacts` returns it only when called with `include_links=true`. The `commit_refs` filter applies AND semantics, with or without `include_links`, and sees only each artifact's 20 most recent (the value of `COMMIT_REFS_VECTOR_METADATA_MAX_ENTRIES`, R4) | Outside OKF's scope | FR-09, AC-57, C-07; T84; p3-t10-list-artifacts R11 |
 | `content` | The markdown body as written, frontmatter included, stored as supplied except for `arkeology://artifact/` links. At write, each one (in the frontmatter `sources:` list, block or flow style, and in body links) is rewritten to a full key with no `#fragment` and no `?query`: a bare `arkeology://artifact/<id>` is expanded to its full key, and a full key keeps its key. A body link's fragment is not lost, because it moves to a note right after the link, ` ("<fragment>" section)`. A frontmatter value's fragment is dropped, and so is a query anywhere. A link inside code, fenced or inline, is left as written. Returned by `read_artifact`, `synthesise_artifacts` and `arkeology://artifact/{id*}`. Where frontmatter and a field disagree, the field is the store's record. A foreign reader gets the `sources:` and `relationships:` frontmatter blocks redacted with the same marker. An own-namespace reader gets the bytes as stored | §4 concept document | brainstorming-2026-09-17-okf-v02-adoption D49, FR-10, AC-78; T81, T83, T84, T85 |
-| `last_edited_ulid` | Opaque server token that changes only on create and update. Pass it as `if_match` to `update_artifact`, which then fails with `conflict` if the artifact has changed since. Pass it as `since_ulid` to `propose_commit_links`. It is not provenance and is not comparable with `revised.at` | None | brainstorming-2026-09-17-okf-v02-adoption D19, FR-75, AC-86; T78, T79 |
+| `last_edited_ulid` | Opaque server token that changes only on create and update. Pass it as `if_match` to `update_artifact`, which then fails with `conflict` if the artifact has changed since. It is not provenance and is not comparable with `revised.at` | None | brainstorming-2026-09-17-okf-v02-adoption D19, FR-75, AC-86; T78, T79 |
 | `last_edited_at` | On search, synthesise and `propose_commit_links` results: when Arkeology stored the latest create or update, derived from `last_edited_ulid` (`null` if it cannot be parsed). This is storage time, so for an imported document it is the import time. Judge recency by `revised.at` or `generated.at` instead | None | brainstorming-2026-09-17-okf-v02-adoption D19; T79 |
 
 Examples (Story 2, overloaded names are disambiguated):
@@ -510,7 +512,7 @@ in-force and conventions checks included, is made on its own section and not on 
      | `relationships` | `to`, `type`, `namespace`, `supersedes`, `withheld` | `#16` |
      | `tier` | `verified` | |
      | `artifact_id` | `validation_error`, `read_artifact`, `file_extension` | |
-     | `last_edited_ulid` | `if_match`, `since_ulid` | |
+     | `last_edited_ulid` | `if_match` | |
      | `last_edited_at` | `revised.at` | |
      | `type` | | every name in `RECOMMENDED_ARTIFACT_TYPES` |
      | `description` | | `str(DESCRIPTION_MAX_LENGTH)` |

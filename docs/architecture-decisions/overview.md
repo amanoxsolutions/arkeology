@@ -10,12 +10,14 @@ generated:
   at: 2026-06-08T09:46:16Z
 revised:
   by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-15T14:22:58Z
+  at: 2026-12-17T09:18:13Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
+  - by: "axians-architect/claude-sonnet-5-5"
+    at: 2026-12-17T09:34:01Z
 ---
 
 # Arkeology — Architecture Overview
@@ -198,7 +200,7 @@ Key architectural choices are recorded as ADRs in this directory:
 | [ADR-006](adr-2026-05-29-section-level-embedding.md) | Section-level embedding at H2 boundaries *(amendment by ADR-002, accepted)* |
 | [ADR-007](adr-2026-05-29-tier-based-access-control.md) | Tier-based cross-namespace access control model *(amendment by ADR-017, accepted)* |
 | [ADR-008](adr-2026-06-02-async-concurrent-embedding.md) | Async semaphore-bounded concurrent embedding |
-| [ADR-009](adr-2026-06-16-artifact-commit-traceability.md) | Artifact commit traceability — ULID timestamps, vector-only commit links, agent-driven protocol *(vector-only commit-link storage superseded by ADR-011; ULID + AGENTS.md protocol still in force)* |
+| [ADR-009](adr-2026-06-16-artifact-commit-traceability.md) | Artifact commit traceability — ULID timestamps, vector-only commit links, agent-driven protocol *(vector-only commit-link storage superseded by ADR-011; ULID timestamp still in force; the post-commit protocol revised on 2026-12-17: its behaviour stays in the project's agent instructions, its mechanics are in the query-strategy resource and the tool descriptions, and the proposal returns the cursor)* |
 | [ADR-010](adr-2026-06-24-mcp-apps-visual-reading-interface.md) | MCP Apps as the visual reading interface — `arkeology_studio` tool via `fastmcp[apps]`, Direction 4 AWS-hosted SPA retired |
 | [ADR-011](adr-2026-07-03-annotation-backed-link-storage.md) | Annotation-backed durable storage for the mutable link fields (`commit_refs` + `references`) — annotations are the sole source of truth and vector `commit_refs` is a derived filter index only, `link_metadata` generalizes `link_commit`, reconcile rebuilds from annotations, overwrite preservation, availability enforced as a hard startup gate *(amendment by ADR-017, accepted)* |
 | [ADR-012](adr-2026-07-03-artifact-cross-referencing.md) | Artifact cross-referencing design — `references` promoted to a first-class `Artifact` field (resolved full keys, `$eq`-queryable); frontmatter-only migration rewrite with bounded normalization; `arkeology://artifact/{id}` content-rewrite format; forward-reference resolution via a manifest-wide path→id map; mutability split by representation; deferred backfill skill; unified own-namespace `referenced_by` delete/archive warning *(storage mechanism recorded in ADR-011)* *(amendment by ADR-017, accepted)* |
