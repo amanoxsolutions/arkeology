@@ -10,11 +10,15 @@ generated:
   by: "axians-architect/unknown"
   at: 2026-06-01T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-09T15:56:54Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:03Z
 ---
 
 # Extend Artifact Type Vocabulary (+5 types) and Flexible Migration Docs Root
@@ -161,7 +165,7 @@ are mapped to the correct new types automatically:
 | `postmortems/`, `incidents/` | `postmortem` | 2 |
 
 > **Note for `planning-artifacts/` and `planning/`:** classify by filename within the
-> directory — `prd.md` → `type=prd`; `plan.md` → `type=plan`; all other files → `type=spec`.
+> directory — `prd.md` → `type=requirements`; `plan.md` → `type=plan`; all other files → `type=spec`.
 
 Filename classification for product documents:
 
@@ -186,7 +190,7 @@ Filename classification for product documents:
   when the migration skill runs Step 2, then files in that directory are mapped to
   `type=postmortem`, `tier=2`.
 - Given a `planning-artifacts/` or `planning/` directory, when the migration skill encounters
-  `prd.md` or `plan.md` within it, then those files map to `type=prd` and `type=plan`
+  `prd.md` or `plan.md` within it, then those files map to `type=requirements` and `type=plan`
   respectively; other files in the same directory map to `type=spec`.
 
 Source: —
@@ -241,12 +245,12 @@ Source: —
 
 | File | Action | Notes |
 |------|--------|-------|
-| `tests/unit/test_artifact.py` | Modify | Add 5 new types (`changelog`, `plan`, `postmortem`, `prd`, `runbook`), plus `learning` per the 2026-06-15 follow-up, to parametrized list; update "All 9" → "All 14"; update docstring count |
-| `src/arkeology/artifact.py` | Modify | Add the new types to `ARTIFACT_TYPES`; update Artifact class docstring "nine" → "fifteen" |
+| `tests/unit/test_artifact.py` | Modify | Add the new types (`changelog`, `plan`, `postmortem`, `runbook`, `learning`, `vision`, `requirements`) to parametrized list; update "All 9" → "All 16"; update docstring count |
+| `src/arkeology/artifact.py` | Modify | Add the new types to `ARTIFACT_TYPES`; update Artifact class docstring "nine" → "sixteen" |
 | `src/arkeology/resources.py` | Modify | Add entries for the new types to `_descriptions` in `types_schema_content()`; update both "Use for" lines in `tiers_schema_content()` |
-| `README.md` | Modify | Add 5 rows to artifact type table; update tier 2 and tier 3 type lists |
-| `skills/migrating-to-arkeology/SKILL.md` | Modify | (1) Add docs-root discovery sub-step to Step 2; (2) change directory mapping table to subdirectory patterns; (3) add new type rows; (4) fix `planning-artifacts/` to split prd/plan/spec, with the Pass 1 filename-stem row split into `vision` and `requirements`; (5) add the new types to Step 7 removal guidance; for `learning`, add Pass 1 / Pass 2 classification rows and a Step 5 removal-guidance row |
-| `skills/migrating-to-arkeology/schema.yaml` | Modify | Add 5 new types to the inline `ARTIFACT_TYPES` comment |
+| `README.md` | Modify | Add 7 rows to artifact type table; update tier 2 and tier 3 type lists |
+| `skills/migrating-to-arkeology/SKILL.md` | Modify | (1) Add docs-root discovery sub-step to Step 2; (2) change directory mapping table to subdirectory patterns; (3) add new type rows; (4) fix `planning-artifacts/` to split requirements/plan/spec, with the Pass 1 filename-stem row split into `vision` and `requirements`; (5) add the new types to Step 7 removal guidance; for `learning`, add Pass 1 / Pass 2 classification rows and a Step 5 removal-guidance row |
+| `skills/migrating-to-arkeology/schema.yaml` | Modify | Add the new types to the inline `ARTIFACT_TYPES` comment |
 
 ### Contracts
 
@@ -258,18 +262,17 @@ This project uses TDD. Test file is listed before the implementation file it gat
 
 **Red — write the failing test first:**
 
-1. `tests/unit/test_artifact.py` — add `"changelog"`, `"plan"`, `"postmortem"`, `"prd"`,
-   `"runbook"` — five, plus `"learning"` per the 2026-06-15 follow-up — to the
-   `@pytest.mark.parametrize` list in `test_artifact_all_valid_types_accepted`; update the
-   docstring from "All 9" to "All 14". These five parametrize cases, plus the `learning` case,
-   fail until `ARTIFACT_TYPES` contains the new values.
+1. `tests/unit/test_artifact.py` — add `"changelog"`, `"plan"`, `"postmortem"`, `"runbook"`,
+   `"learning"`, `"vision"` and `"requirements"` to the `@pytest.mark.parametrize` list in
+   `test_artifact_all_valid_types_accepted`; update the docstring from "All 9" to "All 16". These
+   seven cases fail until `ARTIFACT_TYPES` contains the new values.
 
 **Green — implement to make the tests pass:**
 
 2. `src/arkeology/artifact.py` — add `"changelog"`, `"plan"`, `"postmortem"`, `"runbook"`,
    `"learning"`, `"vision"` and `"requirements"` to `ARTIFACT_TYPES`; update the `Artifact` class
-   docstring from "nine valid artifact types" to "fifteen valid artifact types". All five
-   parametrized cases, plus the `learning` case, now pass.
+   docstring from "nine valid artifact types" to "sixteen valid artifact types". All seven
+   parametrized cases now pass.
 
 **Documentation (no failing test gates these — update after green):**
 
@@ -280,9 +283,9 @@ This project uses TDD. Test file is listed before the implementation file it gat
    `ARTIFACT_TYPES` dynamically — no new test needed; the loop already covers every type in the
    set.
 
-4. `README.md` — add 5 rows to the artifact type table (one per new type); update the tier 2
+4. `README.md` — add 7 rows to the artifact type table (one per new type); update the tier 2
    type list to include `changelog` and `postmortem`; update the tier 3 type list to include
-   `plan`, `prd`, `runbook`.
+   `plan`, `runbook`, `learning`, `vision`, `requirements`.
 
 5. `skills/migrating-to-arkeology/SKILL.md` — the following changes are all in Step 2 and
    Step 7 (and, for `learning`, the Pass 1 / Pass 2 classification rows and Step 5):

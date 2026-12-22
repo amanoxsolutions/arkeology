@@ -11,7 +11,7 @@ sources:
     last_modified: 2026-11-09T18:17:40Z
   - resource: docs/specs/p11-t44-browser-ui.md
     title: T44 — Browser UI (HTML/JS)
-    last_modified: 2026-11-09T18:17:40Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p10-t42-mcp-data-resources.md
     title: T42 — MCP Data Resources
     last_modified: 2026-11-15T20:19:59Z
@@ -33,6 +33,8 @@ revised:
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
 ---
 
 # arkeology.tools.studio

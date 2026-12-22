@@ -11,10 +11,10 @@ sources:
     last_modified: 2026-11-15T20:35:38Z
   - resource: docs/specs/p12-t58-commit-refs-cap-references-removal.md
     title: T58 — commit_refs Vector-Metadata Cap (20) + references Vector-Metadata Removal + propose_commit_links Multi-Section Fix
-    last_modified: 2026-12-22T16:47:59Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-12-22T21:05:25Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/architecture-decisions/adr-2026-05-29-aws-backend-selection.md
     title: AWS S3 + S3 Vectors + Bedrock as the Storage and Embedding Backend
     last_modified: 2026-12-16T09:40:02Z
@@ -46,7 +46,7 @@ sources:
     last_modified: 2026-12-22T21:05:46Z
   - resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-22T21:27:35Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p15-t88-migration-frontmatter.md
     title: T88 — Migration Skill for OKF v0.2 Frontmatter
     last_modified: 2026-12-22T14:57:13Z
@@ -55,7 +55,7 @@ sources:
     last_modified: 2026-12-22T21:27:35Z
   - resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-22T21:09:16Z
+    last_modified: 2026-12-22T22:42:24Z
 generated:
   by: "axians-tech-writer/claude-opus-5"
   at: 2026-09-04T00:00:00Z
@@ -67,6 +67,8 @@ verified:
     at: 2026-10-07T08:09:33Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-11-15T21:22:34Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
 ---
 
 # s3vectors.artifact

@@ -10,7 +10,7 @@ sources:
   - id: adr
     resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: adr-ids
     resource: docs/architecture-decisions/adr-2026-05-29-deterministic-artifact-ids.md
     title: Deterministic Slug-Based Artifact Identifiers
@@ -22,11 +22,11 @@ sources:
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: spec-t77
     resource: docs/specs/p15-t77-open-type-list.md
     title: T77 — Open Type List
@@ -34,34 +34,34 @@ sources:
   - id: spec-t78
     resource: docs/specs/p15-t78-create-update-split.md
     title: T78 — Split Writing into create_artifact / update_artifact; Drop overwrite
-    last_modified: 2026-11-16T09:47:17Z
+    last_modified: 2026-12-22T14:58:42Z
   - id: spec-t79
     resource: docs/specs/p15-t79-provenance.md
     title: "T79 — Provenance: generated / revised; Drop date, author_role, timestamp"
-    last_modified: 2026-12-15T13:33:21Z
+    last_modified: 2026-12-22T14:46:52Z
   - id: contract-s3
     resource: docs/contracts/data/s3.artifact.md
     title: s3.artifact
-    last_modified: 2026-11-15T19:44:03Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-write
     resource: docs/contracts/modules/arkeology.tools.write.md
     title: arkeology.tools.write
-    last_modified: 2026-11-15T19:18:17Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-write-artifacts
     resource: docs/contracts/modules/arkeology.tools.write_artifacts.md
     title: arkeology.tools.write_artifacts
-    last_modified: 2026-11-15T20:28:28Z
+    last_modified: 2026-12-22T14:58:53Z
   - id: contract-migrate
     resource: docs/contracts/modules/arkeology.tools.migrate_artifacts.md
     title: arkeology.tools.migrate_artifacts
-    last_modified: 2026-11-15T19:39:39Z
+    last_modified: 2026-12-22T14:58:53Z
   - id: aws-s3vectors-key
     resource: https://docs.aws.amazon.com/AmazonS3/latest/API/API_S3VectorBuckets_PutInputVector.html
     title: PutInputVector (S3 Vectors) — vector key length 1–1024
   - id: spec-t92
     resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-11-12T21:15:39Z
+    last_modified: 2026-12-22T22:42:24Z
 relationships:
   - to: adr-2026-09-25-okf-v02-adoption
     type: implements

@@ -21,7 +21,7 @@ sources:
     last_modified: 2026-09-06T00:00:00Z
   - resource: docs/planning-artifacts/requirements.md
     title: Arkeology — Requirements
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/contracts/modules/arkeology.tools.reconcile.md
     title: arkeology.tools.reconcile
   - resource: docs/contracts/data/s3-annotations.artifact.md

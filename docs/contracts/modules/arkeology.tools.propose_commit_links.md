@@ -8,13 +8,13 @@ okf_version: "0.2"
 sources:
   - resource: docs/specs/p10-t37-propose-commit-links.md
     title: T37 — propose_commit_links Tool
-    last_modified: 2026-12-22T16:47:59Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p10-t35-filter-range-operators.md
     title: T35 — Filter Range Operators ($gte / $lte)
     last_modified: 2026-11-15T20:19:59Z
   - resource: docs/specs/p12-t58-commit-refs-cap-references-removal.md
     title: T58 — commit_refs Vector-Metadata Cap (20) + references Vector-Metadata Removal + propose_commit_links Multi-Section Fix
-    last_modified: 2026-12-22T16:47:59Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/architecture-decisions/adr-2026-07-03-annotation-backed-link-storage.md
     title: Annotation-Backed Durable Storage for Mutable Link Fields (commit_refs + references)
     last_modified: 2026-11-15T19:56:23Z
@@ -25,10 +25,10 @@ sources:
     title: "Architecture review — Arkeology, plan phases 9, 10 and 12"
   - resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-22T21:27:35Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p15-t95-snippet-slimming.md
     title: "T95 — Snippet Slimming: Behaviour Stays in the Project, Mechanics Move to the Server"
-    last_modified: 2026-12-22T12:18:33Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p15-t81-lifecycle-status-in-force.md
     title: T81 — OKF Lifecycle status and the In-Force Default View
     last_modified: 2026-12-22T13:29:49Z
@@ -46,7 +46,7 @@ sources:
     last_modified: 2026-12-22T21:27:35Z
   - resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-22T21:09:16Z
+    last_modified: 2026-12-22T22:42:24Z
 generated:
   by: "axians-tech-writer/claude-opus-5"
   at: 2026-09-04T00:00:00Z
@@ -58,6 +58,8 @@ verified:
     at: 2026-10-07T08:09:33Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-11-15T21:22:34Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
 ---
 
 # arkeology.tools.propose_commit_links

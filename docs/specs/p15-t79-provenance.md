@@ -10,7 +10,7 @@ sources:
   - id: adr
     resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: brainstorming
     resource: docs/brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md
     title: OKF v0.2 Adoption for Arkeology
@@ -18,11 +18,11 @@ sources:
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: adr-malformed
     resource: docs/architecture-decisions/adr-2026-09-14-malformed-persisted-data-policy.md
     title: How Arkeology Treats Malformed and Ambiguous Persisted Data
@@ -30,7 +30,7 @@ sources:
   - id: spec-t76
     resource: docs/specs/p15-t76-archived-boolean.md
     title: T76 — Archive Marker status → archived (bool)
-    last_modified: 2026-11-16T10:34:57Z
+    last_modified: 2026-12-22T16:28:38Z
   - id: spec-t77
     resource: docs/specs/p15-t77-open-type-list.md
     title: T77 — Open Type List
@@ -38,67 +38,67 @@ sources:
   - id: spec-t78
     resource: docs/specs/p15-t78-create-update-split.md
     title: T78 — Split Writing into create_artifact / update_artifact; Drop overwrite
-    last_modified: 2026-11-16T09:47:17Z
+    last_modified: 2026-12-22T14:58:42Z
   - id: spec-t88
     resource: docs/specs/p15-t88-migration-frontmatter.md
     title: "T88 — Migration Skill for OKF v0.2 Frontmatter"
-    last_modified: 2026-12-15T14:26:00Z
+    last_modified: 2026-12-22T14:57:13Z
   - id: contract-s3
     resource: docs/contracts/data/s3.artifact.md
     title: s3.artifact
-    last_modified: 2026-11-15T19:44:03Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-s3vectors
     resource: docs/contracts/data/s3vectors.artifact.md
     title: s3vectors.artifact
-    last_modified: 2026-11-29T14:56:56Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-write
     resource: docs/contracts/modules/arkeology.tools.write.md
     title: arkeology.tools.write
-    last_modified: 2026-11-15T19:18:17Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-write-artifacts
     resource: docs/contracts/modules/arkeology.tools.write_artifacts.md
     title: arkeology.tools.write_artifacts
-    last_modified: 2026-11-15T20:28:28Z
+    last_modified: 2026-12-22T14:58:53Z
   - id: contract-migrate
     resource: docs/contracts/modules/arkeology.tools.migrate_artifacts.md
     title: arkeology.tools.migrate_artifacts
-    last_modified: 2026-11-15T19:39:39Z
+    last_modified: 2026-12-22T14:58:53Z
   - id: contract-read
     resource: docs/contracts/modules/arkeology.tools.read.md
     title: arkeology.tools.read
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-list
     resource: docs/contracts/modules/arkeology.tools.list.md
     title: arkeology.tools.list
-    last_modified: 2026-11-15T18:33:31Z
+    last_modified: 2026-12-22T16:16:03Z
   - id: contract-search
     resource: docs/contracts/modules/arkeology.tools.search.md
     title: arkeology.tools.search
-    last_modified: 2026-11-15T19:18:17Z
+    last_modified: 2026-12-22T16:16:03Z
   - id: contract-synthesise
     resource: docs/contracts/modules/arkeology.tools.synthesise.md
     title: arkeology.tools.synthesise
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T16:16:03Z
   - id: contract-archive
     resource: docs/contracts/modules/arkeology.tools.archive.md
     title: arkeology.tools.archive
-    last_modified: 2026-11-12T21:20:24Z
+    last_modified: 2026-12-22T16:27:02Z
   - id: contract-link-metadata
     resource: docs/contracts/modules/arkeology.tools.link_metadata.md
     title: arkeology.tools.link_metadata
-    last_modified: 2026-11-15T20:12:17Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-reconcile
     resource: docs/contracts/modules/arkeology.tools.reconcile.md
     title: arkeology.tools.reconcile
-    last_modified: 2026-11-15T20:36:28Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-freshness
     resource: docs/contracts/modules/arkeology.tools.freshness.md
     title: arkeology.tools.freshness
-    last_modified: 2026-11-12T13:11:40Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: contract-studio
     resource: docs/contracts/modules/arkeology.tools.studio.md
     title: arkeology.tools.studio
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-12-22T16:47:28Z
   - id: okf-spec
     resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
     title: "Open Knowledge Format — Specification v0.2 (repository GoogleCloudPlatform/open-knowledge-format, deprecated; OKF is now at open-knowledge-format/open-knowledge-format)"
@@ -122,6 +122,8 @@ verified:
     at: 2026-11-16T10:34:57Z
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:48Z
 ---
 
 # T79 — Provenance: `generated` / `revised`; Drop `date`, `author_role`, `timestamp`

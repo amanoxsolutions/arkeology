@@ -15,10 +15,10 @@ sources:
     last_modified: 2026-08-13T00:00:00Z
   - resource: docs/specs/p12-t58-commit-refs-cap-references-removal.md
     title: T58 — commit_refs Vector-Metadata Cap (20) + references Vector-Metadata Removal + propose_commit_links Multi-Section Fix
-    last_modified: 2026-08-17T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p12-t50-referenced-by-warning.md
     title: T50 — Unified Own-Namespace referenced_by Warning on Delete + Archive
-    last_modified: 2026-07-03T00:00:00Z
+    last_modified: 2026-11-15T16:04:49Z
   - resource: docs/architecture-decisions/adr-2026-07-03-artifact-cross-referencing.md
     title: Artifact Cross-Referencing — First-Class references Field, Migration Rewrite, and referenced_by Warning
     last_modified: 2026-09-29T00:00:00Z

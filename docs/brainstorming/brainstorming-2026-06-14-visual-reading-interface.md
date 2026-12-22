@@ -24,7 +24,7 @@ sources:
     last_modified: 2026-06-08T00:00:00Z
   - resource: docs/specs/p4-t18-mcp-resources.md
     title: T18 — MCP Resources
-    last_modified: 2026-05-31T00:00:00Z
+    last_modified: 2026-12-15T14:33:23Z
   - resource: docs/brainstorming/research-visual-reading-interface.md
     title: Research — Visual Reading / Browsing Interface for Arkeology Artifacts
     last_modified: 2026-06-14T00:00:00Z

@@ -29,7 +29,7 @@ sources:
     last_modified: 2026-12-16T09:40:02Z
   - resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-12-22T21:05:25Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p1-t3-aws-client-layer.md
     title: T3 — AWS Client Layer
     last_modified: 2026-12-16T09:42:42Z
@@ -56,7 +56,7 @@ sources:
     last_modified: 2026-12-15T11:27:43Z
   - resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-22T21:27:35Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/contracts/data/s3.artifact.md
     title: s3.artifact
     last_modified: 2026-12-22T21:27:35Z
@@ -68,7 +68,7 @@ sources:
     last_modified: 2026-12-22T21:27:35Z
   - resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-22T21:09:16Z
+    last_modified: 2026-12-22T22:42:24Z
 generated:
   by: "axians-tech-writer/claude-opus-5"
   at: 2026-09-04T00:00:00Z
@@ -78,6 +78,8 @@ revised:
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
 ---
 
 # arkeology.tools.archive

@@ -10,7 +10,7 @@ sources:
   - resource: src/arkeology/config.py
   - resource: docs/planning-artifacts/requirements.md
     title: Arkeology — Requirements
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: https://docs.aws.amazon.com/agent-toolkit/latest/userguide/multi-account-access.html
   - resource: https://opencode.ai/docs/config/
   - resource: https://opencode.ai/docs/mcp-servers/

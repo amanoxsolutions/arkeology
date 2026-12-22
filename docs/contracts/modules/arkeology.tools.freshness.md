@@ -8,7 +8,7 @@ okf_version: "0.2"
 sources:
   - resource: docs/specs/p5-t22-synthesis-freshness-check.md
     title: T22 — Synthesis Freshness Check Tool
-    last_modified: 2026-12-22T21:05:25Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p3-t16-synthesise-artifacts.md
     title: T16 — Synthesise Artifacts Tool
     last_modified: 2026-11-09T12:01:40Z
@@ -20,7 +20,7 @@ sources:
     last_modified: 2026-12-16T09:40:02Z
   - resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-12-22T21:05:25Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p1-t3-aws-client-layer.md
     title: T3 — AWS Client Layer
     last_modified: 2026-12-16T09:42:42Z
@@ -41,10 +41,10 @@ sources:
     last_modified: 2026-12-22T13:29:49Z
   - resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-22T21:27:35Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p15-t86-per-source-freshness.md
     title: "T86 — Per-Source Freshness"
-    last_modified: 2026-12-22T21:05:25Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/contracts/data/s3-annotations.artifact.md
     title: s3-annotations.artifact
     last_modified: 2026-12-22T21:27:35Z
@@ -56,10 +56,14 @@ generated:
   at: 2026-09-04T00:00:00Z
 revised:
   by: "axians-architect/claude-sonnet-5-6"
-  at: 2026-12-22T21:05:25Z
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:03Z
 ---
 
 # arkeology.tools.freshness
@@ -88,6 +92,7 @@ async def check_synthesis_freshness(
 
 Never raises. Every failure is a returned dict carrying `"error"` and `"message"`.
 
+- `validation_error` — a call supplies the removed `confirm` argument; the message names `delete_artifact`.
 - `credential_error` — an AWS call raised `CredentialError`, at the enumeration, at an annotation read or at the
   source lookup.
 - `annotation_unavailable` — reading a synthesis's annotations failed because the annotation store is

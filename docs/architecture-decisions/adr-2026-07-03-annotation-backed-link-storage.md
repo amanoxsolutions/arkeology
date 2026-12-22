@@ -12,7 +12,7 @@ sources:
     last_modified: 2026-07-02T00:00:00Z
   - resource: docs/planning-artifacts/requirements.md
     title: Arkeology — Requirements
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
   - resource: docs/architecture-decisions/adr-2026-05-29-tier-based-access-control.md

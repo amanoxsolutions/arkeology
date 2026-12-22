@@ -12,13 +12,13 @@ sources:
     last_modified: 2026-05-29T00:00:00Z
   - resource: docs/specs/p7-t25-moto-migration.md
     title: Migrate Unit Tests from Hand-Rolled Fakes to Moto
-    last_modified: 2026-06-01T00:00:00Z
+    last_modified: 2026-11-09T13:17:08Z
   - resource: docs/architecture-decisions/adr-2026-05-29-aws-backend-selection.md
     title: AWS S3 + S3 Vectors + Bedrock as the Storage and Embedding Backend
     last_modified: 2026-11-12T13:11:40Z
   - resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-11-12T13:11:40Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: https://docs.aws.amazon.com/AmazonS3/latest/API/API_S3VectorBuckets_ListVectors.html
     title: Amazon S3 API Reference — ListVectors
   - resource: https://docs.aws.amazon.com/AmazonS3/latest/API/API_S3VectorBuckets_GetIndex.html

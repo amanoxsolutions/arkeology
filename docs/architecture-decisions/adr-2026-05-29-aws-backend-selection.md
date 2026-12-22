@@ -11,7 +11,7 @@ sources:
     title: "Arkeology — Persistent Artifact Memory"
   - resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-11-10T16:09:26Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/planning-artifacts/backlog.md
     title: Backlog
     last_modified: 2026-11-10T16:24:49Z

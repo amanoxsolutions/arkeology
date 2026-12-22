@@ -11,13 +11,23 @@ generated:
   at: 2026-05-31T00:00:00Z
 revised:
   by: "axians-architect/claude-sonnet-5-6"
-  at: 2026-12-22T21:05:25Z
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:03Z
 ---
 
 # T22 — Synthesis Freshness Check Tool
+
+**Replaced in part.** `p15-t84-sources-relationships` R35 makes the check report-only: the deletion,
+the `confirm` parameter, `deleted_malformed` and every test of them, wherever this spec states them,
+no longer apply, and R42 of that spec refuses a synthesis written without a source.
+`p15-t86-per-source-freshness` replaces the staleness rule of R5. The
+`arkeology.tools.freshness` contract governs.
 
 ## TL;DR
 
@@ -121,10 +131,6 @@ source appears in `missing_sources` for that synthesis.
 Source: none
 
 ## 4. Rules — Malformed syntheses
-
-**Replaced:** `p15-t84-sources-relationships` R35 makes the check report-only. The deletion in R9,
-the `confirm` parameter and every test of them no longer apply, and R42 of that spec refuses a
-synthesis written without a source.
 
 ### R8 — A synthesis with no `source_artifacts` is reported as malformed regardless of `confirm`
 
@@ -233,8 +239,7 @@ Source: none
 
 - [`docs/contracts/modules/arkeology.tools.freshness.md`](../contracts/modules/arkeology.tools.freshness.md),
   `## Symbols` — the staleness invariant of `check_synthesis_freshness` is the normative statement
-  of when a source is stale (written after the synthesis, judged by `last_edited_ulid`, with `date`
-  only as the fallback).
+  of when a source is stale.
 
 ### Testing Approach
 

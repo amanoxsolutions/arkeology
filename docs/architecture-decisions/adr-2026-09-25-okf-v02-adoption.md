@@ -11,7 +11,7 @@ sources:
     title: OKF v0.2 Adoption for Arkeology
   - resource: docs/planning-artifacts/requirements.md
     title: Arkeology — Requirements
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
   - resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
@@ -82,7 +82,7 @@ generated:
   at: 2026-09-25T00:00:00Z
 revised:
   by: "axians-architect/claude-sonnet-5-6"
-  at: 2026-12-22T21:05:25Z
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -96,6 +96,10 @@ verified:
     at: 2026-12-15T14:56:37Z
   - by: "axians-architect/claude-opus-5-5"
     at: 2026-12-16T09:42:06Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:48Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:03Z
 ---
 
 # OKF v0.2 Adoption
@@ -937,8 +941,8 @@ graph LR
   since revised" any meaning — without it, a revision would
   erase the verification it is compared against.
 
-- **Destructive paths now read annotations to decide.** The synthesis warning and freshness's
-  malformed-synthesis delete inherit the annotations contract's rule in full: a failed read raises,
+- **Destructive paths now read annotations to decide.** The synthesis warning and the purge
+  cascade inherit the annotations contract's rule in full: a failed read raises,
   a genuinely absent annotation is empty. The durable link-field read in `annotations.py` is in the
   mutation-testing scope for exactly this reason; the structured decoding stays covered only if it
   lives in that file.

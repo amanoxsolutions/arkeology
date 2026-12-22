@@ -9,19 +9,19 @@ okf_version: "0.2"
 sources:
   - resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md
     title: OKF v0.2 Adoption for Arkeology
     last_modified: 2026-12-15T14:22:58Z
   - resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/contracts/modules/arkeology.resources.md
     title: arkeology.resources
-    last_modified: 2026-11-15T19:39:39Z
+    last_modified: 2026-12-22T16:16:03Z
   - resource: docs/specs/p4-t18-mcp-resources.md
     title: T18 — MCP Resources
     last_modified: 2026-12-15T14:33:23Z
@@ -30,43 +30,43 @@ sources:
     last_modified: 2026-11-15T18:56:17Z
   - resource: docs/specs/p15-t76-archived-boolean.md
     title: T76 — Archive Marker status → archived (bool)
-    last_modified: 2026-11-16T10:34:57Z
+    last_modified: 2026-12-22T16:28:38Z
   - resource: docs/specs/p15-t77-open-type-list.md
     title: T77 — Open Type List
     last_modified: 2026-11-15T19:58:25Z
   - resource: docs/specs/p15-t78-create-update-split.md
     title: T78 — Split Writing into create_artifact / update_artifact; Drop overwrite
-    last_modified: 2026-11-16T09:47:17Z
+    last_modified: 2026-12-22T14:58:42Z
   - resource: docs/specs/p15-t79-provenance.md
     title: "T79 — Provenance: generated / revised; Drop date, author_role, timestamp"
-    last_modified: 2026-12-15T13:33:21Z
+    last_modified: 2026-12-22T14:46:52Z
   - resource: docs/specs/p15-t80-revision-history.md
     title: "T80 — Revision-History Annotation + Shared Compare-and-Swap Append Helper"
-    last_modified: 2026-12-15T13:32:59Z
+    last_modified: 2026-12-22T16:28:38Z
   - resource: docs/specs/p15-t81-lifecycle-status-in-force.md
     title: T81 — OKF Lifecycle status and the In-Force Default View
-    last_modified: 2026-11-29T14:56:56Z
+    last_modified: 2026-12-22T13:29:49Z
   - resource: docs/specs/p15-t82-lifecycle-change.md
     title: T82 — Change Lifecycle status Without Re-Embedding
-    last_modified: 2026-11-16T10:34:57Z
+    last_modified: 2026-12-22T21:05:46Z
   - resource: docs/specs/p15-t83-verified.md
     title: "T83 — verified Annotation, add_artifact_verification, and the \"Unverified Since Revised\" Flag"
     last_modified: 2026-12-15T11:27:43Z
   - resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-15T14:26:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p15-t85-link-gate-withheld.md
     title: "T85 — Cross-Namespace Gate on sources and relationships, with the {withheld: n} Marker"
     last_modified: 2026-12-15T14:24:35Z
   - resource: docs/specs/p15-t86-per-source-freshness.md
     title: "T86 — Per-Source Freshness"
-    last_modified: 2026-12-15T10:01:27Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p15-t87-supplied-ids.md
     title: T87 — Producer-Supplied id Becomes the Artifact Id
     last_modified: 2026-12-15T10:01:45Z
   - resource: docs/specs/p15-t88-migration-frontmatter.md
     title: T88 — Migration Skill for OKF v0.2 Frontmatter
-    last_modified: 2026-12-15T14:26:00Z
+    last_modified: 2026-12-22T14:57:13Z
   - resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/8a8ff87bfd3847c34c9ddd4fbfd9296be2aee4a3/SPEC.md
     title: "Open Knowledge Format (OKF) v0.2 specification — in the deprecated GoogleCloudPlatform/open-knowledge-format repository, pinned to its last commit; OKF now lives in open-knowledge-format/open-knowledge-format"
 relationships:
@@ -78,8 +78,8 @@ generated:
   by: "axians-architect/claude-opus-5.5"
   at: 2026-10-13T19:23:58Z
 revised:
-  by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T12:18:33Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
@@ -87,6 +87,10 @@ verified:
     at: 2026-12-16T09:42:06Z
   - by: "axians-architect/claude-opus-5-6"
     at: 2026-12-22T11:57:32Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:48Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:04Z
 ---
 
 # T89 — Schema Resource Rewrite
@@ -258,7 +262,7 @@ current.
 | `revision_history` | `{by, at}` list, oldest first, with one entry per content write and no length cap. A document created carrying its own `revised` starts with two entries. `read_artifact` always returns it. `list_artifacts` returns it only when called with `include_revision_history=true` | None; entries use §7 actors | brainstorming-2026-09-17-okf-v02-adoption D26, D30, D34, FR-72, AC-75; T80, T88 R8 |
 | `verified` | `{by, at}` list in the order recorded, or `[]`. Written only through `add_artifact_verification`, plus one import path: `migrate_artifacts` seeds a producer's list at create (T88 R37). `create_artifact`, `update_artifact` and the bulk create and update tools refuse a `verified` argument, and an update carries the list forward unchanged. Adding an entry neither re-embeds nor moves `revised`. Returned by `read_artifact` only. The latest verification is the one with the greatest `at`, which is not necessarily the last entry. A reader derives OKF's trust tier from this list: no entries means unverified, only non-`human:` actors means machine-confirmed, and any `human:` actor means human-reviewed | §5.2 `verified`, §5.3 | brainstorming-2026-09-17-okf-v02-adoption D41, D44, D45, FR-70, AC-73; T83, T88 |
 | `unverified_since_revised` | Boolean, returned by `read_artifact` only. True only when `verified` is non-empty, `revised` is present, and the latest `verified.at` is earlier than `revised.at`. Advisory: it changes no tier and no other field | None; leaves the §5.3 tier alone | brainstorming-2026-09-17-okf-v02-adoption D41, D45, FR-71, AC-74; T83 |
-| `sources` | What the artifact was built from (derivation). Each entry is `{resource, last_modified?, id?, title?}`, and any `author`, `usage_count` or `usage_window` is kept as supplied. Sub-keys: `resource` is either a full-key URI, `arkeology://artifact/<namespace>/<id>.<ext>`, or an external URL, an unresolved path or a scope descriptor, stored as given and never followed. A bare `arkeology://artifact/<id>` is accepted as input on every write path and the server expands it, at write, to the writer's own namespace and `.md`. It is never stored and never returned, so a source in another namespace, or under another extension, is cited by full key. The server rewrites bare `arkeology://artifact/` links inside the content it stores the same way. `last_modified` is a snapshot of the source's revision time when this artifact was written, not a live copy. When it is omitted for a readable Arkeology source, it is filled from that source's current `revised.at`, or `generated.at` if never revised. A source is stale when its current time is later than its `last_modified`. `check_synthesis_freshness` reports stale sources of own-namespace `Synthesis` artifacts, and reports a source it cannot judge under `unchecked_sources` with reason `no_baseline` or `unreadable_timestamp`. `id` is a footnote label that joins body citations (`[^label]`) to the entry. It is never an artifact id, so do not resolve it. `title` is a display label. An update replaces the whole list, and omitting it clears the list. `add_artifact_links` adds entries keyed by `resource`, after a bare one is expanded, and keeps the first one. Returned by `read_artifact` and the create and update responses, and by `list_artifacts` only when called with `include_links=true`. Never a filter. A foreign reader gets entries pointing at artifacts it cannot read removed, with one `{withheld: n}` entry appended that carries the count. That entry has no `resource` and is not a source | §5.1 `sources`; the marker follows the proposal on issue #32 of the deprecated `GoogleCloudPlatform/open-knowledge-format` repository | brainstorming-2026-09-17-okf-v02-adoption D17–D19, D40, D43, D47, D48, FR-20, FR-51, FR-53, AC-18, AC-56, AC-57, AC-78; T84–T86 |
+| `sources` | What the artifact was built from (derivation). Each entry is `{resource, last_modified?, id?, title?}`, and any `author`, `usage_count` or `usage_window` is kept as supplied. Sub-keys: `resource` is either a full-key URI, `arkeology://artifact/<namespace>/<id>.<ext>`, or an external URL, an unresolved path or a scope descriptor, stored as given and never followed. A bare `arkeology://artifact/<id>` is accepted as input on every write path and the server expands it, at write, to the writer's own namespace and `.md`. It is never stored and never returned, so a source in another namespace, or under another extension, is cited by full key. The server rewrites bare `arkeology://artifact/` links inside the content it stores the same way. `last_modified` is a snapshot of the source's revision time when this artifact was written, not a live copy. When it is omitted for a readable Arkeology source, it is filled from that source's current `revised.at`, or `generated.at` if never revised. A source is stale when its current time is later than its `last_modified`. `check_synthesis_freshness` reports stale sources of own-namespace `Synthesis` artifacts, and reports a source it cannot judge under `unchecked_sources` with reason `no_baseline` or `unreadable_timestamp`. `id` is a footnote label that joins body citations (`[^label]`) to the entry. It is never an artifact id, so do not resolve it. `title` is a display label. An update replaces the whole list, and omitting it clears the list. A `Synthesis` needs at least one source, an external one included: a create or update that names none is refused. `add_artifact_links` adds entries keyed by `resource`, after a bare one is expanded, and keeps the first one. Returned by `read_artifact` and the create and update responses, and by `list_artifacts` only when called with `include_links=true`. Never a filter. A foreign reader gets entries pointing at artifacts it cannot read removed, with one `{withheld: n}` entry appended that carries the count. That entry has no `resource` and is not a source | §5.1 `sources`; the marker follows the proposal on issue #32 of the deprecated `GoogleCloudPlatform/open-knowledge-format` repository | brainstorming-2026-09-17-okf-v02-adoption D17–D19, D40, D43, D47, D48, FR-20, FR-51, FR-53, FR-77, AC-18, AC-56, AC-57, AC-78; T84–T86 |
 | `relationships` | Typed claims about other artifacts (association, not derivation). Each entry is `{to, type, namespace?}`, and any per-edge `generated` or `verified`, or unknown key, is kept as supplied. `to` is always an id, never a path or a full key, and contains no `/`. `namespace` is optional and names the namespace that holds `to`; when it is absent the target is in this artifact's own namespace. The server never adds `namespace` for an own-namespace target. A relationship into another namespace must carry it, and an agent writes one with `add_artifact_links`. The target is `<namespace, or this artifact's namespace>/<to>.md`, so a target stored under another extension cannot be named here and is cited as a source, by full key. `type` is a case-sensitive string, for example `supersedes`, `builds_on` or `amends`. Edges are outbound only. A missing target is not an error. `supersedes` records lineage only: it never removes its target from the in-force view, and only the target's own `status: deprecated` does that. The update, return, filter and `{withheld: n}` rules are the same as for `sources`, except that `add_artifact_links` keys entries on the resolved target key and `type` together, and that a withheld relationship is removed whole, its `namespace` included | Not an OKF v0.2 key; an extension key shaped by the typed-relationships proposal on issue #16 of the deprecated `GoogleCloudPlatform/open-knowledge-format` repository; `namespace` is proposed in a comment of 2026-12-15 on issue #11 of `open-knowledge-format/open-knowledge-format` | brainstorming-2026-09-17-okf-v02-adoption D13, D17, D25, D47, FR-51, AC-70, AC-78; T84, T85 |
 | `commit_refs` | Git commit SHAs. They accumulate and are never removed: an update and `add_artifact_links` both merge. `read_artifact` always returns the full list; `list_artifacts` returns it only when called with `include_links=true`. The `commit_refs` filter applies AND semantics, with or without `include_links`, and sees only each artifact's 20 most recent (the value of `COMMIT_REFS_VECTOR_METADATA_MAX_ENTRIES`, R4) | Outside OKF's scope | FR-09, AC-57, C-07; T84; p3-t10-list-artifacts R11 |
 | `content` | The markdown body as written, frontmatter included, stored as supplied except for `arkeology://artifact/` links. At write, each one (in the frontmatter `sources:` list, block or flow style, and in body links) is rewritten to a full key with no `#fragment` and no `?query`: a bare `arkeology://artifact/<id>` is expanded to its full key, and a full key keeps its key. A body link's fragment is not lost, because it moves to a note right after the link, ` ("<fragment>" section)`. A frontmatter value's fragment is dropped, and so is a query anywhere. A link inside code, fenced or inline, is left as written. Returned by `read_artifact`, `synthesise_artifacts` and `arkeology://artifact/{id*}`. Where frontmatter and a field disagree, the field is the store's record. A foreign reader gets the `sources:` and `relationships:` frontmatter blocks redacted with the same marker. An own-namespace reader gets the bytes as stored. To refer to another artifact the content mentions, link it by its `arkeology://artifact/` URI, not by a file path | §4 concept document | brainstorming-2026-09-17-okf-v02-adoption D49, FR-10, AC-78; T81, T83, T84, T85 |

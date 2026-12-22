@@ -15,7 +15,7 @@ sources:
     last_modified: 2026-07-03T00:00:00Z
   - resource: docs/specs/p10-t37-propose-commit-links.md
     title: T37 — propose_commit_links Tool
-    last_modified: 2026-07-04T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p10-t38-link-commit.md
     title: T38 — link_commit Tool and AGENTS.md Post-Commit Protocol
     last_modified: 2026-07-03T00:00:00Z
@@ -28,10 +28,10 @@ sources:
     title: T10 — List Artifacts Tool
   - resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-17T09:08:05Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p15-t95-snippet-slimming.md
     title: "T95 — Snippet Slimming: Behaviour Stays in the Project, Mechanics Move to the Server"
-    last_modified: 2026-12-17T09:08:33Z
+    last_modified: 2026-12-22T22:42:24Z
 generated:
   by: "axians-architect/claude-sonnet-4.6"
   at: 2026-06-16T00:00:00Z

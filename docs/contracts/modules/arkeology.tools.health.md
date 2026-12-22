@@ -20,7 +20,7 @@ sources:
     last_modified: 2026-12-15T11:27:43Z
   - resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-22T21:27:35Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/contracts/data/s3-annotations.artifact.md
     title: s3-annotations.artifact
     last_modified: 2026-12-22T21:27:35Z
@@ -33,6 +33,8 @@ revised:
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
 ---
 
 # arkeology.tools.health

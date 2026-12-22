@@ -12,7 +12,7 @@ sources:
     last_modified: 2026-06-10T00:00:00Z
   - resource: docs/planning-artifacts/requirements.md
     title: Arkeology — Requirements
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/learnings.md
     title: Learnings
   - resource: .docs/reviews/architecture-review-2026-11-15-arkeology-phases-9-10-12.md

@@ -20,7 +20,7 @@ sources:
     last_modified: 2026-11-15T16:04:49Z
   - resource: docs/specs/p12-t58-commit-refs-cap-references-removal.md
     title: T58 — commit_refs Vector-Metadata Cap (20) + references Vector-Metadata Removal + propose_commit_links Multi-Section Fix
-    last_modified: 2026-12-22T16:47:59Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/architecture-decisions/adr-2026-07-03-annotation-backed-link-storage.md
     title: Annotation-Backed Durable Storage for Mutable Link Fields (commit_refs + references)
     last_modified: 2026-11-15T19:56:23Z
@@ -55,7 +55,7 @@ sources:
     last_modified: 2026-12-15T11:27:43Z
   - resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-22T21:27:35Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p15-t85-link-gate-withheld.md
     title: "T85 — Cross-Namespace Gate on sources and relationships, with the {withheld: n} Marker"
     last_modified: 2026-12-16T12:04:53Z
@@ -67,7 +67,7 @@ sources:
     last_modified: 2026-12-22T21:27:35Z
   - resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-22T21:09:16Z
+    last_modified: 2026-12-22T22:42:24Z
 generated:
   by: "axians-tech-writer/claude-opus-5"
   at: 2026-09-04T00:00:00Z
@@ -79,6 +79,8 @@ verified:
     at: 2026-10-07T08:09:33Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-11-15T21:22:34Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
 ---
 
 # s3-annotations.artifact

@@ -10,7 +10,7 @@ sources:
   - id: adr
     resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: brainstorming
     resource: docs/brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md
     title: OKF v0.2 Adoption for Arkeology
@@ -18,11 +18,11 @@ sources:
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan for Arkeology
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: adr-malformed
     resource: docs/architecture-decisions/adr-2026-09-14-malformed-persisted-data-policy.md
     title: How Arkeology Treats Malformed and Ambiguous Persisted Data
@@ -30,7 +30,7 @@ sources:
   - id: spec-t76
     resource: docs/specs/p15-t76-archived-boolean.md
     title: T76 — Archive Marker status → archived (bool)
-    last_modified: 2026-11-16T10:34:57Z
+    last_modified: 2026-12-22T16:28:38Z
   - id: spec-t77
     resource: docs/specs/p15-t77-open-type-list.md
     title: T77 — Open Type List
@@ -38,19 +38,19 @@ sources:
   - id: spec-t79
     resource: docs/specs/p15-t79-provenance.md
     title: "T79 — Provenance: generated / revised; Drop date, author_role, timestamp"
-    last_modified: 2026-12-15T13:33:21Z
+    last_modified: 2026-12-22T14:46:52Z
   - id: spec-t80
     resource: docs/specs/p15-t80-revision-history.md
     title: "T80 — Revision-History Annotation + Shared Compare-and-Swap Append Helper"
-    last_modified: 2026-12-15T13:32:59Z
+    last_modified: 2026-12-22T16:28:38Z
   - id: spec-t81
     resource: docs/specs/p15-t81-lifecycle-status-in-force.md
     title: T81 — OKF Lifecycle status and the In-Force Default View
-    last_modified: 2026-11-29T14:56:56Z
+    last_modified: 2026-12-22T13:29:49Z
   - id: spec-t82
     resource: docs/specs/p15-t82-lifecycle-change.md
     title: T82 — Change Lifecycle status Without Re-Embedding
-    last_modified: 2026-11-16T10:34:57Z
+    last_modified: 2026-12-22T21:05:46Z
   - id: spec-t83
     resource: docs/specs/p15-t83-verified.md
     title: "T83 — verified Annotation, add_artifact_verification, and the \"Unverified Since Revised\" Flag"
@@ -58,23 +58,23 @@ sources:
   - id: spec-t84
     resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-15T14:26:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: spec-t86
     resource: docs/specs/p15-t86-per-source-freshness.md
     title: "T86 — Per-Source Freshness"
-    last_modified: 2026-12-15T10:01:27Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: contract-s3
     resource: docs/contracts/data/s3.artifact.md
     title: s3.artifact
-    last_modified: 2026-11-15T19:44:03Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-s3vectors
     resource: docs/contracts/data/s3vectors.artifact.md
     title: s3vectors.artifact
-    last_modified: 2026-11-29T14:56:56Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-annotations
     resource: docs/contracts/data/s3-annotations.artifact.md
     title: s3-annotations.artifact
-    last_modified: 2026-11-29T14:56:56Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: okf-spec
     resource: https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
     title: "Open Knowledge Format — Specification (in the deprecated repository GoogleCloudPlatform/open-knowledge-format; OKF is now at open-knowledge-format/open-knowledge-format)"
@@ -127,7 +127,7 @@ sources:
   - id: spec-t92
     resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-12-15T14:54:24Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: calibration-2026-11-12
     resource: .docs/review-fixes/calibration-2026-11-12.md
     title: "Calibration: is a filtered, paged QueryVectors (ENHANCED) an exhaustive per-artifact lookup?"
@@ -166,6 +166,8 @@ revised:
 verified:
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:48Z
 ---
 
 # T90 — Store Migration Skill and Command

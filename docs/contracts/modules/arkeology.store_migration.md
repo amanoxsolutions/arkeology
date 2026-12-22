@@ -4,7 +4,7 @@ id: arkeology.store_migration
 title: arkeology.store_migration
 description: The arkeology-migrate-store console command — reports, and with --apply performs, the one-time conversion of a deployment's own namespace from an earlier release's shape, with its flags, exit codes, JSON report, recovery journal and the invariants that make an interrupted run recoverable.
 tags: []
-status: draft
+status: stable
 okf_version: "0.2"
 sources:
   - resource: docs/specs/p15-t90-store-migration.md
@@ -12,7 +12,7 @@ sources:
     last_modified: 2026-12-22T21:27:35Z
   - resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-12-22T21:05:25Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p15-t82-lifecycle-change.md
     title: T82 — Change Lifecycle status Without Re-Embedding
     last_modified: 2026-12-22T21:05:46Z
@@ -30,13 +30,16 @@ sources:
     last_modified: 2026-12-22T21:27:35Z
   - resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-22T21:09:16Z
+    last_modified: 2026-12-22T22:42:24Z
 generated:
   by: "axians-architect/claude-opus-5-6"
   at: 2026-12-22T16:09:57Z
 revised:
   by: "axians-architect/claude-sonnet-5-6"
   at: 2026-12-22T21:27:35Z
+verified:
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
 ---
 
 # arkeology.store_migration

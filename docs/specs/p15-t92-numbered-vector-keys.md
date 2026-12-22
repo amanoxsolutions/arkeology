@@ -29,7 +29,7 @@ sources:
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: vision
     resource: docs/planning-artifacts/vision.md
     title: "Arkeology — Persistent Artifact Memory"
@@ -45,15 +45,15 @@ sources:
   - id: spec-t76
     resource: docs/specs/p15-t76-archived-boolean.md
     title: T76 — Archive Marker status → archived (bool)
-    last_modified: 2026-11-16T10:34:57Z
+    last_modified: 2026-12-22T16:28:38Z
   - id: spec-t82
     resource: docs/specs/p15-t82-lifecycle-change.md
     title: T82 — Change Lifecycle status Without Re-Embedding
-    last_modified: 2026-11-16T10:34:57Z
+    last_modified: 2026-12-22T21:05:46Z
   - id: spec-t84
     resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-15T14:26:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: spec-t85
     resource: docs/specs/p15-t85-link-gate-withheld.md
     title: "T85 — Cross-Namespace Gate on sources and relationships, with the {withheld: n} Marker"
@@ -61,7 +61,7 @@ sources:
   - id: spec-t86
     resource: docs/specs/p15-t86-per-source-freshness.md
     title: T86 — Per-Source Freshness
-    last_modified: 2026-12-15T10:01:27Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: spec-t87
     resource: docs/specs/p15-t87-supplied-ids.md
     title: T87 — Producer-Supplied id Becomes the Artifact Id
@@ -69,15 +69,15 @@ sources:
   - id: spec-t90
     resource: docs/specs/p15-t90-store-migration.md
     title: T90 — Store Migration Skill and Command
-    last_modified: 2026-12-15T14:54:24Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-s3vectors
     resource: docs/contracts/data/s3vectors.artifact.md
     title: s3vectors.artifact
-    last_modified: 2026-11-29T14:56:56Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-reconcile
     resource: docs/contracts/modules/arkeology.tools.reconcile.md
     title: arkeology.tools.reconcile
-    last_modified: 2026-11-15T20:36:28Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: spec-p12-t62
     resource: docs/specs/p12-t62-bounded-reconcile-retry.md
     title: T62 — Bounded reconcile_index Failure-Log Retry + Fetch-and-Reindex Dedup
@@ -104,7 +104,7 @@ generated:
   at: 2026-11-12T13:11:40Z
 revised:
   by: "axians-architect/claude-sonnet-5-6"
-  at: 2026-12-22T21:05:25Z
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
@@ -114,6 +114,10 @@ verified:
     at: 2026-12-16T09:42:06Z
   - by: "axians-architect/claude-sonnet-5-5"
     at: 2026-12-17T09:34:01Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:48Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:04Z
 ---
 
 # T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
@@ -642,9 +646,9 @@ keep any key.
    30 sections and updates it to 10 against real AWS, with `EMBED_MAX_SECTIONS` set to 30 in its own
    settings, and asserts that a `GetVectors` over `#0..#99` returns exactly `#0..#9`; it makes 40
    embedding calls.
-6. `test_tools_delete.py`, `test_tools_purge.py`, `test_tools_freshness.py` → `delete.py`, `purge.py`,
-   `freshness.py` (R5, R9): one delete call with exactly the keys read; none when the read is empty;
-   freshness sources resolved by `#0`.
+6. `test_tools_delete.py`, `test_tools_purge.py` → `delete.py`, `purge.py` (R5): one delete call with
+   exactly the keys read; none when the read is empty. `test_tools_freshness.py` → `freshness.py` (R9):
+   sources resolved by `#0`.
 7. `test_tools_archive.py`, the T82 lifecycle tests, `test_tools_link_metadata.py` → `_reput.py`,
    `archive.py`, `lifecycle.py`, `link_metadata.py` (R7): one read with data, one re-put of exactly
    the returned keys, embeddings byte-identical, no embedding call; an id with no `#0` is skipped.

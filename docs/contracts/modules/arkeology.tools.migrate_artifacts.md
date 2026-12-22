@@ -18,7 +18,7 @@ sources:
     last_modified: 2026-06-02T00:00:00Z
   - resource: docs/specs/p7-t25c-migration-skill-two-pass-classification.md
     title: Migration Skill — Two-Pass File Classification
-    last_modified: 2026-11-09T15:56:54Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p9-t31b-migration-skill-exclusion-gate.md
     title: T31b — Migration Skill Exclusion Gate and ADR Gate Removal
     last_modified: 2026-11-15T20:19:59Z
@@ -33,7 +33,7 @@ sources:
     last_modified: 2026-12-16T09:40:02Z
   - resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-12-22T21:05:25Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p1-t3-aws-client-layer.md
     title: T3 — AWS Client Layer
     last_modified: 2026-12-16T09:42:42Z
@@ -57,7 +57,7 @@ sources:
     last_modified: 2026-12-15T11:27:43Z
   - resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-22T21:27:35Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p15-t87-supplied-ids.md
     title: T87 — Producer-Supplied id Becomes the Artifact Id
     last_modified: 2026-12-15T10:01:45Z
@@ -66,7 +66,7 @@ sources:
     last_modified: 2026-12-22T14:57:13Z
   - resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-22T21:09:16Z
+    last_modified: 2026-12-22T22:42:24Z
 generated:
   by: "axians-tech-writer/claude-opus-5"
   at: 2026-09-04T00:00:00Z
@@ -78,6 +78,8 @@ verified:
     at: 2026-10-07T08:09:33Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-11-15T21:22:34Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
 ---
 
 # arkeology.tools.migrate_artifacts

@@ -14,7 +14,7 @@ sources:
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: Arkeology — Requirements
-    last_modified: 2026-11-15T21:11:29Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: backlog
     resource: docs/planning-artifacts/backlog.md
     title: Backlog

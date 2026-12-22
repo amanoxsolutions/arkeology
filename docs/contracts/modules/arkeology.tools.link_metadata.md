@@ -14,7 +14,7 @@ sources:
     last_modified: 2026-11-15T20:36:28Z
   - resource: docs/specs/p12-t58-commit-refs-cap-references-removal.md
     title: T58 — commit_refs Vector-Metadata Cap (20) + references Vector-Metadata Removal + propose_commit_links Multi-Section Fix
-    last_modified: 2026-12-22T16:47:59Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/architecture-decisions/adr-2026-07-03-annotation-backed-link-storage.md
     title: Annotation-Backed Durable Storage for Mutable Link Fields (commit_refs + references)
     last_modified: 2026-11-15T19:56:23Z
@@ -29,7 +29,7 @@ sources:
     last_modified: 2026-12-16T09:40:02Z
   - resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-12-22T21:05:25Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p1-t3-aws-client-layer.md
     title: T3 — AWS Client Layer
     last_modified: 2026-12-16T09:42:42Z
@@ -60,13 +60,13 @@ sources:
     last_modified: 2026-12-15T11:27:43Z
   - resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-22T21:27:35Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p15-t86-per-source-freshness.md
     title: "T86 — Per-Source Freshness"
-    last_modified: 2026-12-22T21:05:25Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p15-t95-snippet-slimming.md
     title: "T95 — Snippet Slimming: Behaviour Stays in the Project, Mechanics Move to the Server"
-    last_modified: 2026-12-22T12:18:33Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/contracts/data/s3-annotations.artifact.md
     title: s3-annotations.artifact
     last_modified: 2026-12-22T21:27:35Z
@@ -78,7 +78,7 @@ sources:
     last_modified: 2026-12-22T21:27:35Z
   - resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-22T21:09:16Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/architecture-decisions/adr-2026-09-14-malformed-persisted-data-policy.md
     title: How Arkeology Treats Malformed and Ambiguous Persisted Data
     last_modified: 2026-11-15T19:56:23Z
@@ -93,6 +93,8 @@ verified:
     at: 2026-10-07T08:09:33Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-11-15T21:22:34Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
 ---
 
 # arkeology.tools.link_metadata

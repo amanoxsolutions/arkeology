@@ -10,11 +10,15 @@ generated:
   by: "axians-architect/unknown"
   at: 2026-06-01T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-09T15:56:54Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:04Z
 ---
 
 # Migration Skill — Two-Pass File Classification
@@ -63,7 +67,7 @@ the passes below, in order, so an operator whose docs live under a non-standard 
 - Given a file at `_bmad-output/brainstorming/brainstorming-V1.md`, when Step 2 classification
   runs, then the file is proposed as `type=brainstorming`, `tier=2`.
 - Given a file at `_bmad-output/planning-artifacts/prd.md`, when Step 2 classification runs, then
-  the file is proposed as `type=prd`, `tier=3`.
+  the file is proposed as `type=requirements`, `tier=3`.
 - Given a file at `_bmad-output/planning-artifacts/implementation-readiness.md`, when Step 2
   classification runs, then the file is proposed as `type=spec`, `tier=3`.
 
@@ -97,7 +101,7 @@ follow-up for the `resources.py` and Step 7 table changes.
 **Example**
 
 - Given `any-folder/prd.md`, when Step 2 classification runs, then the file is proposed as
-  `type=prd`, `tier=3` — not `type=spec`.
+  `type=requirements`, `tier=3` — not `type=spec`.
 - Given `any-folder/plan.md`, when Step 2 classification runs, then the file is proposed as
   `type=plan`, `tier=3`.
 - Given `any-folder/changelog.md`, when Step 2 classification runs, then the file is proposed as
@@ -129,7 +133,7 @@ levels deep still gets correct classification without a docs-root discovery step
 
 When a path segment matches `**/planning-artifacts`, `**/planning`, or `**/plans`, the skill
 assigns `type=spec` — but Pass 1 fires first, so `prd.md` and `plan.md` inside those directories
-still resolve to `prd` and `plan` respectively.
+still resolve to `requirements` and `plan` respectively.
 
 **Example**
 
@@ -272,7 +276,7 @@ Verification is by inspection:
 2. Verify the three non-standard-prefix scenarios of R1 mentally against the new rules:
    - `_bmad-output/brainstorming/brainstorming-V1.md` → stem `brainstorming-v1` no filename
      match → path has segment `brainstorming` → `brainstorming` tier 2 ✓
-   - `_bmad-output/planning-artifacts/prd.md` → stem `prd` → filename rule → `prd`
+   - `_bmad-output/planning-artifacts/prd.md` → stem `prd` → filename rule → `requirements`
      tier 3 ✓
    - `_bmad-output/planning-artifacts/implementation-readiness.md` → no filename match → path
      has segment `planning-artifacts` → `spec` tier 3 ✓

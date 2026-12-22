@@ -10,7 +10,7 @@ sources:
   - id: adr
     resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: brainstorming
     resource: docs/brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md
     title: OKF v0.2 Adoption for Arkeology
@@ -18,11 +18,11 @@ sources:
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: adr-malformed
     resource: docs/architecture-decisions/adr-2026-09-14-malformed-persisted-data-policy.md
     title: How Arkeology Treats Malformed and Ambiguous Persisted Data
@@ -30,11 +30,11 @@ sources:
   - id: spec-t22
     resource: docs/specs/p5-t22-synthesis-freshness-check.md
     title: T22 — Synthesis Freshness Check Tool
-    last_modified: 2026-11-09T12:05:23Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: spec-t76
     resource: docs/specs/p15-t76-archived-boolean.md
     title: T76 — Archive Marker status → archived (bool)
-    last_modified: 2026-11-16T10:34:57Z
+    last_modified: 2026-12-22T16:28:38Z
   - id: spec-t77
     resource: docs/specs/p15-t77-open-type-list.md
     title: T77 — Open Type List
@@ -42,15 +42,15 @@ sources:
   - id: spec-t79
     resource: docs/specs/p15-t79-provenance.md
     title: "T79 — Provenance: generated / revised; Drop date, author_role, timestamp"
-    last_modified: 2026-12-15T13:33:21Z
+    last_modified: 2026-12-22T14:46:52Z
   - id: spec-t81
     resource: docs/specs/p15-t81-lifecycle-status-in-force.md
     title: T81 — OKF Lifecycle status and the In-Force Default View
-    last_modified: 2026-11-29T14:56:56Z
+    last_modified: 2026-12-22T13:29:49Z
   - id: spec-t84
     resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-15T14:26:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: spec-t85
     resource: docs/specs/p15-t85-link-gate-withheld.md
     title: "T85 — Cross-Namespace Gate on sources and relationships, with the {withheld: n} Marker"
@@ -58,7 +58,7 @@ sources:
   - id: contract-freshness
     resource: docs/contracts/modules/arkeology.tools.freshness.md
     title: arkeology.tools.freshness
-    last_modified: 2026-11-12T13:11:40Z
+    last_modified: 2026-12-22T22:42:24Z
 relationships:
   - to: adr-2026-09-25-okf-v02-adoption
     type: implements
@@ -75,12 +75,16 @@ generated:
   at: 2026-10-13T18:19:14Z
 revised:
   by: "axians-architect/claude-sonnet-5-6"
-  at: 2026-12-22T21:05:25Z
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-14T16:24:52Z
   - by: "human:mlnrt"
     at: 2026-12-15T14:56:37Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:48Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:04Z
 ---
 
 # T86 — Per-Source Freshness
@@ -112,17 +116,15 @@ as parsed instants. brainstorming-2026-09-17-okf-v02-adoption D50 case 4, and AD
 Malformed values in the new fields`, add one rule: a timestamp that cannot be read affects only its
 own source.
 
-**What this supersedes in T22** (`docs/specs/p5-t22-synthesis-freshness-check.md`). T22 is left
-as written. These statements in it no longer hold:
+**What this supersedes in T22** (`docs/specs/p5-t22-synthesis-freshness-check.md`). These
+statements in it no longer hold:
 
-- `## Revision — 2026-10-07`, in full: the `last_edited_ulid` rule and the `date` fallback. T79's
-  interim replacement, "not stale when either side lacks a `last_edited_ulid`", goes with it.
-- `## User Stories`, Story 1: staleness is no longer a date comparison between the synthesis and a
-  source.
-- `## Requirements`: the date-comparison bullet. The response-keys bullet and the `all_fresh`
-  bullet are extended by `unchecked_sources`.
-- `## Boundaries`: "ISO-8601 date comparison is a string comparison". Timestamps are now always
-  parsed (brainstorming-2026-09-17-okf-v02-adoption D19).
+- R5, in full: the `last_edited_ulid` rule and the `date` fallback. T79's interim replacement, "not
+  stale when either side lacks a `last_edited_ulid`", goes with it. Staleness is no longer a date
+  comparison between the synthesis and a source.
+- R11: the response keys and `all_fresh` are extended by `unchecked_sources`.
+- `## 7. For the developer agent`: every testing case that judges staleness by a date. Timestamps are
+  now always parsed (brainstorming-2026-09-17-okf-v02-adoption D19).
 - `## Testing Approach`: the "Stale detection" cases, the "both older" all-fresh case, the
   seven-field response case, and the integration test that sets up staleness with an older
   synthesis date.

@@ -10,7 +10,7 @@ sources:
   - id: adr
     resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: brainstorming
     resource: docs/brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md
     title: OKF v0.2 Adoption for Arkeology
@@ -18,31 +18,31 @@ sources:
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-10-07T13:29:34Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: contract-write
     resource: docs/contracts/modules/arkeology.tools.write.md
     title: arkeology.tools.write
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-write-artifacts
     resource: docs/contracts/modules/arkeology.tools.write_artifacts.md
     title: arkeology.tools.write_artifacts
-    last_modified: 2026-09-04T00:00:00Z
+    last_modified: 2026-12-22T14:58:53Z
   - id: contract-migrate
     resource: docs/contracts/modules/arkeology.tools.migrate_artifacts.md
     title: arkeology.tools.migrate_artifacts
-    last_modified: 2026-09-15T00:00:00Z
+    last_modified: 2026-12-22T14:58:53Z
   - id: contract-s3
     resource: docs/contracts/data/s3.artifact.md
     title: s3.artifact
-    last_modified: 2026-09-07T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-s3-annotations
     resource: docs/contracts/data/s3-annotations.artifact.md
     title: s3-annotations.artifact
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: aws-conditional-writes
     resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html
     title: How to prevent object overwrites with conditional writes
@@ -53,11 +53,11 @@ sources:
   - id: spec-t84
     resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-22T12:48:55Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: spec-t88
     resource: docs/specs/p15-t88-migration-frontmatter.md
     title: T88 — Migration Skill for OKF v0.2 Frontmatter
-    last_modified: 2026-12-22T12:18:33Z
+    last_modified: 2026-12-22T14:57:13Z
   - id: backlog
     resource: docs/planning-artifacts/backlog.md
     title: Backlog
@@ -82,6 +82,8 @@ verified:
     at: 2026-12-17T09:34:01Z
   - by: "axians-architect/claude-opus-5-6"
     at: 2026-12-22T11:57:32Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:48Z
 ---
 
 # T78 — Split Writing into `create_artifact` / `update_artifact`; Drop `overwrite`

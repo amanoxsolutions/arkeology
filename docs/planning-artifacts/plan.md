@@ -9,8 +9,8 @@ generated:
   by: "axians-pm/unknown"
   at: 2026-05-29T10:46:28Z
 revised:
-  by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T16:28:38Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
@@ -22,6 +22,8 @@ verified:
     at: 2026-12-17T09:34:01Z
   - by: "axians-architect/claude-opus-5-6"
     at: 2026-12-22T11:57:32Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:03Z
 ---
 
 # Plan: Arkeology
@@ -292,7 +294,7 @@ skill for deployments that already hold artifacts. Decisions:
 [`adr-2026-09-25-okf-v02-adoption.md`](../architecture-decisions/adr-2026-09-25-okf-v02-adoption.md),
 from [`brainstorming-2026-09-17-okf-v02-adoption.md`](../brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md).
 Requirements: FR-01, FR-04, FR-05, FR-07–FR-10, FR-13–FR-15, FR-17–FR-26, FR-31,
-FR-35, FR-45, FR-46, FR-48, FR-51–FR-56, FR-59, FR-67–FR-76, NFR-03, NFR-12, NFR-13,
+FR-35, FR-45, FR-46, FR-48, FR-51–FR-56, FR-59, FR-67–FR-77, NFR-03, NFR-12, NFR-13,
 NFR-16–NFR-18, C-01, C-06, C-07, C-08.
 
 **How each task runs (TDD).** Every task below changes behaviour, so each gets its own spec in
@@ -443,7 +445,7 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
     `artifact_id` and lists `linked_ids`.
     Done: AC-37, AC-56, AC-57, AC-59–AC-61, AC-68 pass; `references`, `source_artifacts`,
     `link_metadata` and the `commit_sha` parameter of `propose_commit_links` are rejected (AC-80). Blocked by 77, 80, 81, 87, and by the accepted spec of 95.
-    (FR-19, FR-21, FR-51–FR-56, C-01, C-07, C-08; D17–D20, D29, D40, D46)
+    (FR-19, FR-21, FR-51–FR-56, FR-77, C-01, C-07, C-08; D17–D20, D29, D40, D46)
 
 85. ⬜ **Cross-namespace gate for `sources` and `relationships`, with the `{withheld: n}` marker** —
     Arkeology-pointing sources and every relationship (gated on its `namespace`, or the carrier's,
@@ -520,8 +522,8 @@ meaning two things. Tasks marked *parallel* touch disjoint code and may run conc
     `{artifact_id}#{n}`, numbered in the document order of the embedded sections, with a document
     vector at `#0`; heading-slug keys and their disambiguation are retired; `EMBED_MAX_SECTIONS`
     gets a maximum of 100, the `GetVectors` per-call limit, checked at startup (default still 20).
-    All of one artifact's vectors are one `GetVectors` over `#0..#99`: delete, purge and the
-    freshness clean-up delete only the keys it returned; an update and a reconcile re-index put
+    All of one artifact's vectors are one `GetVectors` over `#0..#99`: delete and purge
+    delete only the keys it returned; an update and a reconcile re-index put
     `#0..#k-1`, then delete what a read of `#k..#99` finds; archive, the lifecycle change and
     `add_artifact_links` re-put what it returned. Freshness's sources, the cross-namespace link gate and
     the `migrate_artifacts` candidate check read each id's `#0` by key, up to 100 ids per call. No

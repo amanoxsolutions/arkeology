@@ -10,7 +10,7 @@ sources:
   - id: adr
     resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-09-29T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: brainstorming
     resource: docs/brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md
     title: OKF v0.2 Adoption for Arkeology
@@ -18,11 +18,11 @@ sources:
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-10-07T13:29:34Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: adr-sentinel
     resource: docs/architecture-decisions/adr-2026-08-12-status-all-sentinel-convention.md
     title: The status="all" Sentinel as a Cross-Tool Convention for Query-Shaped Tools
@@ -34,78 +34,78 @@ sources:
   - id: spec-t78
     resource: docs/specs/p15-t78-create-update-split.md
     title: T78 — Split Writing into create_artifact / update_artifact; Drop overwrite
-    last_modified: 2026-10-13T13:02:46Z
+    last_modified: 2026-12-22T14:58:42Z
   - id: contract-s3
     resource: docs/contracts/data/s3.artifact.md
     title: s3.artifact
-    last_modified: 2026-09-07T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-s3vectors
     resource: docs/contracts/data/s3vectors.artifact.md
     title: s3vectors.artifact
-    last_modified: 2026-09-04T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-list
     resource: docs/contracts/modules/arkeology.tools.list.md
     title: arkeology.tools.list
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T16:16:03Z
   - id: contract-search
     resource: docs/contracts/modules/arkeology.tools.search.md
     title: arkeology.tools.search
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T16:16:03Z
   - id: contract-synthesise
     resource: docs/contracts/modules/arkeology.tools.synthesise.md
     title: arkeology.tools.synthesise
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T16:16:03Z
   - id: contract-read
     resource: docs/contracts/modules/arkeology.tools.read.md
     title: arkeology.tools.read
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-archive
     resource: docs/contracts/modules/arkeology.tools.archive.md
     title: arkeology.tools.archive
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-12-22T16:27:02Z
   - id: contract-purge
     resource: docs/contracts/modules/arkeology.tools.purge.md
     title: arkeology.tools.purge
-    last_modified: 2026-09-04T00:00:00Z
+    last_modified: 2026-12-22T16:27:02Z
   - id: contract-delete
     resource: docs/contracts/modules/arkeology.tools.delete.md
     title: arkeology.tools.delete
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-12-22T16:27:02Z
   - id: contract-freshness
     resource: docs/contracts/modules/arkeology.tools.freshness.md
     title: arkeology.tools.freshness
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: contract-reconcile
     resource: docs/contracts/modules/arkeology.tools.reconcile.md
     title: arkeology.tools.reconcile
-    last_modified: 2026-09-07T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-resources
     resource: docs/contracts/modules/arkeology.resources.md
     title: arkeology.resources
-    last_modified: 2026-09-04T00:00:00Z
+    last_modified: 2026-12-22T16:16:03Z
   - id: contract-write
     resource: docs/contracts/modules/arkeology.tools.write.md
     title: arkeology.tools.write
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-write-artifacts
     resource: docs/contracts/modules/arkeology.tools.write_artifacts.md
     title: arkeology.tools.write_artifacts
-    last_modified: 2026-09-04T00:00:00Z
+    last_modified: 2026-12-22T14:58:53Z
   - id: contract-link-metadata
     resource: docs/contracts/modules/arkeology.tools.link_metadata.md
     title: arkeology.tools.link_metadata
-    last_modified: 2026-09-06T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: aws-s3vectors-filtering
     resource: https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-metadata-filtering.html
     title: S3 Vectors — Metadata filtering
   - id: spec-t92
     resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-11-12T14:38:17Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: spec-t90
     resource: docs/specs/p15-t90-store-migration.md
     title: T90 — Store Migration Skill and Command
-    last_modified: 2026-11-12T14:38:17Z
+    last_modified: 2026-12-22T21:27:35Z
 relationships:
   - to: adr-2026-09-25-okf-v02-adoption
     type: implements
@@ -122,6 +122,8 @@ revised:
 verified:
   - by: "human:mlnrt"
     at: 2026-11-15T11:12:39Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
 ---
 
 # T76 — Archive Marker `status` → `archived` (bool)

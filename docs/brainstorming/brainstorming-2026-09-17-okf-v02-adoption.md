@@ -44,10 +44,10 @@ sources:
     last_modified: 2026-09-25T00:00:00Z
   - resource: docs/contracts/data/s3-annotations.artifact.md
     title: s3-annotations.artifact
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - resource: docs/contracts/data/s3vectors.artifact.md
     title: s3vectors.artifact
-    last_modified: 2026-09-04T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
 generated:
   by: "axians-analyst/claude-opus-5.5"
   at: 2026-09-17T00:00:00Z

@@ -14,11 +14,15 @@ generated:
   by: "axians-architect/unknown"
   at: 2026-05-30T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-10T06:08:45Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:03Z
 ---
 
 # T6 — Artifact Model and Key Generation
@@ -47,7 +51,7 @@ priority P1.
 `generate_artifact_id` is deterministic, with no random component. With tier 2 it derives the key
 from `type`, `date` and `title`; with tier 3 it derives it from `type` and `title` only — date is not
 a factor. When a developer agent writes a tier 2 code review on 2026-05-30 twice in the same session,
-the server produces the same S3 key both times and silently overwrites.
+the server produces the same S3 key both times (R3 states what happens to the second write).
 
 **Example**
 

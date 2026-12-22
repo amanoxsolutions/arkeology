@@ -18,7 +18,7 @@ sources:
     last_modified: 2026-09-25T00:00:00Z
   - resource: docs/specs/p11-t44-browser-ui.md
     title: T44 — Browser UI (HTML/JS)
-    last_modified: 2026-08-12T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
 generated:
   by: "axians-architect/claude-opus-5"
   at: 2026-08-12T00:00:00Z

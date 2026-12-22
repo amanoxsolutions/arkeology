@@ -9,7 +9,7 @@ okf_version: "0.2"
 sources:
   - resource: docs/planning-artifacts/requirements.md
     title: Arkeology — Requirements
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/architecture-decisions/adr-2026-06-24-mcp-apps-visual-reading-interface.md
     title: MCP Apps as the Visual Reading Interface
     last_modified: 2026-07-05T00:00:00Z
@@ -21,7 +21,7 @@ sources:
     last_modified: 2026-09-29T00:00:00Z
   - resource: docs/specs/p11-t43-mcp-app-infrastructure.md
     title: T43 — MCP App Infrastructure and arkeology_studio Tool
-    last_modified: 2026-06-24T00:00:00Z
+    last_modified: 2026-11-09T18:17:40Z
   - resource: https://gofastmcp.com/apps/overview
   - resource: https://gofastmcp.com/python-sdk/fastmcp-apps-app
   - resource: https://gofastmcp.com/apps/fastmcp-app
@@ -30,11 +30,15 @@ generated:
   by: "axians-architect/claude-sonnet-4.5"
   at: 2026-06-24T00:00:00Z
 revised:
-  by: "axians-architect/claude-opus-5-5"
-  at: 2026-11-09T18:17:40Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:04Z
 ---
 
 # T44 — Browser UI (HTML/JS)
@@ -91,7 +95,7 @@ changes, and mixed addressing remains correct.
 When `arkeology_studio` is called from a host that does not support the
 `io.modelcontextprotocol/ui` extension (such as Claude Code or MCP Inspector), it returns a `ToolResult` with
 `structured_content = { "write_prefix": settings.write_prefix, "artifacts": [...] }` from
-`_list_artifacts_inner`, covering all active artifacts in the write namespace, plus a short text
+`_list_artifacts_inner`, covering the active artifacts in the write namespace (capped as R4 states), plus a short text
 confirmation in `content`. The listing is returned without error and is machine-readable by the
 calling agent, so a developer using Claude Code receives a structured artifact listing without
 issuing separate `list_artifacts` calls.

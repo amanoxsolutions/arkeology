@@ -35,12 +35,16 @@ generated:
   at: 2026-06-06T00:00:00Z
 revised:
   by: "axians-architect/claude-sonnet-5-6"
-  at: 2026-12-22T16:47:59Z
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-11-15T20:45:07Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:04Z
 ---
 
 # T37 — `propose_commit_links` Tool
@@ -128,7 +132,7 @@ Source: p12-t58-commit-refs-cap-references-removal R9, R10
 
 ### R4 — Only own-namespace artifacts are proposed; foreign-namespace artifacts are excluded
 
-Namespace is own-namespace only: the filter uses `{"scope": {"$eq": settings.write_prefix}}`. Foreign-namespace
+Only own-namespace artifacts are considered: the filter uses `{"scope": {"$eq": settings.write_prefix}}`. Foreign-namespace
 artifacts never appear in `proposed` — only own-namespace artifacts can be commit-linked.
 
 **Example**
@@ -195,7 +199,7 @@ When `propose_commit_links` is called, the system makes no writes — it is stri
 ## 4. Boundaries
 
 **Always:**
-- Namespace is own-namespace only: filter uses `{"scope": {"$eq": settings.write_prefix}}`.
+- Only own-namespace artifacts are considered: filter uses `{"scope": {"$eq": settings.write_prefix}}`.
 - Candidate filtering (checking for empty `commit_refs`) is client-side, on each candidate's
   annotation — no `$exists` operator is needed or added.
 - The tool receives `settings`, `s3`, `vectors`, and `bedrock` as injected dependencies;
@@ -226,7 +230,7 @@ When `propose_commit_links` is called, the system makes no writes — it is stri
 ### Contracts
 
 - `docs/contracts/modules/arkeology.tools.propose_commit_links.md` § propose_commit_links — the tool's signature, eligibility source, own-namespace rule, response and errors (R1–R9).
-- `docs/contracts/data/s3-annotations.artifact.md` § read_link_annotations and § Not-Found Semantics — the per-candidate `commit_refs` read that decides eligibility, and a gone object versus a failed read (R3).
+- `docs/contracts/data/s3-annotations.artifact.md` § read_commit_refs and § Not-Found Semantics — the per-candidate `commit_refs` read that decides eligibility, and a gone object versus a failed read (R3).
 - `docs/contracts/data/s3vectors.artifact.md` § Storage Shape and § Compatibility Guarantees — the `scope` and `last_edited_ulid` keys the scan reads, and the `since_ulid` bound applied in process, never by the index (R1, R2, R4, R6).
 - `docs/contracts/data/s3.artifact.md` § Storage Shape — the absent `last_edited_ulid` that the `since_ulid` bound excludes (R6).
 

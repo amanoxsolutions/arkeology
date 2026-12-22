@@ -10,7 +10,7 @@ sources:
   - id: adr
     resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: brainstorming
     resource: docs/brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md
     title: OKF v0.2 Adoption for Arkeology
@@ -18,15 +18,15 @@ sources:
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: spec-t84
     resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-15T14:26:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: spec-t87
     resource: docs/specs/p15-t87-supplied-ids.md
     title: "T87 — Producer-Supplied id Becomes the Artifact Id"
@@ -42,19 +42,19 @@ sources:
   - id: contract-read
     resource: docs/contracts/modules/arkeology.tools.read.md
     title: arkeology.tools.read
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-list
     resource: docs/contracts/modules/arkeology.tools.list.md
     title: arkeology.tools.list
-    last_modified: 2026-11-15T18:33:31Z
+    last_modified: 2026-12-22T16:16:03Z
   - id: contract-synthesise
     resource: docs/contracts/modules/arkeology.tools.synthesise.md
     title: arkeology.tools.synthesise
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T16:16:03Z
   - id: contract-resources
     resource: docs/contracts/modules/arkeology.resources.md
     title: arkeology.resources
-    last_modified: 2026-11-15T19:39:39Z
+    last_modified: 2026-12-22T16:16:03Z
   - id: spec-t42
     resource: docs/specs/p10-t42-mcp-data-resources.md
     title: T42 — MCP Data Resources

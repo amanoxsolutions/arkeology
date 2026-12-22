@@ -10,7 +10,7 @@ sources:
   - id: adr
     resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: brainstorming
     resource: docs/brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md
     title: OKF v0.2 Adoption for Arkeology
@@ -18,11 +18,11 @@ sources:
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: backlog
     resource: docs/planning-artifacts/backlog.md
     title: Backlog
@@ -38,47 +38,47 @@ sources:
   - id: spec-t78
     resource: docs/specs/p15-t78-create-update-split.md
     title: T78 — Split Writing into create_artifact / update_artifact; Drop overwrite
-    last_modified: 2026-11-16T09:47:17Z
+    last_modified: 2026-12-22T14:58:42Z
   - id: spec-t79
     resource: docs/specs/p15-t79-provenance.md
     title: "T79 — Provenance: generated / revised; Drop date, author_role, timestamp"
-    last_modified: 2026-12-15T13:33:21Z
+    last_modified: 2026-12-22T14:46:52Z
   - id: spec-t80
     resource: docs/specs/p15-t80-revision-history.md
     title: "T80 — Revision-History Annotation + Shared Compare-and-Swap Append Helper"
-    last_modified: 2026-12-15T13:32:59Z
+    last_modified: 2026-12-22T16:28:38Z
   - id: spec-t82
     resource: docs/specs/p15-t82-lifecycle-change.md
     title: T82 — Change Lifecycle status Without Re-Embedding
-    last_modified: 2026-11-16T10:34:57Z
+    last_modified: 2026-12-22T21:05:46Z
   - id: spec-t88
     resource: docs/specs/p15-t88-migration-frontmatter.md
     title: "T88 — Migration Skill for OKF v0.2 Frontmatter"
-    last_modified: 2026-12-15T14:26:00Z
+    last_modified: 2026-12-22T14:57:13Z
   - id: contract-annotations
     resource: docs/contracts/data/s3-annotations.artifact.md
     title: s3-annotations.artifact
-    last_modified: 2026-11-29T14:56:56Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-s3
     resource: docs/contracts/data/s3.artifact.md
     title: s3.artifact
-    last_modified: 2026-11-15T19:44:03Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-read
     resource: docs/contracts/modules/arkeology.tools.read.md
     title: arkeology.tools.read
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-write
     resource: docs/contracts/modules/arkeology.tools.write.md
     title: arkeology.tools.write
-    last_modified: 2026-11-15T19:18:17Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-write-artifacts
     resource: docs/contracts/modules/arkeology.tools.write_artifacts.md
     title: arkeology.tools.write_artifacts
-    last_modified: 2026-11-15T20:28:28Z
+    last_modified: 2026-12-22T14:58:53Z
   - id: contract-reconcile
     resource: docs/contracts/modules/arkeology.tools.reconcile.md
     title: arkeology.tools.reconcile
-    last_modified: 2026-11-15T20:36:28Z
+    last_modified: 2026-12-22T21:27:35Z
 relationships:
   - to: adr-2026-09-25-okf-v02-adoption
     type: implements

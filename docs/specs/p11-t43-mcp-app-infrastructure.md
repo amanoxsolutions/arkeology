@@ -12,7 +12,7 @@ sources:
     last_modified: 2026-07-05T00:00:00Z
   - resource: docs/planning-artifacts/requirements.md
     title: Arkeology — Requirements
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
 generated:
   by: "axians-architect/claude-sonnet-4.5"
   at: 2026-06-24T00:00:00Z
@@ -22,6 +22,8 @@ revised:
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
 ---
 
 # T43 — MCP App Infrastructure and arkeology_studio Tool

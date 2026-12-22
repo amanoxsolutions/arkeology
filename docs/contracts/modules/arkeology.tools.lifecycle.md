@@ -4,7 +4,7 @@ id: arkeology.tools.lifecycle
 title: arkeology.tools.lifecycle
 description: The set_artifact_status MCP tool — sets, changes or clears an own-namespace artifact's lifecycle status in its object and every one of its vectors, without an embedding call, a revision or any change to content, provenance, links or the write token.
 tags: []
-status: draft
+status: stable
 okf_version: "0.2"
 sources:
   - resource: docs/specs/p15-t82-lifecycle-change.md
@@ -21,10 +21,10 @@ sources:
     last_modified: 2026-12-15T11:27:43Z
   - resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-22T21:27:35Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-12-22T21:05:25Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p3-t15-partial-write-failure-log.md
     title: T15 — Partial Write Failure Log
     last_modified: 2026-11-12T21:20:24Z
@@ -39,13 +39,16 @@ sources:
     last_modified: 2026-12-22T21:27:35Z
   - resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-22T21:09:16Z
+    last_modified: 2026-12-22T22:42:24Z
 generated:
   by: "axians-architect/claude-opus-5-6"
   at: 2026-12-22T15:02:54Z
 revised:
   by: "axians-architect/claude-opus-5-6"
   at: 2026-12-22T16:09:57Z
+verified:
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
 ---
 
 # arkeology.tools.lifecycle

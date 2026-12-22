@@ -12,13 +12,13 @@ sources:
     last_modified: 2026-09-25T00:00:00Z
   - resource: docs/specs/p12-t58-commit-refs-cap-references-removal.md
     title: T58 — commit_refs Vector-Metadata Cap (20) + references Vector-Metadata Removal + propose_commit_links Multi-Section Fix
-    last_modified: 2026-08-17T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p12-t46-references-field.md
     title: T46 — references First-Class Field on Artifact + write/read/list Surfacing + Filter
     last_modified: 2026-08-17T00:00:00Z
   - resource: docs/planning-artifacts/requirements.md
     title: Arkeology — Requirements
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/contracts/modules/arkeology.tools.list.md
     title: arkeology.tools.list
   - resource: .docs/reviews/architecture-review-2026-11-15-arkeology-phases-9-10-12.md

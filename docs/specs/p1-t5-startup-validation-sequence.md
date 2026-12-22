@@ -26,7 +26,7 @@ sources:
     title: "Calibration: is a filtered, paged QueryVectors (ENHANCED) an exhaustive per-artifact lookup?"
   - resource: docs/specs/p15-t92-numbered-vector-keys.md
     title: T92 — Numbered Vector Keys and Per-Artifact Vector Access by Key
-    last_modified: 2026-11-12T13:11:40Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: tests/integration/test_calibration_getvectors_mixed_keys.py
     title: Calibration test — also reports what GetIndex returns for the index mode (botocore 1.45.1 parsed indexMode, 2026-12-16)
   - resource: .docs/reviews/architecture-review-2026-11-15-arkeology-phases-9-10-12.md

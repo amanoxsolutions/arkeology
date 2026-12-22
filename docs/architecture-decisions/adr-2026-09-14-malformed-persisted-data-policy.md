@@ -15,22 +15,22 @@ sources:
     last_modified: 2026-09-29T00:00:00Z
   - resource: docs/contracts/data/s3-annotations.artifact.md
     title: s3-annotations.artifact
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - resource: docs/contracts/modules/arkeology.tools.read.md
     title: arkeology.tools.read
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T21:27:35Z
   - resource: docs/contracts/modules/arkeology.tools.search.md
     title: arkeology.tools.search
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T16:16:03Z
   - resource: docs/contracts/modules/arkeology.tools.synthesise.md
     title: arkeology.tools.synthesise
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T16:16:03Z
   - resource: docs/contracts/modules/arkeology.tools.list.md
     title: arkeology.tools.list
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T16:16:03Z
   - resource: docs/contracts/modules/arkeology.tools.freshness.md
     title: arkeology.tools.freshness
-    last_modified: 2026-09-14T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p3-t10-list-artifacts.md
     title: T10 — List Artifacts Tool
 generated:

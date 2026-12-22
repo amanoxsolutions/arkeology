@@ -12,7 +12,7 @@ sources:
     last_modified: 2026-07-05T00:00:00Z
   - resource: docs/specs/p2-t8-search-artifacts.md
     title: T8 — Search Artifacts Tool
-    last_modified: 2026-08-12T00:00:00Z
+    last_modified: 2026-11-10T06:08:45Z
   - resource: docs/architecture-decisions/adr-2026-06-24-mcp-apps-visual-reading-interface.md
     title: MCP Apps as the Visual Reading Interface
     last_modified: 2026-07-05T00:00:00Z

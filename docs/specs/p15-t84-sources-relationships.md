@@ -10,7 +10,7 @@ sources:
   - id: adr
     resource: docs/architecture-decisions/adr-2026-09-25-okf-v02-adoption.md
     title: OKF v0.2 Adoption
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: brainstorming
     resource: docs/brainstorming/brainstorming-2026-09-17-okf-v02-adoption.md
     title: OKF v0.2 Adoption for Arkeology
@@ -18,11 +18,11 @@ sources:
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-12-15T14:22:58Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: adr-annotations
     resource: docs/architecture-decisions/adr-2026-07-03-annotation-backed-link-storage.md
     title: Annotation-Backed Durable Storage for Mutable Link Fields (commit_refs + references)
@@ -38,7 +38,7 @@ sources:
   - id: spec-t76
     resource: docs/specs/p15-t76-archived-boolean.md
     title: "T76 — Archive Marker status → archived (bool)"
-    last_modified: 2026-11-16T10:34:57Z
+    last_modified: 2026-12-22T16:28:38Z
   - id: spec-t77
     resource: docs/specs/p15-t77-open-type-list.md
     title: "T77 — Open Type List"
@@ -46,19 +46,19 @@ sources:
   - id: spec-t78
     resource: docs/specs/p15-t78-create-update-split.md
     title: "T78 — Split Writing into create_artifact / update_artifact; Drop overwrite"
-    last_modified: 2026-11-16T09:47:17Z
+    last_modified: 2026-12-22T14:58:42Z
   - id: spec-t79
     resource: docs/specs/p15-t79-provenance.md
     title: "T79 — Provenance: generated / revised; Drop date, author_role, timestamp"
-    last_modified: 2026-12-15T13:33:21Z
+    last_modified: 2026-12-22T14:46:52Z
   - id: spec-t80
     resource: docs/specs/p15-t80-revision-history.md
     title: "T80 — Revision-History Annotation + Shared Compare-and-Swap Append Helper"
-    last_modified: 2026-12-15T13:32:59Z
+    last_modified: 2026-12-22T16:28:38Z
   - id: spec-t81
     resource: docs/specs/p15-t81-lifecycle-status-in-force.md
     title: "T81 — OKF Lifecycle status and the In-Force Default View"
-    last_modified: 2026-11-29T14:56:56Z
+    last_modified: 2026-12-22T13:29:49Z
   - id: spec-t87
     resource: docs/specs/p15-t87-supplied-ids.md
     title: "T87 — Producer-Supplied id Becomes the Artifact Id"
@@ -70,47 +70,47 @@ sources:
   - id: spec-t88
     resource: docs/specs/p15-t88-migration-frontmatter.md
     title: "T88 — Migration Skill for OKF v0.2 Frontmatter"
-    last_modified: 2026-12-15T14:26:00Z
+    last_modified: 2026-12-22T14:57:13Z
   - id: contract-s3-annotations
     resource: docs/contracts/data/s3-annotations.artifact.md
     title: s3-annotations.artifact
-    last_modified: 2026-11-29T14:56:56Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-link-metadata
     resource: docs/contracts/modules/arkeology.tools.link_metadata.md
     title: arkeology.tools.link_metadata
-    last_modified: 2026-11-15T20:12:17Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-write
     resource: docs/contracts/modules/arkeology.tools.write.md
     title: arkeology.tools.write
-    last_modified: 2026-11-15T19:18:17Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-reconcile
     resource: docs/contracts/modules/arkeology.tools.reconcile.md
     title: arkeology.tools.reconcile
-    last_modified: 2026-11-15T20:36:28Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: contract-delete
     resource: docs/contracts/modules/arkeology.tools.delete.md
     title: arkeology.tools.delete
-    last_modified: 2026-11-12T13:11:40Z
+    last_modified: 2026-12-22T16:27:02Z
   - id: contract-archive
     resource: docs/contracts/modules/arkeology.tools.archive.md
     title: arkeology.tools.archive
-    last_modified: 2026-11-12T21:20:24Z
+    last_modified: 2026-12-22T16:27:02Z
   - id: contract-freshness
     resource: docs/contracts/modules/arkeology.tools.freshness.md
     title: arkeology.tools.freshness
-    last_modified: 2026-11-12T13:11:40Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: contract-purge
     resource: docs/contracts/modules/arkeology.tools.purge.md
     title: arkeology.tools.purge
-    last_modified: 2026-11-12T13:11:40Z
+    last_modified: 2026-12-22T16:27:02Z
   - id: contract-propose-commit-links
     resource: docs/contracts/modules/arkeology.tools.propose_commit_links.md
     title: arkeology.tools.propose_commit_links
-    last_modified: 2026-11-15T19:18:17Z
+    last_modified: 2026-12-22T17:00:50Z
   - id: spec-t37
     resource: docs/specs/p10-t37-propose-commit-links.md
     title: T37 — propose_commit_links Tool
-    last_modified: 2026-11-15T20:35:38Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: spec-t49
     resource: docs/specs/p12-t49-link-metadata.md
     title: T49 — link_metadata Tool (generalizes and supersedes link_commit)
@@ -122,7 +122,7 @@ sources:
   - id: spec-t95
     resource: docs/specs/p15-t95-snippet-slimming.md
     title: "T95 — Snippet Slimming: Behaviour Stays in the Project, Mechanics Move to the Server"
-    last_modified: 2026-12-17T09:02:20Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: backlog
     resource: docs/planning-artifacts/backlog.md
     title: Backlog
@@ -181,7 +181,7 @@ generated:
   at: 2026-10-13T17:23:06Z
 revised:
   by: "axians-architect/claude-sonnet-5-6"
-  at: 2026-12-22T21:27:35Z
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-12-14T16:24:52Z
@@ -193,6 +193,10 @@ verified:
     at: 2026-12-17T09:34:01Z
   - by: "axians-architect/claude-opus-5-6"
     at: 2026-12-22T11:57:32Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:48Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:04Z
 ---
 
 # T84 — `sources` + `relationships` in One Structured Annotation; `link_metadata` → `add_artifact_links`
@@ -635,7 +639,8 @@ Source: FR-01, FR-51, FR-55, FR-75, FR-76, C-07; brainstorming-2026-09-17-okf-v0
 ### R15 — A create or update sets each field to exactly the supplied list; an omitted field clears it, and an unreadable stored payload does not block an update
 
 WHEN an artifact is created or updated THE SYSTEM SHALL set each field to exactly the supplied
-list, after the baseline fill and with no deduplication. An omitted field clears it. The update
+list, after the baseline fill and with no deduplication. An omitted field clears it, except that a
+`Synthesis` left with no source is refused (R42). The update
 never reads the stored `links` forward, so an unreadable stored payload does not block an update:
 the update replaces it.
 

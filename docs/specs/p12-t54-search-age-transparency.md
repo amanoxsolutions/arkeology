@@ -11,7 +11,7 @@ sources:
     title: Backlog (B-6 — recency-weighted ranking, Option B)
   - resource: docs/planning-artifacts/requirements.md
     title: Arkeology — Requirements (FR-03, AC-66)
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology (Phase 12, T54)
   - resource: docs/specs/p10-t42-mcp-data-resources.md

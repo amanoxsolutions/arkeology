@@ -15,7 +15,7 @@ sources:
     last_modified: 2026-06-08T00:00:00Z
   - resource: docs/planning-artifacts/requirements.md
     title: Arkeology — Requirements
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: https://code.claude.com/docs/en/mcp
   - resource: https://opencode.ai/docs/mcp-servers/
   - resource: https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers
@@ -35,7 +35,7 @@ sources:
     title: Amazon S3 API Reference — GetIndex
   - resource: docs/specs/p15-t90-store-migration.md
     title: T90 — Store Migration Skill and Command
-    last_modified: 2026-11-12T10:00:13Z
+    last_modified: 2026-12-22T21:27:35Z
   - resource: docs/planning-artifacts/vision.md
     title: "Arkeology — Persistent Artifact Memory"
   - resource: .docs/reviews/architecture-review-2026-11-10-arkeology-recheck.md

@@ -12,7 +12,7 @@ sources:
     last_modified: 2026-06-11T00:00:00Z
   - resource: docs/planning-artifacts/requirements.md
     title: Arkeology — Requirements
-    last_modified: 2026-09-24T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/contracts/modules/arkeology.tools.write_artifacts.md
     title: arkeology.tools.write_artifacts
   - resource: docs/contracts/modules/arkeology.tools.migrate_artifacts.md

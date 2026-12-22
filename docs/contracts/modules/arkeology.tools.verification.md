@@ -4,7 +4,7 @@ id: arkeology.tools.verification
 title: arkeology.tools.verification
 description: The add_artifact_verification MCP tool — records that someone verified an own-namespace artifact's content by appending one {by, at} event to its verified annotation, once per event, without touching the object, its vectors or any other annotation.
 tags: []
-status: draft
+status: stable
 okf_version: "0.2"
 sources:
   - resource: docs/specs/p15-t83-verified.md
@@ -27,10 +27,13 @@ sources:
     last_modified: 2026-12-22T21:27:35Z
   - resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-22T21:09:16Z
+    last_modified: 2026-12-22T22:42:24Z
 generated:
   by: "axians-architect/claude-opus-5-6"
   at: 2026-12-22T15:02:00Z
+verified:
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
 ---
 
 # arkeology.tools.verification

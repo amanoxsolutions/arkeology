@@ -9,10 +9,10 @@ okf_version: "0.2"
 sources:
   - resource: docs/specs/p7-t25b-extend-artifact-types.md
     title: Extend Artifact Type Vocabulary (+5 Types) and Flexible Migration Docs Root
-    last_modified: 2026-06-01T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p7-t25c-migration-skill-two-pass-classification.md
     title: Migration Skill — Two-Pass File Classification
-    last_modified: 2026-06-01T00:00:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - resource: docs/specs/p8-t29-migrate-skill.md
     title: Write Performance L1+L2 — Migration Skill Parallel Writes
     last_modified: 2026-06-02T00:00:00Z

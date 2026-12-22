@@ -55,12 +55,16 @@ generated:
   at: 2026-08-17T00:00:00Z
 revised:
   by: "axians-architect/claude-sonnet-5-6"
-  at: 2026-12-22T16:47:59Z
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "human:mlnrt"
     at: 2026-10-07T08:09:33Z
   - by: "axians-architect/claude-fable-5-2"
     at: 2026-11-15T20:45:07Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:47Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:04Z
 ---
 
 # T58 — `commit_refs` Vector-Metadata Cap (20) + `references` Vector-Metadata Removal + `propose_commit_links` Multi-Section Fix
@@ -292,7 +296,7 @@ Source: None
 - The 20-entry cap and the 36/37-entry calibration boundary are **payload-shape-specific, not universal constants** — they were measured against today's specific filterable-metadata field mix and must be re-calibrated (a fresh run of `tests/integration/test_calibration_vector_metadata_budget.py`) if the set of filterable vector-metadata keys ever changes. Document this alongside the new constant, mirroring the existing warning in `docs/learnings.md`.
 - The cap is applied at the **last** step before each path's vector write, using the already-fully-merged/read-forwarded `commit_refs` value — never applied earlier, and never applied to the value passed to the annotation write.
 - T57's guard-coverage check (`check_metadata_budgets`) still runs in all three paths, unaffected by this task — it now simply measures a smaller payload (post-cap, post-removal) and continues to function as a defense-in-depth backstop for other filterable fields (e.g. `tags`), not as the mechanism that closes this specific overflow (ADR Consequences).
-- No path reads either link field back from vector metadata: the S3 object annotation is the sole read surface for both (`s3-annotations.artifact` § read_link_annotations), and a failed annotation read raises rather than returning `[]`.
+- No path reads either link field back from vector metadata: the S3 object annotation is the sole read surface for both (`s3-annotations.artifact` § read_commit_refs and § read_links), and a failed annotation read raises rather than returning `[]`.
 - `propose_commit_links.py`'s per-candidate annotation reads are additional round trips beyond its existing single batched `list_vectors_by_metadata` + `get_vectors` fetch — the same accepted cost `read.py` carries, and `list.py` carries when the caller asks for link fields (one annotation read per distinct artifact_id, run off the event loop and in parallel via `asyncio.gather`, no new bounded-concurrency setting — the same proportionate-for-page-size reasoning `list.py`'s own comment already documents applies here).
 
 **Ask First:**
@@ -334,7 +338,7 @@ Source: None
 ### Contracts
 
 - `docs/contracts/data/s3vectors.artifact.md` § cap_commit_refs_for_vectors, § Storage Shape and § Compatibility Guarantees — the shared 20-entry cap, `references` never present, and the capped copy as a derived index whose calibration a change of filterable keys invalidates (R1, R4, R6–R8).
-- `docs/contracts/data/s3-annotations.artifact.md` § apply_link_annotations, § read_link_annotations and § Compatibility Guarantees — the full uncapped annotation write, and the annotation as the sole read surface for both fields (R2, R3, R5, R9).
+- `docs/contracts/data/s3-annotations.artifact.md` § apply_link_annotations, § read_commit_refs, § read_links and § Compatibility Guarantees — the full uncapped annotation write, and the annotation as the sole read surface for both fields (R2, R3, R5, R9).
 - `docs/contracts/modules/arkeology.tools.write.md` § write_artifact — the write path's vector metadata: no `references`, at most 20 `commit_refs` (R1, R4, R5).
 - `docs/contracts/modules/arkeology.tools.link_metadata.md` § link_metadata — the backfill's vector metadata: no `references`, at most 20 `commit_refs` (R1, R4, R5).
 - `docs/contracts/modules/arkeology.tools.reconcile.md` § reconcile_index — the rebuild reading both fields from the annotation and writing back only the capped `commit_refs` (R1, R3, R4).

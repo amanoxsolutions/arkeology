@@ -10,7 +10,7 @@ sources:
   - id: requirements
     resource: docs/planning-artifacts/requirements.md
     title: "Arkeology — Requirements"
-    last_modified: 2026-12-16T11:49:00Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: vision
     resource: docs/planning-artifacts/vision.md
     title: "Arkeology — Persistent Artifact Memory"
@@ -18,7 +18,7 @@ sources:
   - id: plan
     resource: docs/planning-artifacts/plan.md
     title: Plan Arkeology
-    last_modified: 2026-12-16T09:40:02Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: backlog
     resource: docs/planning-artifacts/backlog.md
     title: Backlog
@@ -57,23 +57,23 @@ sources:
   - id: spec-p15-t78
     resource: docs/specs/p15-t78-create-update-split.md
     title: T78 — Split Writing into create_artifact / update_artifact; Drop overwrite
-    last_modified: 2026-12-16T12:09:50Z
+    last_modified: 2026-12-22T14:58:42Z
   - id: spec-p15-t84
     resource: docs/specs/p15-t84-sources-relationships.md
     title: "T84 — sources + relationships in One Structured Annotation; link_metadata → add_artifact_links"
-    last_modified: 2026-12-16T11:58:56Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: spec-p15-t88
     resource: docs/specs/p15-t88-migration-frontmatter.md
     title: T88 — Migration Skill for OKF v0.2 Frontmatter
-    last_modified: 2026-12-16T11:49:48Z
+    last_modified: 2026-12-22T14:57:13Z
   - id: spec-p15-t89
     resource: docs/specs/p15-t89-schema-resource.md
     title: T89 — Schema Resource Rewrite
-    last_modified: 2026-12-15T16:02:46Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: spec-p15-t90
     resource: docs/specs/p15-t90-store-migration.md
     title: T90 — Store Migration Skill and Command
-    last_modified: 2026-12-15T14:54:24Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: spec-p4-t18
     resource: docs/specs/p4-t18-mcp-resources.md
     title: T18 — MCP Resources
@@ -81,7 +81,7 @@ sources:
   - id: spec-p10-t37
     resource: docs/specs/p10-t37-propose-commit-links.md
     title: T37 — propose_commit_links Tool
-    last_modified: 2026-11-15T20:35:38Z
+    last_modified: 2026-12-22T22:42:24Z
   - id: spec-p10-t40
     resource: docs/specs/p10-t40-migration-skill-commit-refs-backfill.md
     title: T40 — Migration Skill commit_refs Backfill Options
@@ -97,15 +97,15 @@ sources:
   - id: contract-resources
     resource: docs/contracts/modules/arkeology.resources.md
     title: arkeology.resources
-    last_modified: 2026-11-15T19:39:39Z
+    last_modified: 2026-12-22T16:16:03Z
   - id: contract-propose-commit-links
     resource: docs/contracts/modules/arkeology.tools.propose_commit_links.md
     title: arkeology.tools.propose_commit_links
-    last_modified: 2026-11-15T19:18:17Z
+    last_modified: 2026-12-22T17:00:50Z
   - id: contract-link-metadata
     resource: docs/contracts/modules/arkeology.tools.link_metadata.md
     title: arkeology.tools.link_metadata
-    last_modified: 2026-11-15T20:12:17Z
+    last_modified: 2026-12-22T21:27:35Z
   - id: mcp-lifecycle
     resource: https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle
     title: Model Context Protocol specification 2025-06-18 — Lifecycle (the optional instructions field of the initialize result)
@@ -148,13 +148,17 @@ generated:
   by: "axians-architect/claude-sonnet-5-5"
   at: 2026-12-16T12:30:36Z
 revised:
-  by: "axians-architect/claude-sonnet-5-5"
-  at: 2026-12-22T12:18:33Z
+  by: "axians-architect/claude-sonnet-5-6"
+  at: 2026-12-22T22:42:24Z
 verified:
   - by: "axians-architect/claude-sonnet-5-5"
     at: 2026-12-17T09:34:01Z
   - by: "axians-architect/claude-opus-5-6"
     at: 2026-12-22T11:57:32Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T21:43:48Z
+  - by: "axians-architect/claude-opus-5-6"
+    at: 2026-12-22T22:44:04Z
 ---
 
 # T95 — Snippet Slimming: Behaviour Stays in the Project, Mechanics Move to the Server
@@ -459,8 +463,8 @@ section states, in this order:
    leave the list and are not sent again, and the call is repeated for the rest. An error that lists
    none leaves the list as it was, and the merge de-duplicates a repeat.
 3. **The fallback.** For a list the session no longer holds, `propose_commit_links(since_ulid=<cursor>)`,
-   which takes no `commit_sha`: a call that passes one fails with `validation_error` naming
-   `add_artifact_links` (`p15-t84` R39). The bound is the cursor the caller holds; a caller that holds
+   which proposes links and writes none (the section does not name `commit_sha` here, `p15-t89`; the
+   refusal of a call that passes one is the tool's own, `p15-t84` R39). The bound is the cursor the caller holds; a caller that holds
    no cursor asks the operator before it sends a call without `since_ulid` (R4 item 3), because that call
    proposes every unlinked artifact in the namespace and can be long. When the operator asks which
    artifacts were never linked, the call carries no `since_ulid` whatever cursor the caller holds, and no
